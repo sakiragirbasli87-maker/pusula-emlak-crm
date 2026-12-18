@@ -134,3 +134,13 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
 - Supabase'e (PostgreSQL) geçiş konuşuldu; henüz başlanmadı. Site GitHub Pages'te kalabilir, yalnızca veri katmanı Supabase'e bağlanır.
+
+---
+
+## 9. Pazartesi (21 Aralık 2026) yapılacaklar
+
+1. Kodları gözden geçir: işlevsiz noktalar, ezme, şişme ve çakışma var mı bak.
+2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
+3. Cloudflare Workers + D1 + R2 + Better Auth kombinasyonunu siteye uygula.
+4. Daha hangi işlevler eklenebilir, bak.
+5. Performans ve hız testi yap, öneriler çıkar.
