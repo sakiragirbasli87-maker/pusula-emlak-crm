@@ -3,6 +3,7 @@
 Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutulur. Her önemli değişiklikten sonra güncellenir.
 
 - **Yayındaki uygulama:** https://claude.ai/artifact/HRw8WWgAdigQ7Q9rWSxeuZ
+- **GitHub Pages sitesi:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — `main` dalına her kayıtta `.github/workflows/pages.yml` ile kendiliğinden yeniden yayınlanır. Ortak veritabanına bağlanmaz; her tarayıcı kendi ayrı verisiyle ("Yalnızca bu tarayıcı" modu) çalışır.
 - **Kaynak:** bu depodaki `index.html` (tek dosya)
 - **Son yayınlanan sürüm:** 105
 
@@ -14,7 +15,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 2. Masaüstü ve telefonda, açık ve koyu temada test edilir (bkz. bölüm 7).
 3. Dosya claude.ai'de **aynı Artifact adresine** yeniden yayınlanır.
 4. Yayındaki sürümün düzenlenen dosyayla aynı olduğu doğrulanır.
-5. Değişiklik bu depoda `main` dalına kaydedilir.
+5. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi bu kayıtla kendiliğinden güncellenir.
 
 Değişiklik istekleri mümkünse uygulamanın üzerine yorum olarak bırakılıp "Send to Claude" ile gönderilir. Yorum ilgili yere bağlı kaldığı için bağlam kaybolmaz. İş bitince yoruma yanıt yazılıp çözüldü olarak işaretlenir.
 
