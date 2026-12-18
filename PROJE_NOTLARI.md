@@ -2,10 +2,9 @@
 
 Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutulur. Her önemli değişiklikten sonra güncellenir.
 
-- **Yayındaki uygulama:** https://claude.ai/artifact/HRw8WWgAdigQ7Q9rWSxeuZ
-- **GitHub Pages sitesi:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — `main` dalına her kayıtta `.github/workflows/pages.yml` ile kendiliğinden yeniden yayınlanır. Ortak veritabanına bağlanmaz; her tarayıcı kendi ayrı verisiyle ("Yalnızca bu tarayıcı" modu) çalışır.
-- **Kaynak:** bu depodaki `index.html` (tek dosya)
-- **Son yayınlanan sürüm:** 105
+- **Uygulama (asıl adres):** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — GitHub Pages, `main` dalına her kayıtta `.github/workflows/pages.yml` ile kendiliğinden yeniden yayınlanır.
+- **Kaynak:** bu depodaki `index.html` (tek dosya, bağımsız site)
+- **Eski claude.ai sürümü:** https://claude.ai/artifact/HRw8WWgAdigQ7Q9rWSxeuZ — 105. sürümde donduruldu; artık güncellenmiyor. Ekibin o ana kadarki ortak kayıtları orada duruyor.
 
 ---
 
@@ -13,11 +12,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 1. Değişiklik `index.html` üzerinde yapılır.
 2. Masaüstü ve telefonda, açık ve koyu temada test edilir (bkz. bölüm 7).
-3. Dosya claude.ai'de **aynı Artifact adresine** yeniden yayınlanır.
-4. Yayındaki sürümün düzenlenen dosyayla aynı olduğu doğrulanır.
-5. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi bu kayıtla kendiliğinden güncellenir.
-
-Değişiklik istekleri mümkünse uygulamanın üzerine yorum olarak bırakılıp "Send to Claude" ile gönderilir. Yorum ilgili yere bağlı kaldığı için bağlam kaybolmaz. İş bitince yoruma yanıt yazılıp çözüldü olarak işaretlenir.
+3. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi kendiliğinden güncellenir (iş akışının başarılı bittiği kontrol edilir).
 
 ---
 
@@ -67,14 +62,17 @@ Değişiklik istekleri mümkünse uygulamanın üzerine yorum olarak bırakılı
 
 ## 4. Veri yapısı
 
-**Depolama**
-- claude.ai içinde: Artifact paylaşılan veritabanı (belge deposu, SQL değil).
-  - Koleksiyonlar: `listings`, `clients`, `deals`, `tasks`, `activities`
-  - Ayarlar: `settings/ofis`, `settings/ekip`
-  - Kişiye özel: `data/users/<id>/kimlik` (kullanıcının hangi danışman olduğu)
-- Fotoğraf ve belgeler: Artifact dosya deposu; kayıtta yalnızca `{id}` tutulur, adres `/_blob/<id>`.
-- Dosya doğrudan açılırsa: `localStorage` → `portfoy-masasi-v1` ("Yalnızca bu tarayıcı" modu).
+**Depolama (GitHub sitesi, 106. sürümden itibaren)**
+- Kayıtlar tarayıcının `localStorage` alanında: `portfoy-masasi-v1` (`settings`, `team`, `listings`, `clients`, `deals`, `tasks`, `activities`). Her tarayıcı/cihaz kendi ayrı verisini tutar; ekip arasında paylaşım yok.
+- Fotoğraf ve belgeler: tarayıcının IndexedDB deposunda (`pusula-dosyalar` veritabanı, `f` deposu). Kayıtta yalnızca `{id}` tutulur; adres tarayıcıda üretilen `blob:` bağlantısıdır.
+- İndirmeler (CSV, JSON yedek, belgeler, görseller) doğrudan tarayıcı indirmesiyle yapılır.
 - Diğer `localStorage` anahtarları: `pm-theme`, `pm-filters` (kayıtlı filtreler), `pm-view`, `pm-cal`, `pm-rem`, `pm-hint-kanban`, `pm-ban-local`.
+- Kod, claude.ai içinde açılırsa hâlâ Artifact veritabanını (`window.claude` → `db`, `assets`, `downloads`) kullanabilir; bu yol korunuyor ama artık asıl yol değil.
+
+**Verileri claude.ai'den taşıma**
+1. Eski adreste (claude.ai) Ayarlar › Yedek ve veri › "Tam yedek indir (JSON)".
+2. Yeni adreste Ayarlar › Yedek ve veri › "Yedekten geri yükle" ile bu dosyayı yükle.
+3. Yedek fotoğrafları içermez; fotoğraflar yeni sitede yeniden yüklenmelidir.
 
 **Kayıt kuralları**
 - Silme yumuşaktır: `silindi: true` → çöp kutusu, 30 gün geri alınabilir.
@@ -127,11 +125,12 @@ Değişiklik istekleri mümkünse uygulamanın üzerine yorum olarak bırakılı
 ## 8. Bilinen sınırlamalar ve açık işler
 
 - Sahibinden aktarımı gerçek bir ilan sayfasıyla denenemedi (oturumdan siteye erişim yok); test metinleriyle doğrulandı.
-- Fotoğraf yükleme yalnızca claude.ai'deki canlı sayfada çalışır; yerel testlerde denenemiyor.
+- Veriler tarayıcıya özel: tarayıcı verisi silinirse kayıtlar ve fotoğraflar gider. Düzenli JSON yedek alınmalı; yedek fotoğrafları içermez.
+- Ekip ortak kullanımı için sunucu tarafı veritabanı gerekiyor (öneri: Supabase — PostgreSQL, dosya deposu, giriş).
 - Portföy kartlarında kapak alanı yatay; kare fotoğrafın ortası görünür.
 - Kod 17 sarma katmanı ve `!important` katmanı nedeniyle kırılgan; bir "birleştirme" turu önerildi.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
-- PostgreSQL'e geçiş konuşuldu (öneri: Supabase + Vercel/Netlify); henüz başlanmadı.
+- Supabase'e (PostgreSQL) geçiş konuşuldu; henüz başlanmadı. Site GitHub Pages'te kalabilir, yalnızca veri katmanı Supabase'e bağlanır.

@@ -2,7 +2,7 @@
 
 Emlak ofisleri için tek dosyalık, Türkçe bir müşteri ve portföy yönetim uygulaması. Uygulama `index.html` dosyasının tamamıdır; ek kütüphane ya da derleme adımı yoktur.
 
-Yayındaki sürüm: claude.ai üzerinde Artifact olarak çalışır.
+**Site:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ (GitHub Pages; `main` dalına her kayıtta kendiliğinden güncellenir)
 
 ## Özellikler
 
@@ -20,10 +20,10 @@ Yayındaki sürüm: claude.ai üzerinde Artifact olarak çalışır.
 
 ## Veri
 
-- claude.ai içinde açıldığında kayıtlar Artifact'in paylaşılan veritabanında tutulur (koleksiyonlar: `listings`, `clients`, `deals`, `tasks`, `activities`, `settings`). Fotoğraf ve belgeler Artifact dosya deposundadır.
-- Dosya doğrudan tarayıcıda açılırsa veriler yalnızca o tarayıcının `localStorage`'ında (`portfoy-masasi-v1`) tutulur.
-- Yedek: Ayarlar › Yedek ve veri › JSON yedek indir.
+- Kayıtlar tarayıcının `localStorage` alanında (`portfoy-masasi-v1`), fotoğraf ve belgeler tarayıcının IndexedDB deposunda tutulur. Her tarayıcı kendi ayrı verisiyle çalışır.
+- Yedek: Ayarlar › Yedek ve veri › "Tam yedek indir (JSON)"; geri yükleme aynı yerden. Yedek fotoğrafları içermez.
+- Ekip ortak kullanımı için ileride Supabase (PostgreSQL) bağlantısı planlanıyor.
 
 ## Geliştirme
 
-`index.html` tek kaynaktır. Değişiklikten sonra dosya claude.ai'de aynı Artifact adresine yeniden yayınlanır ve bu depoya kaydedilir.
+`index.html` tek kaynaktır; derleme adımı yoktur. `main` dalına gönderilen her değişiklik `.github/workflows/pages.yml` ile siteye yayınlanır.

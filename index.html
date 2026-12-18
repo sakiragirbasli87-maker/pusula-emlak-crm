@@ -1,7 +1,13 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"></head><body><script>(function(){var m=document.createElement("meta");m.name="color-scheme";m.content="light dark";document.head.appendChild(m);var t=null;try{t=localStorage.getItem("pm-theme")}catch(e){}var d=t==="dark"||t==="light"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",d);m.content=d})()</script>
-<title>Pusula</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Pusula — Emlak CRM</title>
+<meta name="description" content="Emlak ofisleri için portföy, müşteri ve satış takibi.">
+<meta name="theme-color" content="#13233D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E9B53C'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2313233D' stroke-width='4'/%3E%3Cpath d='m40 24-5 11-11 5 5-11z' fill='%2313233D'/%3E%3C/svg%3E">
+<script>(function(){var m=document.createElement("meta");m.name="color-scheme";m.content="light dark";document.head.appendChild(m);var t=null;try{t=localStorage.getItem("pm-theme")}catch(e){}var d=t==="dark"||t==="light"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",d);m.content=d})()</script>
 <style id="pusula">
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -1173,6 +1179,8 @@ select.inp:disabled{opacity:.55;cursor:not-allowed}
 /* panel yüzey kenarlığı */html:root[data-theme="light"] :is(.side,.tabbar,.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog,.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px #C7D0DD!important}html:root[data-theme="dark"] :is(.side,.tabbar,.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog,.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 0 0 1px #27354B!important}
 
 </style>
+</head>
+<body>
 
 <div class="ambient" aria-hidden="true"></div>
 <div class="app">
@@ -1365,7 +1373,7 @@ const LS='portfoy-masasi-v1';
 function lsRead(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
 let SET={},TEAM=[];
 function lsWrite(){const o={settings:SET,team:TEAM};COLS.forEach(c=>{o[c]=S[c].concat(TRASH[c]).concat(c==='listings'?DRAFT:[])});try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
-function startLocal(){mode='local';const d=lsRead();if(d&&d.settings&&typeof d.settings==='object')SET=d.settings;if(d&&Array.isArray(d.team))TEAM=d.team;if(d)COLS.forEach(c=>{setCol(c,Array.isArray(d[c])?d[c]:[])});COLS.forEach(c=>loaded[c]=true);render();initIdentity(window.claude||{use:async()=>null})}
+function startLocal(){mode='local';dl=LOCAL_DL;if(window.indexedDB){ASSETS=LOCAL_ASSETS;loadLocalFiles().then(ok=>{if(!ok)ASSETS=null;render()})}const d=lsRead();if(d&&d.settings&&typeof d.settings==='object')SET=d.settings;if(d&&Array.isArray(d.team))TEAM=d.team;if(d)COLS.forEach(c=>{setCol(c,Array.isArray(d[c])?d[c]:[])});COLS.forEach(c=>loaded[c]=true);render();initIdentity(window.claude||{use:async()=>null})}
 async function initStore(){
   const c=window.claude;
   if(!c||typeof c.use!=='function'){startLocal();return}
@@ -1473,7 +1481,7 @@ function loadingBox(){return '<div class="empty"><b>Kayıtlar yükleniyor…</b>
 function banners(){
   let h=remBanner();
   let banOff=false;try{banOff=localStorage.getItem('pm-ban-local')==='1'}catch(e){}
-  if(mode==='local'&&!banOff)h+='<div class="banner"><span class="grow">Bu görünümde kayıtlar yalnızca bu tarayıcıda saklanıyor. Ekibinizle paylaşmak için sayfayı claude.ai üzerinde açın.</span><button class="btn ghost sm xbtn" data-act="ban-off" aria-label="Bu uyarıyı kapat">✕</button></div>';
+  if(mode==='local'&&!banOff)h+='<div class="banner"><span class="grow">Kayıtlar ve fotoğraflar bu tarayıcıda saklanıyor; başka cihazlarla paylaşılmıyor. Düzenli yedek alın: Ayarlar › Yedek ve veri.</span><button class="btn ghost sm xbtn" data-act="ban-off" aria-label="Bu uyarıyı kapat">✕</button></div>';
   if(stale)h+='<div class="banner warn"><span class="grow">Kayıtlara henüz ulaşılamıyor; gösterilenler güncel olmayabilir.</span></div>';
   if(UI.f.danisman&&(UI.f.danisman==='_none'||agent(UI.f.danisman)))h+='<div class="banner"><span class="grow">'+(UI.f.danisman==='_none'?'Yalnızca <b>danışmana atanmamış</b> kayıtlar gösteriliyor.':'Yalnızca <b>'+esc(agentName(UI.f.danisman))+'</b> kayıtları gösteriliyor.')+'</span><button class="btn sm" data-act="agent-pick" data-id="">Tüm ekibi göster</button></div>';
   if(!canWrite)h+='<div class="banner"><span class="grow">Salt okunur erişim: kayıtları görebilir, değiştiremezsiniz.</span></div>';
@@ -1648,7 +1656,7 @@ function renderNav(){
   if(setHtml($('#nav'),nav,lastNav))lastNav=nav;
   const tb=Object.keys(ROUTES).filter(k=>k!=='raporlar'&&k!=='taslak').map(k=>'<a href="#'+k+'"'+(UI.route===k?' aria-current="page"':'')+'>'+ic(k,22)+'<span>'+ROUTES[k]+'</span>'+(k==='ajanda'&&cnt[k]?'<b class="badge" aria-label="'+cnt[k]+' gecikmiş veya bugünkü görev">'+cnt[k]+'</b>':'')+'</a>').join('');
   if(setHtml($('#tabbar'),tb,lastTab))lastTab=tb;
-  const st=mode==='db'?(stale?['warn','Bağlantı bekleniyor']:['on','Kayıtlar eşitlendi']):mode==='local'?['warn','Yalnızca bu tarayıcı']:['','Bağlanıyor…'];
+  const st=mode==='db'?(stale?['warn','Bağlantı bekleniyor']:['on','Kayıtlar eşitlendi']):mode==='local'?['warn','Bu tarayıcıda kayıtlı']:['','Bağlanıyor…'];
   const sy='<span class="dot '+st[0]+'"></span><span>'+st[1]+(canWrite?'':' · salt okunur')+'</span>';
   if(setHtml($('#sync'),sy,lastSync))lastSync=sy;
 }
@@ -2463,10 +2471,26 @@ function submitStage(){
 let ASSETS=null;
 const OZELLIK=['Otopark','Asansör','Eşyalı','Site içinde','Balkon','Güvenlik','Havuz','Deniz manzarası','Ebeveyn banyosu'];
 const BELGE_TUR=['Yetki sözleşmesi','Tapu fotokopisi','Kimlik','Diğer'];
-const blobUrl=id=>'/_blob/'+id;
+const LOCAL_URL=new Map();
+const blobUrl=id=>LOCAL_URL.get(id)||'/_blob/'+id;
+/* Bağımsız site: fotoğraf ve belgeler tarayıcının IndexedDB deposunda tutulur */
+const FDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const r=indexedDB.open('pusula-dosyalar',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
+  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f',mode);const st=t.objectStore('f');let out;Promise.resolve(fn(st)).then(v=>{out=v});t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  all(){return this.tx('readonly',st=>new Promise(res=>{const out=[];const c=st.openCursor();c.onsuccess=()=>{const k=c.result;if(!k)return res(out);out.push([k.key,k.value]);k.continue()}}))}};
+const LOCAL_ASSETS={
+  async upload(file,opt){const blob=file instanceof Blob?file:new Blob([file],{type:(opt&&opt.type)||''});if(blob.size>20*1048576){const e=new Error('too_large');e.code='too_large';throw e}
+    const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    await FDB.tx('readwrite',st=>{st.put({blob,type:blob.type||(opt&&opt.type)||'',name:file.name||'',t:Date.now()},id)});
+    LOCAL_URL.set(id,URL.createObjectURL(blob));return {id,url:blobUrl(id),sizeBytes:blob.size,contentType:blob.type}},
+  async delete(id){await FDB.tx('readwrite',st=>{st.delete(id)});const u=LOCAL_URL.get(id);if(u)URL.revokeObjectURL(u);LOCAL_URL.delete(id)},
+  async list(){const a=await FDB.all();const bytes=a.reduce((n,[,v])=>n+((v&&v.blob&&v.blob.size)||0),0);return {assets:a.map(([id,v])=>({id,sizeBytes:(v.blob||{}).size||0,contentType:v.type})),usage:{files:a.length,bytes,maxFiles:0,maxBytes:0}}}};
+async function loadLocalFiles(){try{const a=await FDB.all();a.forEach(([id,v])=>{if(v&&v.blob&&!LOCAL_URL.has(id))LOCAL_URL.set(id,URL.createObjectURL(v.blob))});return true}catch(e){return false}}
+const MIME={csv:'text/csv;charset=utf-8',json:'application/json',html:'text/html;charset=utf-8',ics:'text/calendar;charset=utf-8',png:'image/png',jpg:'image/jpeg',pdf:'application/pdf',txt:'text/plain;charset=utf-8'};
+const LOCAL_DL={async save({filename,data}){const ext=String(filename||'').split('.').pop().toLowerCase();const blob=data instanceof Blob?data:new Blob([data],{type:MIME[ext]||'application/octet-stream'});
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename||'dosya';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 const fotos=l=>Array.isArray(l.fotolar)?l.fotolar.filter(f=>f&&f.id):[];
 const coverOf=l=>{const f=fotos(l);return f.length?blobUrl(f[0].id):''};
-function assetsNote(){return mode==='local'?'Fotoğraf ve belge yükleme yalnızca claude.ai üzerinde açılan sayfada çalışır.':'Fotoğraf ve belge yüklemek için sayfayı düzenleme yetkisiyle (Editör veya sahip) açmanız gerekir.'}
+function assetsNote(){return mode==='local'?'Bu tarayıcı fotoğraf ve belge saklamayı desteklemiyor.':'Fotoğraf ve belge yüklemek için sayfayı düzenleme yetkisiyle (Editör veya sahip) açmanız gerekir.'}
 function fotoSec(r){
   const fs=fotos(r);
   const grid=fs.length?'<div class="gal">'+fs.map((f,i)=>'<figure class="gal-i'+(i===0?' cover':'')+'"><img src="'+esc(blobUrl(f.id))+'" alt="'+esc(r.baslik)+' fotoğraf '+(i+1)+'" loading="lazy" onerror="this.parentNode.classList.add(\'miss\')">'+(i===0?'<span class="chip">Kapak</span>':'')+(ASSETS&&canWrite?'<div class="gal-a">'+(i?'<button type="button" class="btn sm" data-act="ph-cover" data-id="'+esc(r.id)+'" data-i="'+i+'">Kapak yap</button>':'')+'<button type="button" class="btn sm danger" data-act="ph-del" data-id="'+esc(r.id)+'" data-i="'+i+'">Kaldır</button></div>':'')+'</figure>').join('')+'</div>':'<p class="muted">Henüz fotoğraf yok.</p>';
@@ -3080,7 +3104,7 @@ formBody=function(col,r,isNew){
 };
 const _openForm=openForm;
 openForm=function(col,rec,preset){_openForm(col,rec,preset);if(col==='listings')applyGrp();if(col==='deals')applyStageSecs();
-  if(col==='tasks'&&!dl){const b=$('#frm .dlg-b');if(b)b.insertAdjacentHTML('beforeend','<p class="hint">Takvim dosyası (.ics) indirme bu görünümde kullanılamıyor; sayfayı claude.ai üzerinde açın.</p>')}};
+  if(col==='tasks'&&!dl){const b=$('#frm .dlg-b');if(b)b.insertAdjacentHTML('beforeend','<p class="hint">Takvim dosyası (.ics) indirme bu tarayıcıda kullanılamıyor.</p>')}};
 
 /* ---------- doğrulama: alanın yanında hata, ilk hatalı alana odak, girilen bilgiler korunur ---------- */
 function clearErrs(scope){scope=scope||$('#modal');if(!scope)return;scope.querySelectorAll('.f-err').forEach(e=>e.remove());scope.querySelectorAll('[aria-invalid="true"]').forEach(clearErr)}
@@ -3946,7 +3970,7 @@ async function sbFetchImg(u){const ac=new AbortController();const t=setTimeout((
 function sbPhotoUi(){const urls=(SBP&&SBP._imgs)||[];
   return '<section class="d-box sb-box sb-photos"><h3>Fotoğraflar</h3>'+
     (urls.length?'<p class="hint">Sayfada <b>'+urls.length+'</b> fotoğraf adresi bulundu. Taslağa eklerken indirmeyi deneyeceğim; Sahibinden izin vermezse aşağıdan dosya olarak ekleyebilirsiniz.</p>':'<p class="hint">Metinde fotoğraf bulunamadı. İlan fotoğraflarını bilgisayarınıza kaydedip buradan seçebilirsiniz.</p>')+
-    (ASSETS&&canWrite?'<label class="sb-drop" id="sb-drop"><input type="file" id="sb-files" accept="image/*" multiple hidden><span>'+ic('plus',14)+' Fotoğraf seç ya da sürükleyip bırakın</span><b id="sb-fc">'+(SBFILES.length?SBFILES.length+' dosya seçildi':'')+'</b></label><p class="hint">Fotoğraflar 1:1 (kare) kırpılarak yüklenir; en çok 12.</p>':'<p class="hint">Fotoğraf yüklemek için uygulamayı düzenleme yetkisiyle claude.ai’de açın.</p>')+'</section>'}
+    (ASSETS&&canWrite?'<label class="sb-drop" id="sb-drop"><input type="file" id="sb-files" accept="image/*" multiple hidden><span>'+ic('plus',14)+' Fotoğraf seç ya da sürükleyip bırakın</span><b id="sb-fc">'+(SBFILES.length?SBFILES.length+' dosya seçildi':'')+'</b></label><p class="hint">Fotoğraflar 1:1 (kare) kırpılarak yüklenir; en çok 12.</p>':'<p class="hint">Bu tarayıcı fotoğraf saklamayı desteklemiyor.</p>')+'</section>'}
 sbPreview=function(){const url=($('#sb-url')||{}).value||'',text=($('#sb-text')||{}).value||'';const box=$('#sb-prev');if(!box)return;const add=$('#sb-add');
   if(!text.trim())SBHTML='';
   if(url.trim()&&!/^https?:\/\/(www\.)?sahibinden\.com\//i.test(url.trim())){box.innerHTML='<p class="f-err">Bu bir Sahibinden.com ilan adresi değil.</p>';if(add)add.disabled=true;return}
@@ -4067,6 +4091,5 @@ render();
 initStore();
 })();
 </script>
-
-</body></html>
-</body></html>
+</body>
+</html>
