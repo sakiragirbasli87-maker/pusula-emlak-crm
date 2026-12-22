@@ -97,7 +97,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 |---|---|
 | Sunucu | `sunucu/index.js` (API + arayüz), `sunucu/kimlik.js` (Better Auth ayarı) |
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
-| Dosyalar | R2 `pusula-dosyalar` — **hesapta R2 henüz açılmadı**; açılınca `wrangler.jsonc` içindeki açıklama satırı etkinleştirilir |
+| Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
 | Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı) |
 
@@ -171,6 +171,6 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 
 1. Kodları gözden geçir: işlevsiz noktalar, ezme, şişme ve çakışma var mı bak.
 2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
-3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). Kalan: R2'yi açıp fotoğraf deposunu bağlamak, eski kayıtları yedekle taşımak.
+3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Kalan: eski kayıtları yedekle taşımak.
 4. Daha hangi işlevler eklenebilir, bak.
 5. Performans ve hız testi yap, öneriler çıkar.

@@ -9,7 +9,6 @@
   "observability": { "enabled": true },
   "d1_databases": [
     { "binding": "DB", "database_name": "pusula", "database_id": "b0a2cc07-1f43-40e6-abe2-32ea73dfe272", "migrations_dir": "migrations" }
-  ]
-  // Fotoğraf deposu: hesapta R2 açılınca bu satır eklenir (yukarıdaki ] işaretinden sonra virgülle):
-  // "r2_buckets": [{ "binding": "DOSYALAR", "bucket_name": "pusula-dosyalar" }]
+  ],
+  "r2_buckets": [{ "binding": "DOSYALAR", "bucket_name": "pusula-dosyalar" }]
 }
