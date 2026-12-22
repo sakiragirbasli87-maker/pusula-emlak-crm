@@ -1,0 +1,16 @@
+{
+  "name": "pusula-emlak-crm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node testler/api.test.mjs",
+    "yayinla": "wrangler deploy"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.31"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  }
+}

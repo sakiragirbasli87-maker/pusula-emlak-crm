@@ -2,7 +2,8 @@
 
 Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutulur. Her önemli değişiklikten sonra güncellenir.
 
-- **Uygulama (asıl adres):** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — GitHub Pages, `main` dalına her kayıtta `.github/workflows/pages.yml` ile kendiliğinden yeniden yayınlanır.
+- **Ortak uygulama (asıl adres):** https://pusula.sakiragirbasli87.workers.dev/ — Cloudflare Workers; e-posta ve şifreyle girilir, ekip aynı veritabanında çalışır.
+- **GitHub Pages kopyası:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — aynı `index.html`, ama girişsiz ve yalnızca o tarayıcıdaki veriyle çalışır.
 - **Kaynak:** bu depodaki `index.html` (tek dosya, bağımsız site)
 - **Eski claude.ai sürümü:** https://claude.ai/artifact/HRw8WWgAdigQ7Q9rWSxeuZ — 105. sürümde donduruldu; artık güncellenmiyor. Ekibin o ana kadarki ortak kayıtları orada duruyor.
 
@@ -12,7 +13,8 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 1. Değişiklik `index.html` üzerinde yapılır.
 2. Masaüstü ve telefonda, açık ve koyu temada test edilir (bkz. bölüm 7).
-3. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi kendiliğinden güncellenir (iş akışının başarılı bittiği kontrol edilir).
+3. `npx wrangler deploy` ile Cloudflare'e yayınlanır (bkz. bölüm 4a).
+4. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi kendiliğinden güncellenir (iş akışının başarılı bittiği kontrol edilir).
 
 ---
 
@@ -62,7 +64,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 ## 4. Veri yapısı
 
-**Depolama (GitHub sitesi, 106. sürümden itibaren)**
+**Yerel depolama (yalnızca GitHub Pages kopyası)**
 - Kayıtlar tarayıcının `localStorage` alanında: `portfoy-masasi-v1` (`settings`, `team`, `listings`, `clients`, `deals`, `tasks`, `activities`). Her tarayıcı/cihaz kendi ayrı verisini tutar; ekip arasında paylaşım yok.
 - Fotoğraf ve belgeler: tarayıcının IndexedDB deposunda (`pusula-dosyalar` veritabanı, `f` deposu). Kayıtta yalnızca `{id}` tutulur; adres tarayıcıda üretilen `blob:` bağlantısıdır.
 - İndirmeler (CSV, JSON yedek, belgeler, görseller) doğrudan tarayıcı indirmesiyle yapılır.
@@ -86,6 +88,35 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 **Fırsat aşamaları:** Yeni talep → Gösterim → Teklif → Kapora → Tapu / Sözleşme → Kazanıldı / Kaybedildi.
 
 **Roller:** Yönetici (her şey), Danışman (kendine atananları düzenler; Ayarlar ve CSV yöneticiye özel).
+
+---
+
+## 4a. Cloudflare sunucusu
+
+| Parça | Yer |
+|---|---|
+| Sunucu | `sunucu/index.js` (API + arayüz), `sunucu/kimlik.js` (Better Auth ayarı) |
+| Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
+| Dosyalar | R2 `pusula-dosyalar` — **hesapta R2 henüz açılmadı**; açılınca `wrangler.jsonc` içindeki açıklama satırı etkinleştirilir |
+| Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı) |
+
+- **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır, kullanıcı uyarılır ve yazdığı kaybolmaz. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
+- **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
+- **Yetki sunucuda denetlenir:** rol her istekte ekip listesinden okunur; ekipten çıkarılan kişinin erişimi hemen kesilir. Danışman tüm kayıtları görür; yalnızca sorumlusu, ikinci danışmanı ya da oluşturanı olduğu (veya sorumlusu olmayan) kayıtları değiştirir. Ayarlar, kalıcı silme ve hesaplar yöneticiye özel.
+- **Şifre özeti:** PBKDF2-SHA256, 100.000 tekrar (Workers'ın izin verdiği üst sınır). Dakikada 6 giriş denemesi sınırı var.
+- **Gizli değerler:** `BETTER_AUTH_SECRET` ve `KURULUM_KODU` yalnızca Cloudflare'de durur; depoya yazılmaz.
+- **Arayüz koda gömülü:** bulut oturumundaki vekil sunucu Cloudflare'in statik dosya yüklemesindeki anahtarı değiştirdiği için ayrı dosya yüklemesi çalışmıyor.
+
+**Yerelde çalıştırma**
+
+```
+npm ci
+printf 'BETTER_AUTH_SECRET=en-az-32-karakterlik-yerel-deger-0000\nKURULUM_KODU=yerel-kod\n' > .dev.vars
+npx wrangler d1 migrations apply pusula --local
+npx wrangler dev --port 8799
+node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmadan önce .wrangler/state silinir
+```
 
 ---
 
@@ -126,14 +157,13 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 - Sahibinden aktarımı gerçek bir ilan sayfasıyla denenemedi (oturumdan siteye erişim yok); test metinleriyle doğrulandı.
 - Veriler tarayıcıya özel: tarayıcı verisi silinirse kayıtlar ve fotoğraflar gider. Düzenli JSON yedek alınmalı; yedek fotoğrafları içermez.
-- Ekip ortak kullanımı için sunucu tarafı veritabanı gerekiyor (öneri: Supabase — PostgreSQL, dosya deposu, giriş).
+- 22 Aralık 2026'dan önceki yedek dosyaları taslak ilanları içermiyordu (düzeltildi). claude.ai'deki 105. sürümden alınan yedekte taslaklar eksik olur.
 - Portföy kartlarında kapak alanı yatay; kare fotoğrafın ortası görünür.
 - Kod 17 sarma katmanı ve `!important` katmanı nedeniyle kırılgan; bir "birleştirme" turu önerildi.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
-- Supabase'e (PostgreSQL) geçiş konuşuldu; henüz başlanmadı. Site GitHub Pages'te kalabilir, yalnızca veri katmanı Supabase'e bağlanır.
 
 ---
 
@@ -141,6 +171,6 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 1. Kodları gözden geçir: işlevsiz noktalar, ezme, şişme ve çakışma var mı bak.
 2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
-3. Cloudflare Workers + D1 + R2 + Better Auth kombinasyonunu siteye uygula.
+3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). Kalan: R2'yi açıp fotoğraf deposunu bağlamak, eski kayıtları yedekle taşımak.
 4. Daha hangi işlevler eklenebilir, bak.
 5. Performans ve hız testi yap, öneriler çıkar.

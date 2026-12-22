@@ -1,8 +1,10 @@
 # Pusula — Emlak CRM
 
-Emlak ofisleri için tek dosyalık, Türkçe bir müşteri ve portföy yönetim uygulaması. Uygulama `index.html` dosyasının tamamıdır; ek kütüphane ya da derleme adımı yoktur.
+Emlak ofisleri için Türkçe bir müşteri ve portföy yönetim uygulaması. Arayüz `index.html`, sunucu `sunucu/` klasöründedir.
 
-**Site:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ (GitHub Pages; `main` dalına her kayıtta kendiliğinden güncellenir)
+**Ortak uygulama:** https://pusula.sakiragirbasli87.workers.dev/ (Cloudflare Workers + D1 + Better Auth, girişli)
+
+**Yerel kopya:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ (GitHub Pages, veriler yalnızca o tarayıcıda)
 
 ## Özellikler
 
@@ -20,10 +22,10 @@ Emlak ofisleri için tek dosyalık, Türkçe bir müşteri ve portföy yönetim 
 
 ## Veri
 
-- Kayıtlar tarayıcının `localStorage` alanında (`portfoy-masasi-v1`), fotoğraf ve belgeler tarayıcının IndexedDB deposunda tutulur. Her tarayıcı kendi ayrı verisiyle çalışır.
-- Yedek: Ayarlar › Yedek ve veri › "Tam yedek indir (JSON)"; geri yükleme aynı yerden. Yedek fotoğrafları içermez.
-- Ekip ortak kullanımı için ileride Supabase (PostgreSQL) bağlantısı planlanıyor.
+- Ortak uygulamada kayıtlar Cloudflare D1 veritabanındadır; ekipteki herkes aynı kayıtları görür, yetkiler sunucuda denetlenir.
+- GitHub Pages kopyasında veriler yalnızca o tarayıcıda tutulur.
+- Yedek ve geri yükleme: Ayarlar › Yedek ve veri. Yedek fotoğrafları içermez.
 
 ## Geliştirme
 
-`index.html` tek kaynaktır; derleme adımı yoktur. `main` dalına gönderilen her değişiklik `.github/workflows/pages.yml` ile siteye yayınlanır.
+Kurulum, test ve yayın adımları `PROJE_NOTLARI.md` bölüm 4a'da.

@@ -1,0 +1,308 @@
+// Pusula sunucusu: ortak kayıtlar (D1), dosyalar (R2), giriş (Better Auth), arayüz (index.html, koda gömülü).
+import ARAYUZ from '../index.html';
+import { kimlik, sifreOzeti } from './kimlik.js';
+
+const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
+const ID = /^[A-Za-z0-9_.:~@+-]{1,200}$/;
+const EN_BUYUK_KAYIT = 512 * 1024;
+const EN_BUYUK_DOSYA = 20 * 1024 * 1024;
+
+class Hata extends Error {
+  constructor(durum, kod, ek) { super(kod); this.durum = durum; this.kod = kod; this.ek = ek; }
+}
+const json = (d, durum = 200) => new Response(JSON.stringify(d), {
+  status: durum,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+});
+async function govde(req, sinir = EN_BUYUK_KAYIT) {
+  const t = await req.text();
+  if (t.length > sinir) throw new Hata(413, 'cok_buyuk');
+  try {
+    const o = JSON.parse(t);
+    if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+  } catch (e) { /* aşağıda */ }
+  throw new Hata(400, 'gecersiz_istek');
+}
+const satir = r => ({ kol: r.kol, id: r.id, surum: r.surum, sira: r.sira, veri: r.veri == null ? null : JSON.parse(r.veri) });
+
+async function ekip(env) {
+  const r = await env.DB.prepare("SELECT veri FROM kayit WHERE kol='settings' AND id='ekip'").first();
+  try { const u = JSON.parse(r.veri).uyeler; return Array.isArray(u) ? u : []; } catch (e) { return []; }
+}
+/** Oturumdaki kişi. Rol her istekte ekipten okunur; ekipten çıkarılan kişi erişimini hemen kaybeder. */
+async function kisi(env, auth, req, sifreSerbest) {
+  const o = await auth.api.getSession({ headers: req.headers });
+  if (!o) throw new Hata(401, 'giris_gerekli');
+  const u = o.user;
+  const uye = (await ekip(env)).find(a => a.id === u.danismanId);
+  if (!u.sahip && !uye) throw new Hata(403, 'ekipte_degil');
+  if (u.sifreDegismeli && !sifreSerbest) throw new Hata(403, 'sifre_degismeli');
+  const yonetici = !!u.sahip || uye.rol !== 'Danışman';
+  return { uid: u.id, ad: u.name, eposta: u.email, sahip: !!u.sahip, yonetici, danismanId: u.danismanId || '', sifreDegismeli: !!u.sifreDegismeli, etiket: uye ? uye.id : 'u:' + u.id };
+}
+const yoneticiOl = k => { if (!k.yonetici) throw new Hata(403, 'yetki_yok'); };
+
+// Danışmanın, sorumlusu olmadığı kayıtta da kendiliğinden güncellenebilen alanlar
+const OTOMATIK = new Set(['guncelleme', 'guncelleyen', 'sonGorusme', 'yetkiGorevi']);
+function duzenleyebilir(k, eski, yeni) {
+  if (k.yonetici) return true;
+  const ben = k.danismanId;
+  if (!eski.danismanId || eski.danismanId === ben || eski.ikinciDanismanId === ben || eski.olusturan === k.etiket) return true;
+  for (const a of new Set([...Object.keys(eski), ...Object.keys(yeni)]))
+    if (!OTOMATIK.has(a) && JSON.stringify(eski[a]) !== JSON.stringify(yeni[a])) return false;
+  return true;
+}
+
+const SIRA = '(SELECT COALESCE(MAX(sira),0)+1 FROM kayit)';
+async function yaz(env, kol, id, veri, eskiSurum) {
+  const m = JSON.stringify(veri);
+  if (m.length > EN_BUYUK_KAYIT) throw new Hata(413, 'cok_buyuk');
+  const r = eskiSurum == null
+    ? await env.DB.prepare(`INSERT INTO kayit(kol,id,veri,surum,sira) VALUES(?1,?2,?3,1,${SIRA}) ON CONFLICT(kol,id) DO NOTHING RETURNING *`).bind(kol, id, m).first()
+    : await env.DB.prepare(`UPDATE kayit SET veri=?3,surum=surum+1,sira=${SIRA} WHERE kol=?1 AND id=?2 AND surum=?4 RETURNING *`).bind(kol, id, m, eskiSurum).first();
+  if (!r) throw new Hata(409, 'cakisma');
+  return satir(r);
+}
+async function kayitYaz(env, k, kol, id, b) {
+  const veri = b.veri;
+  if (!veri || typeof veri !== 'object' || Array.isArray(veri)) throw new Hata(400, 'gecersiz_istek');
+  delete veri.id;
+  const eski = await env.DB.prepare('SELECT * FROM kayit WHERE kol=?1 AND id=?2').bind(kol, id).first();
+  const simdi = new Date().toISOString();
+  if (kol === 'settings') yoneticiOl(k);
+  else {
+    veri.guncelleme = simdi;
+    veri.guncelleyen = k.etiket;
+    if (!veri.olusturma) veri.olusturma = simdi;
+    if (!eski && !(k.yonetici && veri.olusturan)) veri.olusturan = k.etiket;
+  }
+  if (!eski) {
+    if (b.surum) throw new Hata(409, 'cakisma');
+    return yaz(env, kol, id, veri, null);
+  }
+  const ev = eski.veri == null ? null : JSON.parse(eski.veri);
+  if (b.surum != null && b.surum !== eski.surum) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
+  if (b.surum == null && ev) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
+  if (kol !== 'settings' && ev) {
+    // Kaydı kimin, ne zaman açtığı sonradan değiştirilemez
+    if (ev.olusturan) veri.olusturan = ev.olusturan;
+    if (ev.olusturma) veri.olusturma = ev.olusturma;
+    if (!duzenleyebilir(k, ev, veri)) throw new Hata(403, 'yetki_yok');
+  }
+  return yaz(env, kol, id, veri, eski.surum);
+}
+
+// Tür, dosya adına değil içeriğin ilk baytlarına bakılarak belirlenir.
+function tur(b) {
+  const s = String.fromCharCode(...b.slice(0, 12));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (s.startsWith('\x89PNG\r\n')) return 'image/png';
+  if (s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP') return 'image/webp';
+  if (s.startsWith('%PDF-')) return 'application/pdf';
+  return null;
+}
+const depo = env => { if (!env.DOSYALAR) throw new Hata(503, 'depo_yok'); return env.DOSYALAR; };
+
+// Karışması kolay harfler (0/O, 1/l/I) yok
+function geciciSifre() {
+  const H = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = '';
+  while (s.length < 14) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < H.length * 4) s += H[n % H.length]; }
+  return s;
+}
+const epostaOku = v => {
+  const e = String(v || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) || e.length > 200) throw new Hata(400, 'eposta_gecersiz');
+  return e;
+};
+async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
+  const c = await auth.$context;
+  if (await c.internalAdapter.findUserByEmail(eposta)) throw new Hata(409, 'eposta_kayitli');
+  const u = await c.internalAdapter.createUser({ name: ad, email: eposta, emailVerified: true, danismanId, sahip: !!sahip, sifreDegismeli: !!sifreDegismeli });
+  await c.internalAdapter.linkAccount({ userId: u.id, providerId: 'credential', accountId: u.id, password: await sifreOzeti(sifre) });
+  return u;
+}
+function esit(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (!b || a.length !== b.length) return false;
+  let f = 0;
+  for (let i = 0; i < a.length; i++) f |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return f === 0;
+}
+
+async function api(req, env, url) {
+  const yol = url.pathname, y = req.method;
+  const auth = kimlik(env, url.origin);
+  // Başka bir siteden gelen yazma isteklerini reddet
+  if (y !== 'GET' && y !== 'HEAD' && req.headers.get('origin') !== url.origin) throw new Hata(403, 'kaynak_gecersiz');
+  if (yol.startsWith('/api/auth/')) return auth.handler(req);
+
+  const kullaniciVar = async () => !!(await env.DB.prepare('SELECT 1 FROM user LIMIT 1').first());
+
+  if (yol === '/api/oturum' && y === 'GET') {
+    try { return json({ pusula: 1, kisi: await kisi(env, auth, req, true), depo: !!env.DOSYALAR }); }
+    catch (e) {
+      if (!(e instanceof Hata)) throw e;
+      return json({ pusula: 1, kisi: null, neden: e.kod, kurulum: !(await kullaniciVar()) });
+    }
+  }
+  if (yol === '/api/kurulum' && y === 'POST') {
+    const b = await govde(req);
+    if (await kullaniciVar()) throw new Hata(409, 'kurulu');
+    if (!esit(b.kod, env.KURULUM_KODU)) throw new Hata(403, 'kod_gecersiz');
+    const ad = String(b.ad || '').trim().slice(0, 100), eposta = epostaOku(b.eposta), sifre = String(b.sifre || '');
+    if (!ad) throw new Hata(400, 'ad_gerekli');
+    if (sifre.length < 10 || sifre.length > 128) throw new Hata(400, 'sifre_kisa');
+    const u = await ekip(env);
+    const uid = 'a' + crypto.randomUUID().slice(0, 8);
+    await hesapAc(auth, { ad, eposta, sifre, danismanId: uid, sahip: true });
+    if (!u.length) await yaz(env, 'settings', 'ekip', { uyeler: [{ id: uid, ad, tel: '', rol: 'Yönetici' }], guncelleme: new Date().toISOString() }, null);
+    return json({ tamam: true });
+  }
+  if (yol === '/api/sifre' && y === 'POST') {
+    const k = await kisi(env, auth, req, true), b = await govde(req);
+    if (String(b.yeni || '') === String(b.eski || '')) throw new Hata(400, 'sifre_ayni');
+    const r = await auth.api.changePassword({ body: { currentPassword: String(b.eski || ''), newPassword: String(b.yeni || ''), revokeOtherSessions: true }, headers: req.headers, asResponse: true });
+    if (!r.ok) throw new Hata(400, String(b.yeni || '').length < 10 ? 'sifre_kisa' : 'sifre_yanlis');
+    await env.DB.prepare('UPDATE user SET sifreDegismeli=0 WHERE id=?1').bind(k.uid).run();
+    const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
+    for (const c of r.headers.getSetCookie()) h.append('set-cookie', c);
+    return new Response('{"tamam":true}', { headers: h });
+  }
+
+  const k = await kisi(env, auth, req);
+
+  if (yol === '/api/senkron' && y === 'GET') {
+    const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 500;
+    const { results } = await env.DB.prepare('SELECT * FROM kayit WHERE sira>?1 ORDER BY sira LIMIT ?2').bind(s, N).all();
+    return json({ satirlar: results.map(satir), sira: results.length ? results[results.length - 1].sira : s, devam: results.length === N });
+  }
+  let m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
+  if (m) {
+    const kol = m[1], id = decodeURIComponent(m[2]);
+    if (!(KOL.includes(kol) || (kol === 'settings' && (id === 'ofis' || id === 'ekip'))) || !ID.test(id)) throw new Hata(404, 'yok');
+    if (y === 'PUT') return json(await kayitYaz(env, k, kol, id, await govde(req, EN_BUYUK_KAYIT + 1000)));
+    if (y === 'DELETE' && kol !== 'settings') {
+      yoneticiOl(k);
+      const r = await env.DB.prepare(`UPDATE kayit SET veri=NULL,surum=surum+1,sira=${SIRA} WHERE kol=?1 AND id=?2 RETURNING *`).bind(kol, id).first();
+      if (!r) throw new Hata(404, 'yok');
+      return json(satir(r));
+    }
+  }
+  if (yol === '/api/ben' && y === 'PUT') {
+    // Yalnızca kurucu, ekipteki hangi kişi olduğunu kendisi seçebilir
+    if (!k.sahip) throw new Hata(403, 'yetki_yok');
+    const d = String((await govde(req)).danismanId || '');
+    if (d && !(await ekip(env)).some(a => a.id === d)) throw new Hata(400, 'gecersiz_istek');
+    await env.DB.prepare('UPDATE user SET danismanId=?1 WHERE id=?2').bind(d, k.uid).run();
+    return json({ tamam: true });
+  }
+  if (yol === '/api/hesaplar') {
+    yoneticiOl(k);
+    if (y === 'GET') {
+      const { results } = await env.DB.prepare('SELECT id,name AS ad,email AS eposta,danismanId,sahip,sifreDegismeli FROM user').all();
+      return json({ hesaplar: results.map(r => ({ ...r, sahip: !!r.sahip, sifreDegismeli: !!r.sifreDegismeli })) });
+    }
+    if (y === 'POST') {
+      const b = await govde(req), uye = (await ekip(env)).find(a => a.id === b.danismanId);
+      if (!uye) throw new Hata(400, 'uye_yok');
+      if (await env.DB.prepare('SELECT 1 FROM user WHERE danismanId=?1').bind(uye.id).first()) throw new Hata(409, 'hesap_var');
+      const sifre = geciciSifre(), eposta = epostaOku(b.eposta);
+      await hesapAc(auth, { ad: uye.ad, eposta, sifre, danismanId: uye.id, sifreDegismeli: true });
+      return json({ eposta, sifre });
+    }
+  }
+  m = yol.match(/^\/api\/hesaplar\/([^/]+)(\/sifre)?$/);
+  if (m) {
+    yoneticiOl(k);
+    const h = await env.DB.prepare('SELECT id,email,sahip FROM user WHERE id=?1').bind(m[1]).first();
+    if (!h) throw new Hata(404, 'yok');
+    if (h.sahip) throw new Hata(403, 'kurucu_hesabi');
+    if (y === 'POST' && m[2]) {
+      const sifre = geciciSifre();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE account SET password=?1 WHERE userId=?2 AND providerId='credential'").bind(await sifreOzeti(sifre), h.id),
+        env.DB.prepare('UPDATE user SET sifreDegismeli=1 WHERE id=?1').bind(h.id),
+        env.DB.prepare('DELETE FROM session WHERE userId=?1').bind(h.id),
+      ]);
+      return json({ eposta: h.email, sifre });
+    }
+    if (y === 'DELETE' && !m[2]) {
+      await env.DB.batch(['session', 'account'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(h.id)).concat(env.DB.prepare('DELETE FROM user WHERE id=?1').bind(h.id)));
+      return json({ tamam: true });
+    }
+  }
+  if (yol === '/api/dosya' && y === 'POST') {
+    const d = depo(env);
+    if (Number(req.headers.get('content-length')) > EN_BUYUK_DOSYA) throw new Hata(413, 'too_large');
+    const b = await req.arrayBuffer();
+    if (b.byteLength > EN_BUYUK_DOSYA) throw new Hata(413, 'too_large');
+    const t = tur(new Uint8Array(b));
+    if (!t) throw new Hata(415, 'unsupported_type');
+    const id = crypto.randomUUID().replace(/-/g, '');
+    await d.put(id, b, { httpMetadata: { contentType: t }, customMetadata: { yukleyen: k.etiket } });
+    await env.DB.prepare('INSERT INTO dosya(id,tur,boyut,yukleyen,tarih) VALUES(?1,?2,?3,?4,?5)').bind(id, t, b.byteLength, k.etiket, new Date().toISOString()).run();
+    return json({ id, tur: t, boyut: b.byteLength });
+  }
+  if (yol === '/api/dosya' && y === 'GET') {
+    const r = await env.DB.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(boyut),0) AS b FROM dosya').first();
+    return json({ adet: r.n, boyut: r.b });
+  }
+  m = yol.match(/^\/api\/dosya\/([a-f0-9]{32})$/);
+  if (m) {
+    const d = depo(env);
+    if (y === 'GET') {
+      const o = await d.get(m[1]);
+      if (!o) throw new Hata(404, 'yok');
+      return new Response(o.body, { headers: {
+        'content-type': o.httpMetadata?.contentType || 'application/octet-stream',
+        'cache-control': 'private, max-age=31536000, immutable',
+        'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", etag: o.httpEtag,
+      } });
+    }
+    if (y === 'DELETE') {
+      const r = await env.DB.prepare('SELECT yukleyen FROM dosya WHERE id=?1').bind(m[1]).first();
+      if (!r) throw new Hata(404, 'yok');
+      if (!k.yonetici && r.yukleyen !== k.etiket) throw new Hata(403, 'yetki_yok');
+      await d.delete(m[1]);
+      await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(m[1]).run();
+      return json({ tamam: true });
+    }
+  }
+  throw new Hata(404, 'yok');
+}
+
+const CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:", "connect-src 'self' https://*.shbdn.com", "font-src 'self'",
+  "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+].join('; ');
+let etiket;
+async function arayuz(req, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
+  if (url.pathname !== '/' && url.pathname !== '/index.html') return new Response('Sayfa bulunamadı', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!etiket) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ARAYUZ));
+    etiket = 'W/"' + [...new Uint8Array(h).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('') + '"';
+  }
+  const h = {
+    'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', etag: etiket,
+    'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
+    'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000',
+  };
+  if (req.headers.get('if-none-match') === etiket) return new Response(null, { status: 304, headers: h });
+  return new Response(req.method === 'HEAD' ? null : ARAYUZ, { headers: h });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return arayuz(req, url);
+    try { return await api(req, env, url); }
+    catch (e) {
+      if (e instanceof Hata) return json({ hata: e.kod, ...e.ek }, e.durum);
+      console.error(e && e.stack || e);
+      return json({ hata: 'sunucu_hatasi' }, 500);
+    }
+  },
+};
