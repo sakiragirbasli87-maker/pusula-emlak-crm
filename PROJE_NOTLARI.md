@@ -171,6 +171,6 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 
 1. Kodları gözden geçir: işlevsiz noktalar, ezme, şişme ve çakışma var mı bak.
 2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
-3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Kalan: eski kayıtları yedekle taşımak.
+3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
 4. Daha hangi işlevler eklenebilir, bak.
 5. Performans ve hız testi yap, öneriler çıkar.
