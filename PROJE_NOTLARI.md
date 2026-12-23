@@ -105,6 +105,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
 - **Yetki sunucuda denetlenir:** rol her istekte ekip listesinden okunur; ekipten çıkarılan kişinin erişimi hemen kesilir. Danışman tüm kayıtları görür; yalnızca sorumlusu, ikinci danışmanı ya da oluşturanı olduğu (veya sorumlusu olmayan) kayıtları değiştirir. Ayarlar, kalıcı silme ve hesaplar yöneticiye özel.
 - **Şifre özeti:** PBKDF2-SHA256, 100.000 tekrar (Workers'ın izin verdiği üst sınır). Dakikada 6 giriş denemesi sınırı var.
+- **Kurucu şifresini unutursa:** Hesabım'da oluşturduğu tek kullanımlık kurtarma koduyla giriş ekranındaki "Şifremi unuttum"dan yeniler (`/api/kurtarma`). Kodun yalnızca özeti `verification` tablosunda `kurtarma:<kullanıcı>` satırında durur; yeni kod eskisini geçersiz kılar, kullanınca silinir ve bütün oturumlar kapanır. Kod da yoksa tek yol Cloudflare hesabından veritabanına müdahaledir. Diğer hesapların şifresini yönetici yeniler.
 - **Gizli değerler:** `BETTER_AUTH_SECRET` ve `KURULUM_KODU` yalnızca Cloudflare'de durur; depoya yazılmaz.
 - **Arayüz koda gömülü:** bulut oturumundaki vekil sunucu Cloudflare'in statik dosya yüklemesindeki anahtarı değiştirdiği için ayrı dosya yüklemesi çalışmıyor.
 

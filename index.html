@@ -1152,7 +1152,8 @@ select.inp:disabled{opacity:.55;cursor:not-allowed}
 .kapi-k{width:min(400px,100%);display:flex;flex-direction:column;gap:14px;padding:28px 24px;border-radius:var(--r-lg);background:#fff;box-shadow:0 0 0 1px #C7D0DD}
 .kapi-k h1{font-size:1.35rem}.kapi-k .btn{min-height:44px;justify-content:center}.kapi-k .inp{min-height:44px}
 .kapi-l{display:flex;align-items:center;gap:10px;font-size:1.1rem;color:var(--fg-strong)}
-.kapi-k .f-err:empty,#hs-h:empty{display:none}
+.kapi-k .f-err:empty,#hs-h:empty,#hs-kh:empty{display:none}
+.hs-kurtar{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
 :root[data-theme="dark"] .kapi-k{background:#16213A;box-shadow:0 0 0 1px #27354B}
 .side-hesap[hidden]{display:none!important}
 .app .side .side-hesap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4020,7 +4021,7 @@ async function sbReread(id){const l=byId('listings',id);if(!l||!l.sbMetin)return
 /* ================= BULUT: ORTAK VERİTABANI, GİRİŞ VE HESAPLAR ================= */
 /* Cloudflare sunucusuna (sunucu/index.js) bağlanır. Sunucu yoksa (GitHub Pages, dosya) null döner ve uygulama yerel çalışır. */
 const BULUT={acik:false,kisi:null,depo:false,hesaplar:null,yeni:{}};
-const HATA_TR={ilan_yok:'Seçilen ilanlar yayında değil.',kod_gecersiz:'Kurulum kodu yanlış.',ad_gerekli:'Adınızı yazın.',eposta_gecersiz:'Geçerli bir e-posta yazın.',eposta_kayitli:'Bu e-postayla zaten bir hesap var.',sifre_kisa:'Şifre en az 10 karakter olmalı.',sifre_yanlis:'Mevcut şifre yanlış.',sifre_ayni:'Yeni şifre eskisinden farklı olmalı.',ekipte_degil:'Hesabınız ekipte görünmüyor. Yöneticinize başvurun.',yetki_yok:'Bu işlem için yetkiniz yok.',hesap_var:'Bu kişinin zaten bir hesabı var.',uye_yok:'Önce ekibi kaydedin.',kurulu:'Kurulum daha önce tamamlanmış. Giriş yapın.',kurucu_hesabi:'Kurucu hesabı buradan değiştirilemez.'};
+const HATA_TR={kurtarma_yanlis:'E-posta ya da kurtarma kodu yanlış.',ilan_yok:'Seçilen ilanlar yayında değil.',kod_gecersiz:'Kurulum kodu yanlış.',ad_gerekli:'Adınızı yazın.',eposta_gecersiz:'Geçerli bir e-posta yazın.',eposta_kayitli:'Bu e-postayla zaten bir hesap var.',sifre_kisa:'Şifre en az 10 karakter olmalı.',sifre_yanlis:'Mevcut şifre yanlış.',sifre_ayni:'Yeni şifre eskisinden farklı olmalı.',ekipte_degil:'Hesabınız ekipte görünmüyor. Yöneticinize başvurun.',yetki_yok:'Bu işlem için yetkiniz yok.',hesap_var:'Bu kişinin zaten bir hesabı var.',uye_yok:'Önce ekibi kaydedin.',kurulu:'Kurulum daha önce tamamlanmış. Giriş yapın.',kurucu_hesabi:'Kurucu hesabı buradan değiştirilemez.'};
 async function bApi(yontem,yol,veri,ham){
   let r;try{r=await fetch('/api/'+yol,{method:yontem,credentials:'same-origin',headers:ham?{}:veri?{'content-type':'application/json'}:{},body:ham||(veri?JSON.stringify(veri):undefined)})}
   catch(e){const x=new Error('baglanti');x.code='baglanti';throw x}
@@ -4033,23 +4034,26 @@ const bHata=e=>HATA_TR[e.code]||(e.code==='cok_deneme'?'Çok fazla deneme yapıl
 function bKapi(tur,not){return new Promise(coz=>{
   document.querySelectorAll('.app,#tabbar').forEach(x=>{x.inert=true});
   let k=$('#kapi');if(!k){k=document.createElement('div');k.id='kapi';document.body.appendChild(k)}
-  const T={giris:['Giriş yapın','E-posta ve şifrenizle ofisinizin kayıtlarına ulaşın.','Giriş yap'],kurulum:['İlk kurulum','Bu hesap ofisin yöneticisi olur. Diğer çalışanların hesaplarını içeriden siz açarsınız.','Hesabı oluştur'],sifre:['Yeni şifre belirleyin','Size verilen geçici şifreyi yalnızca sizin bileceğiniz bir şifreyle değiştirin.','Şifreyi kaydet']}[tur];
+  const T={giris:['Giriş yapın','E-posta ve şifrenizle ofisinizin kayıtlarına ulaşın.','Giriş yap'],kurulum:['İlk kurulum','Bu hesap ofisin yöneticisi olur. Diğer çalışanların hesaplarını içeriden siz açarsınız.','Hesabı oluştur'],sifre:['Yeni şifre belirleyin','Size verilen geçici şifreyi yalnızca sizin bileceğiniz bir şifreyle değiştirin.','Şifreyi kaydet'],kurtar:['Şifrenizi yenileyin','Kurucu hesabının kurtarma kodunu ve yeni şifrenizi yazın. Danışmansanız ofis yöneticiniz Ayarlar › Ekip bölümünden yeni şifre verebilir.','Şifreyi yenile']}[tur];
   const kod=tur==='kurulum'?new URLSearchParams(location.search).get('kurulum')||'':'';
   const alan=(id,ad,t,ac,ek)=>'<label class="field"><span>'+ad+'</span><input class="inp" id="'+id+'" type="'+t+'" autocomplete="'+ac+'" required '+(ek||'')+'></label>';
   k.innerHTML='<form class="kapi-k" novalidate><div class="kapi-l">'+document.querySelector('.brand .logo').outerHTML.replace(/lg-/g,'kg-')+'<b>Pusula</b></div><h1>'+T[0]+'</h1><p class="muted">'+T[1]+'</p>'+
     (tur==='kurulum'?(kod?'':alan('kp-kod','Kurulum kodu','text','off'))+alan('kp-ad','Ad soyad','text','name'):'')+
     (tur==='sifre'?alan('kp-eski','Geçici şifre','password','current-password'):alan('kp-ep','E-posta','email','username','inputmode="email" autocapitalize="none"'))+
+    (tur==='kurtar'?alan('kp-kk','Kurtarma kodu','text','off','autocapitalize="characters" spellcheck="false"'):'')+
     alan('kp-s',tur==='giris'?'Şifre':'Yeni şifre (en az 10 karakter)','password',tur==='giris'?'current-password':'new-password')+
     (tur==='giris'?'':alan('kp-s2','Şifre tekrar','password','new-password'))+
-    '<p class="f-err" id="kp-h" role="alert">'+esc(not||'')+'</p><button class="btn pri" type="submit">'+T[2]+'</button>'+(tur==='giris'?'<p class="hint">Şifrenizi unuttuysanız ofis yöneticiniz Ayarlar › Ekip bölümünden yenisini verebilir.</p>':'')+'</form>';
+    '<p class="f-err" id="kp-h" role="alert">'+esc(not||'')+'</p><button class="btn pri" type="submit">'+T[2]+'</button>'+(tur==='giris'||tur==='kurtar'?'<button class="btn ghost" type="button" id="kp-gec">'+(tur==='giris'?'Şifremi unuttum':'Girişe dön')+'</button>':'')+'</form>';
   const v=id=>(($('#'+id)||{}).value||''),h=$('#kp-h');k.querySelector('input').focus();
+  if($('#kp-gec'))$('#kp-gec').onclick=()=>{const ep=v('kp-ep');bKapi(tur==='giris'?'kurtar':'giris').then(coz);$('#kp-ep').value=ep};
   k.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=k.querySelector('button[type=submit]');h.textContent='';
     if([...k.querySelectorAll('input')].some(i=>!i.value.trim())){h.textContent='Tüm alanları doldurun.';return}
     if(tur!=='giris'){if(v('kp-s').length<10){h.textContent=HATA_TR.sifre_kisa;return}if(v('kp-s')!==v('kp-s2')){h.textContent='Şifreler aynı değil.';return}}
     b.disabled=true;
     try{
       if(tur==='kurulum'){await bApi('POST','kurulum',{kod:kod||v('kp-kod').trim(),ad:v('kp-ad'),eposta:v('kp-ep'),sifre:v('kp-s')});history.replaceState(null,'',location.pathname+location.hash)}
-      if(tur==='sifre')await bApi('POST','sifre',{eski:v('kp-eski'),yeni:v('kp-s')});
+      if(tur==='kurtar'){await bApi('POST','kurtarma',{eposta:v('kp-ep'),kod:v('kp-kk'),yeni:v('kp-s')});BULUT.kurtarildi=true;await bApi('POST','auth/sign-in/email',{email:v('kp-ep').trim(),password:v('kp-s')}).catch(()=>{})}
+      else if(tur==='sifre')await bApi('POST','sifre',{eski:v('kp-eski'),yeni:v('kp-s')});
       else await bApi('POST','auth/sign-in/email',{email:v('kp-ep').trim(),password:v('kp-s')}).catch(x=>{if(x.durum===401||x.durum===400){x=new Error();x.code='giris'}throw x});
       coz();
     }catch(x){h.textContent=x.code==='giris'?'E-posta ya da şifre yanlış.':bHata(x);b.disabled=false}};
@@ -4066,7 +4070,8 @@ async function bulutBaglan(){
     if(!o.kisi){await bKapi(o.kurulum?'kurulum':'giris',o.neden==='ekipte_degil'?HATA_TR.ekipte_degil:'');continue}
     if(o.kisi.sifreDegismeli){await bKapi('sifre');continue}
     break}
-  bKapiKapat();BULUT.kisi=o.kisi;BULUT.depo=o.depo;
+  bKapiKapat();if(BULUT.kurtarildi){BULUT.kurtarildi=false;setTimeout(()=>toast('Şifreniz yenilendi. Kurtarma kodu kullanıldı; Hesabım’dan yenisini oluşturun.'),1500)}
+  BULUT.kisi=o.kisi;BULUT.depo=o.depo;
   const hb=$('#hesabim');if(hb){hb.hidden=false;hb.querySelector('span').textContent=o.kisi.ad}
   /* kayıtların yerel kopyası ve eşitleme */
   const M=new Map(),din=[];let sira=0,hazir=false,suren=null,zaman=null;
@@ -4100,8 +4105,12 @@ async function bulutBaglan(){
 /* Hesabım penceresi */
 function openHesabim(){const k=BULUT.kisi;if(!k)return;
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Hesabım</span><h2>'+esc(k.ad)+'</h2><p class="muted">'+esc(k.eposta)+' · '+(isAdmin()?'Yönetici':'Danışman')+'</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b"><form id="hs-f" class="vstack" novalidate><h3>Şifre değiştir</h3><input type="email" value="'+esc(k.eposta)+'" autocomplete="username" hidden><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-e" type="password" autocomplete="current-password"></label><label class="field"><span>Yeni şifre (en az 10 karakter)</span><input class="inp" id="hs-y" type="password" autocomplete="new-password"></label><p class="f-err" id="hs-h" role="alert"></p><div><button class="btn" type="submit">Şifreyi değiştir</button></div></form></div>'+
-    '<div class="dlg-f"><button class="btn danger" data-act="cikis">Çıkış yap</button><button class="btn" data-act="close">Kapat</button></div>',true,{kind:'hesap'})}
+    '<div class="dlg-b"><form id="hs-f" class="vstack" novalidate><h3>Şifre değiştir</h3><input type="email" value="'+esc(k.eposta)+'" autocomplete="username" hidden><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-e" type="password" autocomplete="current-password"></label><label class="field"><span>Yeni şifre (en az 10 karakter)</span><input class="inp" id="hs-y" type="password" autocomplete="new-password"></label><p class="f-err" id="hs-h" role="alert"></p><div><button class="btn" type="submit">Şifreyi değiştir</button></div></form>'+
+    (k.sahip?'<form id="hs-k" class="vstack hs-kurtar" novalidate><h3>Kurtarma kodu</h3><p class="hint" id="hs-kd">Şifrenizi unutursanız bu kodla yenilersiniz.</p><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-ks" data-nosnap type="password" autocomplete="current-password"></label><p class="f-err" id="hs-kh" role="alert"></p><div><button class="btn" type="submit">Kod oluştur</button></div></form>':'')+'</div>'+
+    '<div class="dlg-f"><button class="btn danger" data-act="cikis">Çıkış yap</button><button class="btn" data-act="close">Kapat</button></div>',true,{kind:'hesap'});
+  if(k.sahip)bApi('GET','kurtarma/kod').then(r=>{const d=$('#hs-kd');if(d)d.textContent=r.tarih?'Kodunuz '+fmtDate(r.tarih)+' tarihinde oluşturuldu. Yenisini oluşturursanız eskisi geçersiz olur.':'Henüz kodunuz yok. Şifrenizi unutursanız uygulamaya ancak bu kodla dönebilirsiniz.'}).catch(()=>{})}
+document.addEventListener('submit',async e=>{if(e.target.id!=='hs-k')return;e.preventDefault();const f=e.target,h=$('#hs-kh'),s=$('#hs-ks').value,b=f.querySelector('button');h.textContent='';if(!s){h.textContent='Mevcut şifrenizi yazın.';return}
+  b.disabled=true;try{const r=await bApi('POST','kurtarma/kod',{sifre:s});f.innerHTML='<h3>Kurtarma kodu</h3><div class="hs-y"><b><code id="hs-kod">'+esc(r.kod)+'</code></b><span class="hint">Bir yere yazın ya da şifre kasanıza kaydedin. Bir daha gösterilmez ve bir kez kullanılır.</span><button type="button" class="btn sm" data-act="hs-kkop">Kodu kopyala</button></div>'}catch(x){h.textContent=bHata(x);b.disabled=false}},true);
 document.addEventListener('submit',async e=>{if(e.target.id!=='hs-f')return;e.preventDefault();const h=$('#hs-h'),y=$('#hs-y').value,es=$('#hs-e').value;h.textContent='';if(!es||y.length<10){h.textContent=es?HATA_TR.sifre_kisa:'Mevcut şifrenizi yazın.';return}
   try{await bApi('POST','sifre',{eski:es,yeni:y});closeModal();toast('Şifreniz değişti; diğer cihazlardaki oturumlarınız kapatıldı.')}catch(x){h.textContent=bHata(x)}},true);
 /* Ekip penceresinde giriş hesapları (yalnızca yönetici) */
@@ -4112,6 +4121,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   e.preventDefault();
   if(a==='hesabim')openHesabim();
   else if(a==='cikis'){try{await bApi('POST','auth/sign-out',{})}catch(x){}location.reload()}
+  else if(a==='hs-kkop'){try{await navigator.clipboard.writeText($('#hs-kod').textContent);toast('Kopyalandı')}catch(x){toast('Kopyalanamadı; kodu elle yazın.','bad')}}
   else if(a==='hs-kop'){const y=BULUT.yeni[t.dataset.id];try{await navigator.clipboard.writeText('Pusula giriş adresi: '+location.origin+'\nE-posta: '+y.eposta+'\nGeçici şifre: '+y.sifre);toast('Kopyalandı')}catch(x){toast('Kopyalanamadı; şifreyi elle yazın.','bad')}}
   else{t.disabled=true;try{
       if(a==='hs-ac'){const m=EK[+t.dataset.i];BULUT.yeni[m.id]=await bApi('POST','hesaplar',{danismanId:m.id,eposta:$('#hs-ep-'+t.dataset.i).value})}

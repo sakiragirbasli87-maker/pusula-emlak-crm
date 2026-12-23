@@ -1,6 +1,6 @@
 // Pusula sunucusu: ortak kayıtlar (D1), dosyalar (R2), giriş (Better Auth), arayüz (index.html, koda gömülü).
 import ARAYUZ from '../index.html';
-import { kimlik, sifreOzeti } from './kimlik.js';
+import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
 import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
 const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
@@ -105,11 +105,39 @@ function tur(b) {
 const depo = env => { if (!env.DOSYALAR) throw new Hata(503, 'depo_yok'); return env.DOSYALAR; };
 
 // Karışması kolay harfler (0/O, 1/l/I) yok
-function geciciSifre() {
-  const H = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function rastgele(H, uzunluk) {
+  const ust = 256 - 256 % H.length;
   let s = '';
-  while (s.length < 14) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < H.length * 4) s += H[n % H.length]; }
+  while (s.length < uzunluk) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < ust) s += H[n % H.length]; }
   return s;
+}
+const geciciSifre = () => rastgele('abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789', 14);
+
+// Kurucunun kurtarma kodu: tek kullanımlık, yalnızca özeti saklanır (verification tablosu).
+const kurtarmaId = uid => 'kurtarma:' + uid;
+const kurtarmaOku = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
+async function denemeSiniri(env, anahtar) {
+  const r = await env.DB.prepare(`INSERT INTO rateLimit(id,key,count,lastRequest) VALUES(?1,?2,1,?3)
+    ON CONFLICT(key) DO UPDATE SET count=CASE WHEN ?3-lastRequest>60000 THEN 1 ELSE count+1 END,lastRequest=CASE WHEN ?3-lastRequest>60000 THEN ?3 ELSE lastRequest END RETURNING count`)
+    .bind(crypto.randomUUID(), anahtar, Date.now()).first();
+  if (r.count > 6) throw new Hata(429, 'cok_deneme');
+}
+async function kurtar(env, req) {
+  await denemeSiniri(env, 'kurtarma|' + (req.headers.get('cf-connecting-ip') || ''));
+  const b = await govde(req), yeni = String(b.yeni || ''), kod = kurtarmaOku(b.kod);
+  if (yeni.length < 10 || yeni.length > 128) throw new Hata(400, 'sifre_kisa');
+  const r = await env.DB.prepare("SELECT u.id,v.value FROM user u JOIN verification v ON v.id='kurtarma:'||u.id WHERE u.email=?1 AND u.sahip=1").bind(String(b.eposta || '').trim().toLowerCase()).first();
+  if (!r || !(await sifreDogrula({ hash: r.value, password: kod }))) throw new Hata(403, 'kurtarma_yanlis');
+  // Tek işlemde: kod hâlâ geçerliyse şifre değişir, bütün oturumlar kapanır, kod silinir
+  const VAR = 'EXISTS(SELECT 1 FROM verification WHERE id=?1 AND value=?2)', kid = kurtarmaId(r.id);
+  const [s] = await env.DB.batch([
+    env.DB.prepare(`UPDATE account SET password=?3 WHERE userId=?4 AND providerId='credential' AND ${VAR}`).bind(kid, r.value, await sifreOzeti(yeni), r.id),
+    env.DB.prepare(`UPDATE user SET sifreDegismeli=0 WHERE id=?3 AND ${VAR}`).bind(kid, r.value, r.id),
+    env.DB.prepare(`DELETE FROM session WHERE userId=?3 AND ${VAR}`).bind(kid, r.value, r.id),
+    env.DB.prepare('DELETE FROM verification WHERE id=?1 AND value=?2').bind(kid, r.value),
+  ]);
+  if (!s.meta.changes) throw new Hata(403, 'kurtarma_yanlis');
+  return json({ tamam: true });
 }
 const epostaOku = v => {
   const e = String(v || '').trim().toLowerCase();
@@ -173,6 +201,7 @@ async function api(req, env, url) {
     if (!u.length) await yaz(env, 'settings', 'ekip', { uyeler: [{ id: uid, ad, tel: '', rol: 'Yönetici' }], guncelleme: new Date().toISOString() }, null);
     return json({ tamam: true });
   }
+  if (yol === '/api/kurtarma' && y === 'POST') return kurtar(env, req);
   if (yol === '/api/sifre' && y === 'POST') {
     const k = await kisi(env, auth, req, true), b = await govde(req);
     if (String(b.yeni || '') === String(b.eski || '')) throw new Hata(400, 'sifre_ayni');
@@ -228,6 +257,21 @@ async function api(req, env, url) {
     if (d && !(await ekip(env)).some(a => a.id === d)) throw new Hata(400, 'gecersiz_istek');
     await env.DB.prepare('UPDATE user SET danismanId=?1 WHERE id=?2').bind(d, k.uid).run();
     return json({ tamam: true });
+  }
+  if (yol === '/api/kurtarma/kod') {
+    // Diğer hesapların şifresini yönetici yeniler; kod yalnızca kurucu içindir
+    if (!k.sahip) throw new Hata(403, 'yetki_yok');
+    const id = kurtarmaId(k.uid);
+    if (y === 'GET') return json({ tarih: (await env.DB.prepare('SELECT createdAt FROM verification WHERE id=?1').bind(id).first())?.createdAt || null });
+    if (y === 'POST') {
+      await denemeSiniri(env, 'kurtarma-kod|' + k.uid);
+      const h = await env.DB.prepare("SELECT password FROM account WHERE userId=?1 AND providerId='credential'").bind(k.uid).first();
+      if (!h || !(await sifreDogrula({ hash: h.password, password: String((await govde(req)).sifre || '') }))) throw new Hata(400, 'sifre_yanlis');
+      const kod = rastgele('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 20), t = new Date().toISOString();
+      await env.DB.prepare(`INSERT INTO verification(id,identifier,value,expiresAt,createdAt,updatedAt) VALUES(?1,?1,?2,'2199-01-01T00:00:00.000Z',?3,?3)
+        ON CONFLICT(id) DO UPDATE SET value=?2,createdAt=?3,updatedAt=?3`).bind(id, await sifreOzeti(kod), t).run();
+      return json({ kod: kod.match(/.{4}/g).join('-'), tarih: t });
+    }
   }
   if (yol === '/api/hesaplar') {
     yoneticiOl(k);

@@ -47,6 +47,7 @@ r = await dan.i('PUT', '/api/kayit/listings/l2', { surum: 1, veri: { baslik: 'D2
 r = await dan.i('DELETE', '/api/kayit/listings/l2'); ok('danışman kalıcı silemez', r.s === 403, r);
 r = await dan.i('PUT', '/api/kayit/settings/ofis', { veri: { ofisAd: 'x' } }); ok('danışman ayar yazamaz', r.s === 403, r);
 r = await dan.i('GET', '/api/hesaplar'); ok('danışman hesap göremez', r.s === 403, r);
+r = await dan.i('POST', '/api/kurtarma/kod', { sifre: 'danisman-123' }); ok('danışman kurtarma kodu alamaz', r.s === 403, r);
 r = await yon.i('PUT', '/api/kayit/gizli/x', { veri: {} }); ok('bilinmeyen koleksiyon', r.s === 404, r);
 r = await yon.i('DELETE', '/api/kayit/listings/l2'); ok('kalıcı silme', r.s === 200 && r.d.veri === null, r);
 r = await dan.i('GET', '/api/senkron?sonra=' + S); ok('silme yayılır', r.d.satirlar.some(x => x.id === 'l2' && x.veri === null), r);
@@ -89,5 +90,21 @@ r = await dan.gir('dan@ornek.com', 'danisman-123'); ok('eski şifre geçersiz', 
 r = await dan.gir('dan@ornek.com', g2); await dan.i('POST', '/api/sifre', { eski: g2, yeni: 'danisman-456' });
 r = await yon.i('PUT', '/api/kayit/settings/ekip', { surum: eks, veri: { uyeler: [{ id: Y, ad: 'Yön', rol: 'Yönetici' }] } }); ok('ekipten çıkar', r.s === 200, r);
 r = await dan.i('GET', '/api/senkron'); ok('çıkarılan erişemez', r.s === 403 && r.d.hata === 'ekipte_degil', r);
+// kurucu kurtarma kodu
+r = await yab.i('GET', '/api/kurtarma/kod'); ok('girişsiz kurtarma kodu yok', r.s === 401, r);
+r = await yon.i('GET', '/api/kurtarma/kod'); ok('başta kod yok', r.s === 200 && r.d.tarih === null, r);
+r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yanlis-sifre' }); ok('kod için şifre gerekir', r.s === 400 && r.d.hata === 'sifre_yanlis', r);
+r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); const kk1 = r.d.kod; ok('kod oluşur', /^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(kk1), r);
+r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); const kk2 = r.d.kod; r = await yon.i('GET', '/api/kurtarma/kod'); ok('kod geri okunamaz', r.d.tarih && !JSON.stringify(r.d).includes(kk2), r);
+const kur = (kod, eposta = 'yon@ornek.com', yeni = 'yonetici-456') => yab.i('POST', '/api/kurtarma', { eposta, kod, yeni });
+r = await kur(kk1); ok('yenilenince eski kod geçersiz', r.s === 403, r);
+r = await kur(kk2, 'yok@ornek.com'); ok('başka e-posta aynı yanıtı alır', r.s === 403 && r.d.hata === 'kurtarma_yanlis', r);
+r = await kur(kk2, undefined, 'kisa'); ok('kısa yeni şifre kodu harcamaz', r.s === 400, r);
+r = await kur(kk2.toLowerCase().replaceAll('-', ' '), ' Yon@Ornek.com '); ok('kodla şifre yenilenir', r.s === 200, r);
+r = await yon.i('GET', '/api/senkron'); ok('kurtarma eski oturumları kapatır', r.s === 401, r);
+r = await kur(kk2); ok('kod bir kez kullanılır', r.s === 403, r);
+r = await yon.gir('yon@ornek.com', 'yonetici-456'); ok('yeni şifreyle giriş', r.s === 200, r);
+r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); ok('kurucunun eski şifresi geçersiz', r.s === 400 && r.d.hata === 'sifre_yanlis', r); // giriş denemesi sınırına takılmasın diye buradan
+for (let i = 0; i < 6; i++) r = await kur('AAAA'); ok('kurtarma denemesi sınırı', r.s === 429, r);
 let son; for (let i = 0; i < 9; i++) son = await yab.gir('yon@ornek.com', 'deneme-' + i); ok('şifre denemesi sınırı', son.s === 429, son);
 console.log(`${gecen} geçti, ${kalan} kaldı`); process.exit(kalan ? 1 : 0);
