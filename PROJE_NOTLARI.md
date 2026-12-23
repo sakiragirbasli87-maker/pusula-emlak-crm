@@ -99,7 +99,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır, kullanıcı uyarılır ve yazdığı kaybolmaz. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -183,11 +183,11 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 1. ✔ Kod temizliği yapıldı (23 Aralık): 51 fonksiyonun ezilmiş katmanları birleştirildi, ölü kod ve stiller silindi; görünüm ve işlevler aynı kaldı.
 2. ✔ Blok diyagramlar çizildi (23 Aralık): `belgeler/pusula-sistem.html` (sistem yapısı), `belgeler/pusula-is-akisi.html` (iş akışı). Bulunan 8 aksaklık düzeltildi (bölüm 8).
 3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
-4. Daha hangi işlevler eklenebilir, bak. Mülkiva ile karşılaştırıldı (23 Aralık; kaynak: kullanıcının verdiği iki inceleme dosyası). Eksikler, önerilen sırayla; hiçbiri henüz yapılmadı. Kural: yeni menü açılmaz, her biri var olan ekrana düğme ya da alan olarak eklenir, iş akışının sırası değişmez.
-   - 4.1 Müşteriye süreli link: seçilen ilanlar giriş yapmadan açılan sade bir sayfada görünür; açık adres, mal sahibi, notlar ve belgeler görünmez. Yeri: ilan penceresi, Portföy'de toplu seçim, alıcı sunumu. (Bugün sunum yalnızca dosya olarak iniyor.)
-   - 4.2 Sunum görünümü: aynı sayfa müşterinin yanında tam ekran açılır. Yeri: ilan penceresi. 4.1 ile aynı sayfayı kullanır.
-   - 4.3 Paylaşım görselinde il / ilçe / mahalle ayrı ayrı gizlenir; telefonda doğrudan paylaşılır. Yeri: Paylaşım görseli penceresi.
-   - 4.4 İş ortağı: ilanın geldiği ofis yazılır ve aranır, müşteriye gösterilmez. Yeri: ilan formu, "Kimden" yanı.
+4. Daha hangi işlevler eklenebilir, bak. Mülkiva ile karşılaştırıldı (23 Aralık; kaynak: kullanıcının verdiği iki inceleme dosyası). Eksikler, önerilen sırayla; ✔ işaretliler yapıldı. Kural: yeni menü açılmaz, her biri var olan ekrana düğme ya da alan olarak eklenir, iş akışının sırası değişmez.
+   - ✔ 4.1 Müşteriye süreli link: seçilen ilanlar giriş yapmadan açılan sade bir sayfada görünür; açık adres, mal sahibi, notlar ve belgeler görünmez. Yeri: ilan penceresi, Portföy'de toplu seçim, alıcı sunumu. Sayfayı `sunucu/paylasim.js` üretir; gösterilecek alanlar orada tek tek sayılıdır, yeni ilan alanı kendiliğinden açılmaz. Linkler `kayit` tablosunda kol='paylasim' (yeni tablo yok, eşitlemeye katılmaz); 7/30/90 gün, istenince kapatılır; satılan ilan kendiliğinden düşer. GitHub Pages kopyasında yoktur.
+   - ✔ 4.2 Sunum görünümü: aynı sayfa müşterinin yanında tam ekran açılır. Yeri: ilan penceresi. 4.1 ile aynı sayfayı kullanır.
+   - ✔ 4.3 Paylaşım görselinde il / ilçe / mahalle ayrı ayrı gizlenir; telefonda doğrudan paylaşılır. Yeri: Paylaşım görseli penceresi.
+   - ✔ 4.4 İş ortağı: ilanın geldiği ofis yazılır ve aranır, müşteriye gösterilmez. Yeri: ilan formu, "Kimden" yanı.
    - 4.5 Sözleşmeler (kira, tahliye, satışa ve kiralamaya aracılık, satış protokolü) kayıttaki bilgilerle dolar. Yeri: fırsat penceresi. Metinleri ofis vermeli; hukuki metin uydurulmaz.
    - 4.6 Fotoğraflara ofis adı ya da logo damgası. Yeri: Ayarlar › Ofis profili. Logo yükleme alanı da yok.
    - 4.7 Fotoğraf sınırı 12 (Mülkiva'da 50); video yok. Depolama maliyetine bakılarak karar verilir.

@@ -1,6 +1,7 @@
 // Pusula sunucusu: ortak kayıtlar (D1), dosyalar (R2), giriş (Better Auth), arayüz (index.html, koda gömülü).
 import ARAYUZ from '../index.html';
 import { kimlik, sifreOzeti } from './kimlik.js';
+import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
 const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
 const ID = /^[A-Za-z0-9_.:~@+-]{1,200}$/;
@@ -187,7 +188,7 @@ async function api(req, env, url) {
 
   if (yol === '/api/senkron' && y === 'GET') {
     const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 500;
-    const { results } = await env.DB.prepare('SELECT * FROM kayit WHERE sira>?1 ORDER BY sira LIMIT ?2').bind(s, N).all();
+    const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE sira>?1 AND kol<>'paylasim' ORDER BY sira LIMIT ?2").bind(s, N).all();
     return json({ satirlar: results.map(satir), sira: results.length ? results[results.length - 1].sira : s, devam: results.length === N });
   }
   let m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
@@ -203,6 +204,22 @@ async function api(req, env, url) {
       if (kol === 'listings' && eski?.veri) await ilanDosyalariniSil(env, JSON.parse(eski.veri));
       return json(satir(r));
     }
+  }
+  if (yol === '/api/paylasim') {
+    if (y === 'GET') return json({ linkler: await linkler(env, k) });
+    if (y === 'POST') {
+      const p = await linkAc(env, k, await govde(req), yaz);
+      if (!p) throw new Hata(400, 'ilan_yok');
+      return json(p);
+    }
+  }
+  m = yol.match(/^\/api\/paylasim\/([^/]+)$/);
+  if (m && y === 'DELETE') {
+    const p = await linkOku(env, m[1]);
+    if (!p) throw new Hata(404, 'yok');
+    if (!k.yonetici && p.olusturan !== k.etiket) throw new Hata(403, 'yetki_yok');
+    await env.DB.prepare(`UPDATE kayit SET veri=NULL,surum=surum+1,sira=${SIRA} WHERE kol='paylasim' AND id=?1`).bind(m[1]).run();
+    return json({ tamam: true });
   }
   if (yol === '/api/ben' && y === 'PUT') {
     // Yalnızca kurucu, ekipteki hangi kişi olduğunu kendisi seçebilir
@@ -295,6 +312,32 @@ const CSP = [
   "img-src 'self' data: blob:", "connect-src 'self' https://*.shbdn.com", "font-src 'self'",
   "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
+// Müşterinin gördüğü sayfalar: betik çalışmaz, arama motorlarına ve başka sitelere kapalı
+const musteriSayfasi = (h, durum = 200) => new Response(h, { status: durum, headers: {
+  'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow',
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000',
+} });
+async function musteri(req, env, url) {
+  if (req.method !== 'GET') return new Response(null, { status: 405 });
+  if (url.pathname === '/sunum') {
+    let k;
+    try { k = await kisi(env, kimlik(env, url.origin), req); }
+    catch (e) { if (e instanceof Hata) return Response.redirect(url.origin + '/', 302); throw e; }
+    return musteriSayfasi(await sayfa(env, idler((url.searchParams.get('i') || '').split(',')), k.danismanId, f => '/api/dosya/' + f));
+  }
+  const m = url.pathname.match(/^\/p\/([^/]+)(?:\/([a-f0-9]{32}))?$/);
+  if (m && LINK.test(m[1])) {
+    if (m[2]) {
+      const o = await linkFotosu(env, m[1], m[2]);
+      if (o) return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'application/octet-stream', 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; sandbox" } });
+      return new Response(null, { status: 404 });
+    }
+    const p = await linkOku(env, m[1]);
+    if (p) return musteriSayfasi(await sayfa(env, p.ilanlar, p.olusturan, f => `/p/${m[1]}/${f}`));
+  }
+  return musteriSayfasi(sayfaYok(), 404);
+}
 let etiket;
 async function arayuz(req, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
@@ -315,8 +358,9 @@ async function arayuz(req, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return arayuz(req, url);
-    try { return await api(req, env, url); }
+    const dis = url.pathname === '/sunum' || url.pathname.startsWith('/p/');
+    if (!dis && !url.pathname.startsWith('/api/')) return arayuz(req, url);
+    try { return await (dis ? musteri : api)(req, env, url); }
     catch (e) {
       if (e instanceof Hata) return json({ hata: e.kod, ...e.ek }, e.durum);
       console.error(e && e.stack || e);
