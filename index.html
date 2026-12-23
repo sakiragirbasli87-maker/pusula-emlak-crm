@@ -321,6 +321,9 @@ html.pm-ready .app{opacity:1;animation:none}
   html.pm-ready .app{transition:opacity .28s ease-out}
 }
 @keyframes pm-reveal{to{opacity:1}}
+/* kayıtlar gelene kadar; hızlı açılışta görünmesin diye biraz bekler */
+.acilis{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-weight:600;pointer-events:none;opacity:0;animation:pm-reveal .2s .3s forwards}
+html.pm-ready .acilis,body:has(#kapi) .acilis{display:none}
 .side,.kpi,.panel,.lcard,.tablewrap,.task,.banner,.empty,.col,.seg,.dcard,.tabbar,.dialog,.toast{border-color:transparent}
 .col,.seg,.dcard,.toast{box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 rgba(255,255,255,.04),inset 0 0 24px rgba(255,255,255,.035),var(--glass-shadow)}
 .tablewrap.flat{box-shadow:none}
@@ -1198,6 +1201,7 @@ html:root[data-theme="dark"] .toast.bad{color:#2A0E0B}
   </aside>
   <main class="main" id="main" aria-live="polite"></main>
 </div>
+<p class="acilis" role="status">Kayıtlar yükleniyor…</p>
 <nav class="tabbar" id="tabbar" aria-label="Bölümler"></nav>
 <dialog id="modal" class="overlay" aria-labelledby="dlg-title"></dialog>
 <div id="toast" class="toast" role="status" popover="manual"></div>
@@ -4053,8 +4057,9 @@ function bKapi(tur,not){return new Promise(coz=>{
 function bKapiKapat(){const k=$('#kapi');if(k)k.remove();document.querySelectorAll('.app,#tabbar').forEach(x=>{x.inert=false})}
 async function bulutBaglan(){
   if(!/^https?:$/.test(location.protocol)||/\.github\.io$/.test(location.hostname))return null;
-  let o,ilk=true;
+  let o,ilk=true,on;
   for(;;){
+    on=bApi('GET','senkron?sonra=0').catch(()=>null); /* beklememek için oturumla aynı anda istenir */
     try{o=await bApi('GET','oturum');if(!o||o.pusula!==1)return null}
     catch(e){if(ilk&&e.code!=='baglanti'&&e.durum!==500)return null;await new Promise(r=>setTimeout(r,3000));continue}
     ilk=false;BULUT.acik=true;
@@ -4070,7 +4075,7 @@ async function bulutBaglan(){
   const goster=kollar=>{din.forEach(d=>{if(!kollar||kollar.has(d.kol))d.ver()})};
   const veri=x=>Object.assign({},x.veri,{_v:x.surum});
   async function esitle(){if(suren)return suren;return suren=(async()=>{
-    try{const deg=new Set();let r;do{r=await bApi('GET','senkron?sonra='+sira);r.satirlar.forEach(x=>{isle(x);deg.add(x.kol)});sira=r.sira}while(r.devam);
+    try{const deg=new Set();let r;do{r=on&&await on;on=null;if(!r)r=await bApi('GET','senkron?sonra='+sira);r.satirlar.forEach(x=>{isle(x);deg.add(x.kol)});sira=r.sira}while(r.devam);
       if(!hazir){hazir=true;goster()}else if(deg.size)goster(deg);
       if(stale){stale=false;schedule()}}
     catch(e){if(e.durum===401||e.durum===403){location.reload();return}if(!stale){stale=true;schedule()}}

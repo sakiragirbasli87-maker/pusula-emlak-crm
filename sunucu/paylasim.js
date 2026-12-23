@@ -69,7 +69,7 @@ export async function sayfa(env, ids, kisiId, foto) {
   const { results } = await env.DB.prepare("SELECT id,veri FROM kayit WHERE kol='settings'").all();
   const ay = Object.fromEntries(results.map(r => [r.id, oku(r) || {}])), of = ay.ofis || {};
   const uye = ((ay.ekip || {}).uyeler || []).find(a => a.id === kisiId) || {};
-  const ofis = of.ofisAd || 'Emlak ofisi', renk = /^#[0-9a-f]{6}$/i.test(of.renk || '') ? of.renk : '#2E63C4';
+  const ofis = of.ofisAd || 'Novakent Gayrimenkul', renk = /^#[0-9a-f]{6}$/i.test(of.renk || '') ? of.renk : '#2E63C4';
   const ad = uye.ad || of.danisman || ofis, tel = telNo(uye.tel) ? uye.tel : of.tel, no = telNo(tel);
   const ls = await ilanlariOku(env, ids), SEM = { USD: '$', EUR: '€' };
   const govde = ls.map(([, l]) => {
