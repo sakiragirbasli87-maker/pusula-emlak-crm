@@ -162,7 +162,15 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 - Veriler tarayıcıya özel: tarayıcı verisi silinirse kayıtlar ve fotoğraflar gider. Düzenli JSON yedek alınmalı; yedek fotoğrafları içermez.
 - 22 Aralık 2026'dan önceki yedek dosyaları taslak ilanları içermiyordu (düzeltildi). claude.ai'deki 105. sürümden alınan yedekte taslaklar eksik olur.
 - Portföy kartlarında kapak alanı yatay; kare fotoğrafın ortası görünür.
-- Kod 17 sarma katmanı ve `!important` katmanı nedeniyle kırılgan; bir "birleştirme" turu önerildi.
+- **İş akışı incelemesinde bulunanlar** (23 Aralık; yerel sunucuda uydurma kayıtlarla doğrulandı, henüz düzeltilmedi; diyagram: `belgeler/pusula-is-akisi.html`):
+  1. Fırsat Kazanıldı olunca ilanın durumu değişmiyor; ilan Aktif kalıp eşleşmeye devam ediyor.
+  2. Aşama formdan Kazanıldı yapılınca `kapanis` yazılmıyor (yalnızca `moveDeal` yazıyor); raporlar `guncelleme` tarihine düşüyor.
+  3. Müşteri silinince bağlı fırsat ve görevler müşterisiz kalıyor; silmeden önce uyarı yok.
+  4. `mergeClients`: etkileşim taşınırken ana kaydın sürümü ilerliyor, son kayıt 409 alıyor ve diğer kayıttaki e-posta/not kayboluyor. Danışman, başkasına ait bağlı fırsatı taşıyamıyor ama eski müşteri yine de siliniyor. İki durumda da "birleştirildi" iletisi çıkıyor.
+  5. `saveSettings` ve `saveTeam` sürüm göndermiyor; iki yönetici aynı anda kaydederse sonuncusu diğerini siliyor (ayarlarda denendi, ekipte koddan görüldü).
+  6. `hardDel` ilanın R2'deki fotoğraf ve belgelerini silmiyor.
+  7. Ekipten çıkarılan kişinin kayıtları devredilmiyor, giriş hesabı silinemez hâlde kalıyor; aynı e-postayla yeni hesap açılamıyor.
+  8. Danışman, değiştiremeyeceği kayıtta da Düzenle ve fotoğraf ekleme görüyor; sunucu kaydederken reddediyor.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
@@ -173,7 +181,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 ## 9. Pazartesi (21 Aralık 2026) yapılacaklar
 
 1. ✔ Kod temizliği yapıldı (23 Aralık): 51 fonksiyonun ezilmiş katmanları birleştirildi, ölü kod ve stiller silindi; görünüm ve işlevler aynı kaldı.
-2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
+2. ✔ Blok diyagramlar çizildi (23 Aralık): `belgeler/pusula-sistem.html` (sistem yapısı), `belgeler/pusula-is-akisi.html` (iş akışı). Bulunan 8 aksaklık bölüm 8'de; düzeltilmeyi bekliyor.
 3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
 4. Daha hangi işlevler eklenebilir, bak.
 5. Performans ve hız testi yap, öneriler çıkar.
