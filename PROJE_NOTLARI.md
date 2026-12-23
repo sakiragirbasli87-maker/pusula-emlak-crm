@@ -99,7 +99,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı) |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır, kullanıcı uyarılır ve yazdığı kaybolmaz. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -162,15 +162,15 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 - Veriler tarayıcıya özel: tarayıcı verisi silinirse kayıtlar ve fotoğraflar gider. Düzenli JSON yedek alınmalı; yedek fotoğrafları içermez.
 - 22 Aralık 2026'dan önceki yedek dosyaları taslak ilanları içermiyordu (düzeltildi). claude.ai'deki 105. sürümden alınan yedekte taslaklar eksik olur.
 - Portföy kartlarında kapak alanı yatay; kare fotoğrafın ortası görünür.
-- **İş akışı incelemesinde bulunanlar** (23 Aralık; yerel sunucuda uydurma kayıtlarla doğrulandı, henüz düzeltilmedi; diyagram: `belgeler/pusula-is-akisi.html`):
-  1. Fırsat Kazanıldı olunca ilanın durumu değişmiyor; ilan Aktif kalıp eşleşmeye devam ediyor.
-  2. Aşama formdan Kazanıldı yapılınca `kapanis` yazılmıyor (yalnızca `moveDeal` yazıyor); raporlar `guncelleme` tarihine düşüyor.
-  3. Müşteri silinince bağlı fırsat ve görevler müşterisiz kalıyor; silmeden önce uyarı yok.
-  4. `mergeClients`: etkileşim taşınırken ana kaydın sürümü ilerliyor, son kayıt 409 alıyor ve diğer kayıttaki e-posta/not kayboluyor. Danışman, başkasına ait bağlı fırsatı taşıyamıyor ama eski müşteri yine de siliniyor. İki durumda da "birleştirildi" iletisi çıkıyor.
-  5. `saveSettings` ve `saveTeam` sürüm göndermiyor; iki yönetici aynı anda kaydederse sonuncusu diğerini siliyor (ayarlarda denendi, ekipte koddan görüldü).
-  6. `hardDel` ilanın R2'deki fotoğraf ve belgelerini silmiyor.
-  7. Ekipten çıkarılan kişinin kayıtları devredilmiyor, giriş hesabı silinemez hâlde kalıyor; aynı e-postayla yeni hesap açılamıyor.
-  8. Danışman, değiştiremeyeceği kayıtta da Düzenle ve fotoğraf ekleme görüyor; sunucu kaydederken reddediyor.
+- ✔ **İş akışı incelemesinde bulunan 8 aksaklık düzeltildi** (23 Aralık; `testler/is-akisi.e2e.cjs` hepsini dener). Geçerli kurallar:
+  1. Fırsat Kazanıldı olunca `askSold` ilanın Satıldı/Kiralandı yapılmasını sorar; durum kendiliğinden değişmez.
+  2. `kapanis` yalnızca `saveRec` içindeki `closeDate` ile yazılır: kapanınca tarih, yeniden açılınca boş, eski kayıtta boşsa son güncelleme tarihi.
+  3. Silmeden önce bağlı açık kayıtlar söylenir (`linkedText`); silinen müşteri/ilanın adı `relName` ile "(silinmiş)" olarak görünür, formdan kaydedince bağ kopmaz.
+  4. `mergeClients` önce bütün kayıtlarda yetkiye bakar, ana kaydı yazar, bağlıları taşır; eski kayıt ancak hepsi taşındıysa silinir.
+  5. Ayar ve ekip kaydı yalnızca o pencerede değiştirilenleri yazar (`ofisDiff`, `mergeTeam`); aynı ayar iki kişide değiştiyse uyarır.
+  6. Kalıcı silinen ilanın fotoğraf ve belgeleri sunucuda silinir; başka kayıtta kullanılan dosya kalır. Bu düzeltmeden önce kalıcı silinenlerin dosyaları depoda durur.
+  7. Ekipten çıkarırken açık kayıtların kime devredileceği seçilir, giriş hesabı silinir. Kapanan satışlar ve geçmiş eski kişide kalır. Ekipte olmayan birinin e-postasıyla yeni hesap açılabilir.
+  8. `canEdit` sunucudaki `duzenleyebilir` ile aynı kuraldır; biri değişirse diğeri de değişmeli. Değiştirilemeyen kayıtta düzenleme öğeleri görünmez.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
@@ -181,7 +181,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 ## 9. Pazartesi (21 Aralık 2026) yapılacaklar
 
 1. ✔ Kod temizliği yapıldı (23 Aralık): 51 fonksiyonun ezilmiş katmanları birleştirildi, ölü kod ve stiller silindi; görünüm ve işlevler aynı kaldı.
-2. ✔ Blok diyagramlar çizildi (23 Aralık): `belgeler/pusula-sistem.html` (sistem yapısı), `belgeler/pusula-is-akisi.html` (iş akışı). Bulunan 8 aksaklık bölüm 8'de; düzeltilmeyi bekliyor.
+2. ✔ Blok diyagramlar çizildi (23 Aralık): `belgeler/pusula-sistem.html` (sistem yapısı), `belgeler/pusula-is-akisi.html` (iş akışı). Bulunan 8 aksaklık düzeltildi (bölüm 8).
 3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
 4. Daha hangi işlevler eklenebilir, bak.
 5. Performans ve hız testi yap, öneriler çıkar.

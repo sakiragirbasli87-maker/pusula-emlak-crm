@@ -115,6 +115,19 @@ const epostaOku = v => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) || e.length > 200) throw new Hata(400, 'eposta_gecersiz');
   return e;
 };
+// Kalıcı silinen ilanın fotoğraf ve belgeleri de silinir; başka bir kayıtta kullanılan dosya kalır.
+async function ilanDosyalariniSil(env, veri) {
+  if (!env.DOSYALAR) return;
+  const liste = [veri.fotolar, veri.belgeler].flatMap(x => (Array.isArray(x) ? x : [])).map(x => x && x.id);
+  for (const id of new Set(liste.filter(x => /^[a-f0-9]{32}$/.test(x)))) {
+    try {
+      if (await env.DB.prepare('SELECT 1 FROM kayit WHERE instr(veri,?1)>0 LIMIT 1').bind(id).first()) continue;
+      await env.DOSYALAR.delete(id);
+      await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(id).run();
+    } catch (e) { console.error('dosya silinemedi', id, e && e.message); }
+  }
+}
+const hesapSil = (env, id) => env.DB.batch([...['session', 'account'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
 async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
   const c = await auth.$context;
   if (await c.internalAdapter.findUserByEmail(eposta)) throw new Hata(409, 'eposta_kayitli');
@@ -184,8 +197,10 @@ async function api(req, env, url) {
     if (y === 'PUT') return json(await kayitYaz(env, k, kol, id, await govde(req, EN_BUYUK_KAYIT + 1000)));
     if (y === 'DELETE' && kol !== 'settings') {
       yoneticiOl(k);
+      const eski = await env.DB.prepare('SELECT veri FROM kayit WHERE kol=?1 AND id=?2').bind(kol, id).first();
       const r = await env.DB.prepare(`UPDATE kayit SET veri=NULL,surum=surum+1,sira=${SIRA} WHERE kol=?1 AND id=?2 RETURNING *`).bind(kol, id).first();
       if (!r) throw new Hata(404, 'yok');
+      if (kol === 'listings' && eski?.veri) await ilanDosyalariniSil(env, JSON.parse(eski.veri));
       return json(satir(r));
     }
   }
@@ -204,10 +219,13 @@ async function api(req, env, url) {
       return json({ hesaplar: results.map(r => ({ ...r, sahip: !!r.sahip, sifreDegismeli: !!r.sifreDegismeli })) });
     }
     if (y === 'POST') {
-      const b = await govde(req), uye = (await ekip(env)).find(a => a.id === b.danismanId);
+      const b = await govde(req), uyeler = await ekip(env), uye = uyeler.find(a => a.id === b.danismanId);
       if (!uye) throw new Hata(400, 'uye_yok');
       if (await env.DB.prepare('SELECT 1 FROM user WHERE danismanId=?1').bind(uye.id).first()) throw new Hata(409, 'hesap_var');
       const sifre = geciciSifre(), eposta = epostaOku(b.eposta);
+      // Ekipten çıkmış birinin eski hesabı aynı e-postayı tutmasın
+      const eski = await env.DB.prepare('SELECT id,danismanId,sahip FROM user WHERE email=?1').bind(eposta).first();
+      if (eski && !eski.sahip && !uyeler.some(a => a.id === eski.danismanId)) await hesapSil(env, eski.id);
       await hesapAc(auth, { ad: uye.ad, eposta, sifre, danismanId: uye.id, sifreDegismeli: true });
       return json({ eposta, sifre });
     }
@@ -228,7 +246,7 @@ async function api(req, env, url) {
       return json({ eposta: h.email, sifre });
     }
     if (y === 'DELETE' && !m[2]) {
-      await env.DB.batch(['session', 'account'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(h.id)).concat(env.DB.prepare('DELETE FROM user WHERE id=?1').bind(h.id)));
+      await hesapSil(env, h.id);
       return json({ tamam: true });
     }
   }

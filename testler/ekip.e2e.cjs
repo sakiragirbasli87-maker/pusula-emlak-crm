@@ -42,8 +42,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   ok('çakışma uyarısı', /başka biri değiştirdi/.test(await d.textContent('#toast')), await d.textContent('#toast')); ok('yazdığı kaybolmaz', await d.inputValue('#fld-ad') === 'Mehmet Kaya B');
   await d.click('#modal .dlg-f .btn.pri'); await d.waitForTimeout(900); await kapat(d); ok('ikinci kayıt geçerli', await d.evaluate(() => /Mehmet Kaya B/.test(document.querySelector('#main').textContent)));
   // danışman başkasının ilanını değiştiremez
-  await d.evaluate(() => { location.hash = 'portfoy'; }); await d.waitForTimeout(300); await d.evaluate(() => document.querySelector('.lcard').click()); await d.waitForTimeout(400); await d.evaluate(() => [...document.querySelectorAll('#modal button')].find(x => x.textContent.trim() === 'Düzenle').click()); await d.waitForSelector('#fld-fiyat'); await d.fill('#fld-fiyat', '1'); await d.click('#modal .dlg-f .btn.pri'); await d.waitForTimeout(700);
-  const sorumlu = await d.evaluate(() => document.querySelector('#toast').textContent); console.log('  ileti:', sorumlu); await kapat(d);
+  await d.evaluate(() => { location.hash = 'portfoy'; }); await d.waitForTimeout(300); await d.evaluate(() => document.querySelector('.lcard').click()); await d.waitForTimeout(400); ok('başkasının ilanında Düzenle yok', await d.evaluate(() => ![...document.querySelectorAll('#modal button')].some(x => x.textContent.trim() === 'Düzenle') && /sorumluluğunda/.test(document.querySelector('#modal').textContent))); await kapat(d);
   if (FOTO) {
     await y.evaluate(() => { location.hash = 'portfoy'; }); await y.waitForTimeout(300); await y.evaluate(() => document.querySelector('.lcard').click()); await y.waitForTimeout(400);
     const g = await y.$('#modal input[type=file][accept*="image"]');
