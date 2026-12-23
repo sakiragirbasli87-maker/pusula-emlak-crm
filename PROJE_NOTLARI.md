@@ -138,8 +138,10 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 ## 6. Kod yapısı
 
 - Tek `<script>` içinde IIFE. Alanlar `SCHEMA` nesnesinden üretilir (form, doğrulama, detay, CSV).
-- Olaylar `data-act` öznitelikleriyle tek yerden yönetilir; sonraki aşamalar kendi `click/change` dinleyicilerini yakalama (capture) aşamasında ekler.
-- Özellikler aşama aşama eklendi: her aşama mevcut fonksiyonu sarar (`const _x = fn; fn = function(){ … _x() … }`). Şu an 1–17 arası katmanlar var (`listingDetail`, `vPortfoy`, `saveRec`, `sbParse`, `openForm` vb. birden çok kez sarılmış).
+- **Her fonksiyonun tek tanımı var** (23 Aralık temizliği). Bir davranış değişecekse var olan fonksiyonu düzelt; üstüne `const _x = fn; fn = function(){…}` katmanı ekleme, üretilen HTML'i sonradan `replace` ile değiştirme.
+- Tıklamalar `data-act` öznitelikleriyle tek `click` işleyicisinden yönetilir. Kendi dinleyicisi olanlar yalnızca bağımsız parçalar: galeri, sürükle-bırak, menü, giriş hesapları.
+- Ayarlar bölümleri `SETX` listesinde: `tab` (sekme), `html`, isteğe bağlı `collect` (kaydederken okunan değerler).
+- Kategoriye özel ilan alanları `CAT_FIELDS`'te; kaydetme `saveRec`'te (müşteri değişiklik geçmişi → doğrulama → yazma sırasıyla).
 - CSS tek `<style id="pusula">` bloğunda; düz yüzey katmanı `!important` kullanıyor.
 
 ---
@@ -150,6 +152,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 - Örnek veri `localStorage`'a `portfoy-masasi-v1` olarak yazılır; sayfa `file://` ile ya da kalıcılık gerekiyorsa sahte bir `http://pusula.test/` yolu üzerinden açılır.
 - Her değişiklikte: masaüstü 1366 px ve telefon (iPhone 13 / 360 px), açık ve koyu tema ekran görüntüsü; 360–1920 px yatay taşma kontrolü; ilgili akışın uçtan uca denenmesi.
 - Önceki test betikleri (genişlik, kontrast, davranış) eski bulut ortamıyla silindi; ihtiyaç olunca `tests/` klasörüne yeniden yazılmalı.
+- **Büyük kod değişikliğinden önce ve sonra** `testler/gezinti.cjs` ile arayüzü gezip `testler/karsilastir.cjs` ile karşılaştır (670 yol, yaklaşık 45 sn; kullanım dosyanın başında). Örnek veri `testler/ornek-veri.cjs`, tamamı uydurma.
 
 ---
 
@@ -169,7 +172,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 
 ## 9. Pazartesi (21 Aralık 2026) yapılacaklar
 
-1. Kodları gözden geçir: işlevsiz noktalar, ezme, şişme ve çakışma var mı bak.
+1. ✔ Kod temizliği yapıldı (23 Aralık): 51 fonksiyonun ezilmiş katmanları birleştirildi, ölü kod ve stiller silindi; görünüm ve işlevler aynı kaldı.
 2. Sitenin nasıl çalıştığına dair blok diyagram yap; bunun üzerinden işlevlerde sıkıntı var mı bak.
 3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
 4. Daha hangi işlevler eklenebilir, bak.
