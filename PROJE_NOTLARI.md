@@ -183,5 +183,14 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 1. ✔ Kod temizliği yapıldı (23 Aralık): 51 fonksiyonun ezilmiş katmanları birleştirildi, ölü kod ve stiller silindi; görünüm ve işlevler aynı kaldı.
 2. ✔ Blok diyagramlar çizildi (23 Aralık): `belgeler/pusula-sistem.html` (sistem yapısı), `belgeler/pusula-is-akisi.html` (iş akışı). Bulunan 8 aksaklık düzeltildi (bölüm 8).
 3. ✔ Cloudflare Workers + D1 + Better Auth uygulandı (22 Aralık). R2 fotoğraf deposu bağlandı. Ortak Pusula boş başlatıldı; claude.ai'deki eski kayıtlar taşınmadı (kullanıcı kararı).
-4. Daha hangi işlevler eklenebilir, bak.
+4. Daha hangi işlevler eklenebilir, bak. Mülkiva ile karşılaştırıldı (23 Aralık; kaynak: kullanıcının verdiği iki inceleme dosyası). Eksikler, önerilen sırayla; hiçbiri henüz yapılmadı. Kural: yeni menü açılmaz, her biri var olan ekrana düğme ya da alan olarak eklenir, iş akışının sırası değişmez.
+   - 4.1 Müşteriye süreli link: seçilen ilanlar giriş yapmadan açılan sade bir sayfada görünür; açık adres, mal sahibi, notlar ve belgeler görünmez. Yeri: ilan penceresi, Portföy'de toplu seçim, alıcı sunumu. (Bugün sunum yalnızca dosya olarak iniyor.)
+   - 4.2 Sunum görünümü: aynı sayfa müşterinin yanında tam ekran açılır. Yeri: ilan penceresi. 4.1 ile aynı sayfayı kullanır.
+   - 4.3 Paylaşım görselinde il / ilçe / mahalle ayrı ayrı gizlenir; telefonda doğrudan paylaşılır. Yeri: Paylaşım görseli penceresi.
+   - 4.4 İş ortağı: ilanın geldiği ofis yazılır ve aranır, müşteriye gösterilmez. Yeri: ilan formu, "Kimden" yanı.
+   - 4.5 Sözleşmeler (kira, tahliye, satışa ve kiralamaya aracılık, satış protokolü) kayıttaki bilgilerle dolar. Yeri: fırsat penceresi. Metinleri ofis vermeli; hukuki metin uydurulmaz.
+   - 4.6 Fotoğraflara ofis adı ya da logo damgası. Yeri: Ayarlar › Ofis profili. Logo yükleme alanı da yok.
+   - 4.7 Fotoğraf sınırı 12 (Mülkiva'da 50); video yok. Depolama maliyetine bakılarak karar verilir.
+   - 4.8 Portföy haritası. İlanlarda koordinat yok; dışarıdan harita hizmeti gerekir.
+   - Alınmayacaklar: beş adımlı ilan formu, süresi geçen görevi kendiliğinden silme, IP ve cihaz kaydı, WhatsApp hattı ve yapay zekâyla mesaj çözümleme (ücretli dış hizmet gerekir).
 5. Performans ve hız testi yap, öneriler çıkar.
