@@ -508,6 +508,7 @@ html:not(.pm-ready) .tabbar{visibility:hidden}
 .of-not{flex:1 1 100%;font-size:.86rem}
 .of-add .of-tarih{width:auto}
 .of-add .of-tutar{flex:1 1 120px}
+.cak-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
 .of-add .of-taraf,.of-add .of-dur{width:auto}
 .of-add .of-n{flex:2 1 160px}
 .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 14px}
@@ -1462,10 +1463,12 @@ async function saveRec(col,rec,opt){
     const cur=st(body);if(!dg.length||dg[dg.length-1].durum!==cur)dg.push({tarih:now,durum:cur,kim:mt||''});body.durumGecmisi=dg.slice(-60)}
   if(col==='listings'){const prev=rec.id?byId('listings',rec.id):null;const g=Array.isArray(body.fiyatGecmisi)?body.fiyatGecmisi.slice():[];
     if(num(body.fiyat)&&(!g.length||num(g[g.length-1].fiyat)!==num(body.fiyat))&&(!prev||num(prev.fiyat)!==num(body.fiyat)||!g.length)){g.push({tarih:isoToday(),fiyat:num(body.fiyat)});body.fiyatGecmisi=g.slice(-30)}}
+  if((col==='listings'||col==='clients')&&prevRec&&prevRec.id&&!(opt&&opt.keep)&&(prevRec.danismanId||'')!==(body.danismanId||''))
+    body.danismanGecmisi=(Array.isArray(body.danismanGecmisi)?body.danismanGecmisi:[]).concat([{tarih:now,eski:prevRec.danismanId||'',yeni:body.danismanId||'',eskiAd:agentName(prevRec.danismanId),yeniAd:agentName(body.danismanId),kim:mt||''}]).slice(-30);
   if(mode==='db'){
     let nid=rec.id;
     try{if(rec.id)await db.collection(col).doc(rec.id).set(body,rec._v!=null?{surum:rec._v}:undefined);else{const ref=await db.collection(col).add(body);nid=ref&&ref.id||true}}
-    catch(e){writeErr(e);if(e&&e.code==='cakisma'&&modalState&&modalState.rec&&modalState.rec.id===rec.id){const g=byId(col,rec.id);if(g)modalState.rec._v=g._v}return false}
+    catch(e){if(opt&&opt.birles&&e&&e.code==='cakisma')return 'cakisma';writeErr(e);return false}
     if(col==='activities'&&body.musteriId)touchClient(body.musteriId,body.tarih);
     if(!(opt&&opt.quiet))afterSave(col,Object.assign({},body,{id:typeof nid==='string'?nid:body.id}),prevRec&&prevRec.id?prevRec:null);
     return nid;
@@ -1485,12 +1488,12 @@ function closeDate(body,old,eski,now){
   if(kapali(old)&&old.asama===body.asama)body.kapanis=old.kapanis||old.guncelleme||now;
   else if(old||!body.kapanis)body.kapanis=old?now:eski;
 }
+const talepOz=c=>JSON.stringify(talepsOf(c).map(t=>[t.islem||'',t.kategori||'',t.oda||'',lower(t.bolge||''),num(t.butceMin)||0,num(t.butceMax)||0,t.aktif!==false]));
 function clientChanges(rec){
   const p=rec.id&&!rec.silindi&&byId('clients',rec.id);if(!p)return rec;
   const ev=[];
   CL_TRACK.forEach(([k,l])=>{const a=p[k]||'',b=rec[k]||'';if(String(a)===String(b))return;const f=x=>k==='danismanId'?(x&&(agent(x)||{}).ad||'—'):(x||'—');ev.push(l+': '+f(a)+' → '+f(b))});
-  const tq=c=>JSON.stringify(talepsOf(c).map(t=>[t.islem||'',t.kategori||'',t.oda||'',lower(t.bolge||''),num(t.butceMin)||0,num(t.butceMax)||0,t.aktif!==false]));
-  if(tq(p)!==tq(rec))ev.push('Talepler güncellendi ('+talepsOf(rec).length+' talep)');
+  if(talepOz(p)!==talepOz(rec))ev.push('Talepler güncellendi ('+talepsOf(rec).length+' talep)');
   if(!ev.length)return rec;
   const hs=(Array.isArray(rec.hareketler)?rec.hareketler:Array.isArray(p.hareketler)?p.hareketler:[]).concat([{tarih:new Date().toISOString(),ne:ev.join(' · '),kim:meTag()||''}]);
   return Object.assign({},rec,{hareketler:hs.slice(-100)});
@@ -1589,8 +1592,11 @@ function vPanel(){
   D.clients.forEach(c=>{const dd=daysFrom(c.sonGorusme);if(c.sicaklik==='Sıcak'&&(dd===null||dd<-7))alerts.push({k:'warn',t:esc(c.ad),m:dd===null?'Sıcak müşteri, görüşme kaydı yok':'Sıcak müşteri, '+(-dd)+' gündür görüşülmedi',act:'det',col:'clients',id:c.id})});
   D.listings.forEach(l=>{if(!Array.isArray(l.emsaller)||!l.emsaller.length||(l.durum||'Aktif')!=='Aktif')return;const a=cmaCalc(l,l.emsaller);if(a.pos!=null&&a.pos>12)alerts.push({k:'warn',t:esc(l.baslik),m:'Fiyat, pazar analizindeki orta değerin %'+a.pos.toFixed(0)+' üzerinde',act:'det',col:'listings',id:l.id})});
   D.deals.forEach(x=>{if(x.asama==='Kapora'||x.asama==='Tapu / Sözleşme'){const dd=daysFrom(x.beklenenTarih);alerts.push({k:dd!==null&&dd<0?'bad':'ok',t:esc(x.baslik),m:esc(x.asama)+(x.beklenenTarih?' · kapanış '+fmtDate(x.beklenenTarih):''),act:'det',col:'deals',id:x.id})}});
+  /* Son 7 günde başkasının bu kişiye aktardığı kayıtlar en üstte */
+  const ben=meTag(),akt=!ben?[]:[['listings',S.listings.concat(DRAFT)],['clients',S.clients]].flatMap(([col,l])=>l.map(r=>({col,r,x:(Array.isArray(r.danismanGecmisi)?r.danismanGecmisi:[]).slice(-1)[0]}))).filter(y=>y.x&&y.r.danismanId===ben&&y.x.yeni===ben&&y.x.kim!==ben&&Date.now()-Date.parse(y.x.tarih)<6048e5).sort((a,b)=>b.x.tarih.localeCompare(a.x.tarih));
+  alerts.unshift(...akt.slice(0,3).map((y,i)=>({k:'ok',l:'Yeni',t:esc(y.r.baslik||y.r.ad),m:(y.col==='listings'?'İlan':'Müşteri')+' size aktarıldı'+(y.x.eskiAd?' · önceki sorumlu '+esc(y.x.eskiAd):'')+(i===2&&akt.length>3?' · '+(akt.length-3)+' kayıt daha aktarıldı':''),act:'det',col:y.col,id:y.r.id})));
   h+='<section class="panel"><div class="panel-h"><h2>Dikkat gerektirenler</h2></div>'+
-    (alerts.length?'<div class="rows">'+alerts.slice(0,7).map(a=>'<div class="row"><span class="chip '+a.k+'">'+(a.k==='bad'?'Acil':a.k==='warn'?'Takip':'Kapanış')+'</span><button class="linkish grow" data-act="'+a.act+'" data-col="'+a.col+'" data-id="'+esc(a.id)+'"><div class="t">'+a.t+'</div><div class="m">'+a.m+'</div></button></div>').join('')+'</div>':'<p class="muted">Şu an acil bir konu yok.</p>')+'</section></div>';
+    (alerts.length?'<div class="rows">'+alerts.slice(0,7).map(a=>'<div class="row"><span class="chip '+a.k+'">'+(a.l||(a.k==='bad'?'Acil':a.k==='warn'?'Takip':'Kapanış'))+'</span><button class="linkish grow" data-act="'+a.act+'" data-col="'+a.col+'" data-id="'+esc(a.id)+'"><div class="t">'+a.t+'</div><div class="m">'+a.m+'</div></button></div>').join('')+'</div>':'<p class="muted">Şu an acil bir konu yok.</p>')+'</section></div>';
   // ekip
   if(TEAM.length&&!UI.f.danisman){
     const trs=TEAM.map(a=>{const m=r=>r.danismanId===a.id;const il=S.listings.filter(l=>m(l)&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif')).length;const mu=S.clients.filter(m).length;const od=S.deals.filter(x=>m(x)&&OPEN_STAGES.includes(x.asama||'Yeni talep'));const late=S.tasks.filter(t=>m(t)&&!t.tamam&&daysFrom(t.tarih)!==null&&daysFrom(t.tarih)<=0).length;
@@ -1740,7 +1746,7 @@ let modalState=null;
 /* Diyalog: açan öğeyi hatırla, odağı içeride tut, kaydedilmemiş değişiklikte onay iste */
 let modalOpener=null,modalSnap=null;
 function openerKey(el){if(!el||!el.dataset)return null;const d=el.dataset;return d.act?{act:d.act,col:d.col||'',id:d.id||''}:(el.id?{elId:el.id}:null)}
-function modalFields(){const m=$('#modal');return m?[...m.querySelectorAll('input,select,textarea')].filter(el=>el.type!=='file'&&!el.closest('.dlg-f')&&!el.dataset.adim&&!el.classList.contains('of-durum')):[]}
+function modalFields(){const m=$('#modal');return m?[...m.querySelectorAll('input,select,textarea')].filter(el=>el.type!=='file'&&!el.closest('.dlg-f')&&!el.dataset.adim&&!el.dataset.devirG&&!el.classList.contains('of-durum')):[]}
 function snapModal(){return JSON.stringify(modalFields().map(el=>el.type==='checkbox'||el.type==='radio'?el.checked:el.value))}
 function modalDirty(){return modalSnap!=null&&snapModal()!==modalSnap}
 function openModal(html,narrow,state){const m=$('#modal');
@@ -1780,6 +1786,8 @@ function cancelClose(){const f=$('#modal .dlg-f');if(f&&dirtyFoot!=null){f.inner
 
 /* Para alanları: yazarken binlik nokta (8.500.000) */
 
+/* Sayıyı kutuya parseNum'un kabul ettiği biçimde yazar: 42.5 → 42,5 */
+const numInput=v=>typeof v==='number'||/^-?\d+\.\d{1,2}$/.test(v)?String(v).replace('.',','):v;
 function moneyInput(v){if(v===''||v==null)return '';if(typeof v==='number')return isFinite(v)?NF.format(v):'';const p=parseNum(v,{});return p.err||p.v===''?String(v):NF.format(p.v)}
 function onMoneyInput(el,e){
   if(el.value==='')delete el.dataset.manual;
@@ -1805,7 +1813,7 @@ function fieldHtml(f,rec){
   else if(f.t==='agent'){const known=TEAM.some(a=>a.id===v);inp='<select class="inp" id="'+id+'" name="'+f.k+'"><option value="">Atanmadı</option>'+TEAM.map(a=>'<option value="'+esc(a.id)+'"'+(v===a.id?' selected':'')+'>'+esc(a.ad)+'</option>').join('')+(v&&!known?'<option value="'+esc(v)+'" selected>Silinmiş danışman</option>':'')+'</select>';if(!TEAM.length)hint='Danışman eklemek için: Ayarlar → Ekip ve erişim'}
   else if(f.t==='tags')inp='<input class="inp" id="'+id+'" name="'+f.k+'" value="'+esc(Array.isArray(v)?v.join(', '):v)+'" placeholder="etiket1, etiket2">';
   else if(f.t==='textarea')inp='<textarea class="inp" id="'+id+'" name="'+f.k+'">'+esc(v)+'</textarea>';
-  else inp='<input class="inp'+(f.money?' money':'')+'" id="'+id+'" name="'+f.k+'" type="'+(f.t==='number'?'text':(f.t||'text'))+'"'+(f.money?' inputmode="decimal" autocomplete="off"':f.t==='number'?' inputmode="decimal"':'')+' value="'+esc(f.money&&v!==''?moneyInput(v):v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.req?' required aria-required="true"':'')+'>';
+  else inp='<input class="inp'+(f.money?' money':'')+'" id="'+id+'" name="'+f.k+'" type="'+(f.t==='number'?'text':(f.t||'text'))+'"'+(f.money?' inputmode="decimal" autocomplete="off"':f.t==='number'?' inputmode="decimal"':'')+' value="'+esc(f.money&&v!==''?moneyInput(v):f.t==='number'?numInput(v):v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.req?' required aria-required="true"':'')+'>';
   return '<label'+grp+' class="field'+cls+'"><span>'+esc(f.l)+(f.req?' <em>*</em>':'')+'</span>'+inp+(hint?'<span class="hint">'+esc(hint)+'</span>':'')+
     (f.t==='date'?'<span class="hint dprev" data-dprev="'+id+'">'+(v?esc(trDateLong(v)):'')+'</span>':'')+'</label>';
 }
@@ -1838,6 +1846,7 @@ function openForm(col,rec,preset){
   openModal(html,col==='tasks',{kind:'form',col,rec:r,isNew});
   if(col==='listings'){applyGrp();applyTur()}
   if(col==='deals'){applyStageSecs();applyIslem();updCalc()}
+  if(!isNew)modalState.base=formRec(col);
   if(kilit)$('#frm').querySelectorAll('.dlg-b input,.dlg-b select,.dlg-b textarea,.dlg-b button').forEach(e=>{e.disabled=true});
 }
 function collect(col){
@@ -1845,19 +1854,42 @@ function collect(col){
   SCHEMA[col].forEach(f=>{if(!f.k||f.t==='blank')return;if(f.t==='multi'){if(fm.querySelector('[name="'+f.k+'"]'))out[f.k]=[...fm.querySelectorAll('[name="'+f.k+'"]:checked')].map(x=>x.value);return}const el=fm.elements[f.k];if(!el)return;if(f.t==='check'){out[f.k]=!!el.checked;return}if(f.t==='tags'){out[f.k]=[...new Set(el.value.split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))];return}if(f.t==='url'){const u=el.value.trim();out[f.k]=u&&!/^https?:\/\//i.test(u)?'https://'+u:u;return}let v=el.value.trim();if(f.t==='number'){const pn=parseNum(v,{});v=v===''?'':(pn.err?num(v):pn.v)}if(f.t==='tel'&&v){const tn=telNorm(v);if(tn.disp)v=tn.disp}out[f.k]=v});
   return out;
 }
+const formRec=col=>{const rec=collect(col);if(col==='clients')rec.talepler=tpRead();return rec};
+/* Aynı kaydı iki kişi düzenlediyse: herkesin değiştirdiği alan korunur, yalnızca ikisinin de değiştirdiği alan sorulur */
+const alanOz=(k,r)=>{if(k==='talepler')return talepOz(r);const v=r[k];return v==null||v===false||Array.isArray(v)&&!v.length?'':typeof v==='object'?JSON.stringify(v):String(v)};
+const formAlan=col=>[...new Set(SCHEMA[col].map(f=>f.k).filter(Boolean).concat(col==='clients'?['talepler']:[]))];
+function birlestir(col,ben){
+  const live=byId(col,ben.id),base=modalState.base;if(!live||!base)return null;const m=Object.assign({},live),cak=[];
+  formAlan(col).forEach(k=>{const b=alanOz(k,ben),l=alanOz(k,live),t=alanOz(k,base);if(b===t)return;m[k]=ben[k];if(l!==t&&l!==b)cak.push(k)});
+  return {live,m,cak}}
+function alanYaz(col,k,r){const f=SCHEMA[col].find(x=>x.k===k)||{},v=r[k];if(k==='talepler')return talepsOf(r).length+' talep';if(alanOz(k,r)==='')return 'boş';
+  if(k==='sahipId'||f.t==='ref')return relName(f.col||'clients',v);if(f.t==='agent')return agentName(v)||'Silinmiş danışman';if(f.t==='check')return 'Evet';if(f.t==='date')return fmtDate(v);if(typeof v==='number')return fmtN(v);
+  const t=Array.isArray(v)?v.join(', '):String(v);return t.length>80?t.slice(0,80)+'…':t}
+function cakGoster(col,live,m,cak){
+  const dupOk=modalState.dupOk;openForm(col,live);const base=modalState.base,snap=snapModal();
+  openForm(col,m);Object.assign(modalState,{rec:live,base,dupOk,cak});setTimeout(()=>{if(modalState&&modalState.rec===live)modalSnap=snap},1);
+  const kim=esc(tagName(live.guncelleyen)||'Diğer kişi'),fe=$('#ferr');if(!cak.length){fe.textContent='Diğer kişinin yazdığı alındı. Bitirmek için Kaydet’e basın.';return}
+  fe.innerHTML='<b>'+kim+' aynı anda '+(cak.length>1?'bu alanları':'bu alanı')+' da değiştirdi.</b> Kaydet’e basarsanız sizin yazdığınız geçerli olur.'+cak.map(k=>'<span class="cak-r"><span><b>'+esc(k==='talepler'?'Talepler':(SCHEMA[col].find(f=>f.k===k)||{}).l)+'</b> · '+kim+': '+esc(alanYaz(col,k,live))+' · Siz: '+esc(alanYaz(col,k,m))+'</span><button type="button" class="btn sm" data-act="cak-al" data-k="'+k+'">Onunkini al</button></span>').join('');
+  cak.forEach(k=>{const el=document.getElementById('fld-'+k),d=el&&el.closest('details');if(d)d.open=true});fe.scrollIntoView({block:'nearest'});
+  toast('Bu kaydı az önce başka biri değiştirdi. İkinizin de değiştirdiği alan formun altında.','bad')}
 function updCalc(){const c=$('#calc');if(!c)return;const d=collect('deals');const k=komisyon(d);const u=d.paraBirimi;const f=v=>k>0?moneyU(v,u):'<span class="muted">—</span>';
   c.innerHTML='<div><span class="label">Komisyon</span><b>'+f(k)+'</b></div><div><span class="label">KDV (%20)</span><b>'+f(k*KVAT)+'</b></div><div><span class="label">Toplam fatura</span><b>'+f(k*(1+KVAT))+'</b></div>'}
 async function submitForm(){
-  const {col}=modalState;const verrs=validateForm(col);if(verrs.length){showErrs(verrs);return}clearErrs();const rec=collect(col);
+  const {col}=modalState;const verrs=validateForm(col);if(verrs.length){showErrs(verrs);return}clearErrs();const rec=formRec(col);
   const miss=SCHEMA[col].filter(f=>f.req&&(rec[f.k]===''||rec[f.k]==null));
   if(miss.length){$('#ferr').textContent='Zorunlu alanları doldurun: '+miss.map(f=>f.l).join(', ')+'.';$('#ferr').style.color='var(--bad)';const el=$('#fld-'+miss[0].k);if(el){const d=el.closest('details');if(d)d.open=true;el.focus()}return}
   if(col==='deals'&&rec.asama==='Kaybedildi'&&!rec.kayipNedeni){$('#ferr').textContent='Kaybedildi aşamasında kayıp nedeni zorunlu.';$('#ferr').style.color='var(--bad)';const el=$('#fld-kayipNedeni');if(el)el.focus();return}
   if(col==='clients'&&!modalState.dupOk){const dup=findDup(rec);if(dup){const fe=$('#ferr');fe.style.color='var(--bad)';fe.innerHTML='<span class="dup-w"><b>Bu kişi zaten kayıtlı:</b> '+esc(dup.ad)+(dup.tel?' · '+esc(dup.tel):'')+(dup.eposta?' · '+esc(dup.eposta):'')+' <button type="button" class="btn sm" data-act="det" data-col="clients" data-id="'+esc(dup.id)+'">Kaydı aç</button><button type="button" class="btn sm" data-act="dup-ok">Yine de ekle</button></span>';return}}
-  if(col==='clients'){const tl=tpRead();rec.talepler=tl.map(t=>{const o=Object.assign({},t);delete o._legacy;return o})}
   if(col==='listings'){const na=$('#own-ad'),nt=$('#own-tel');if(na&&!$('#own-new').hidden&&na.value.trim()){const nid=await saveRec('clients',{ad:na.value.trim(),tel:nt.value.trim(),tip:rec.tur==='Kiralık'?'Ev sahibi':'Satıcı',sicaklik:'Ilık',kaynak:'',danismanId:rec.danismanId||''},{quiet:true});if(nid&&nid!==true)rec.sahipId=nid}}
   const btn=$('#frm button[type=submit]');btn.disabled=true;
-  const ok=await saveRec(col,rec);
-  if(ok){const wasNew=modalState.isNew;closeModal();toast(NAMES[col]+(wasNew?' eklendi':' kaydedildi'))}else btn.disabled=false;
+  const ilk=modalState.rec,yeni=rec.danismanId,dv=rec.id&&yeni&&ilk.danismanId&&yeni!==ilk.danismanId?devirBagli(col,[ilk],yeni):[];
+  let ok=await saveRec(col,rec,{birles:true}),kim='';
+  for(let i=0;ok==='cakisma';i++){const x=birlestir(col,rec);
+    if(!x){toast('Bu kayıt siz düzenlerken silinmiş; kaydedilemedi.','bad');ok=false;break}
+    if(!canEdit(x.live)){writeErr({code:'yetki_yok'});ok=false;break}
+    if(x.cak.length){cakGoster(col,x.live,x.m,x.cak);return}
+    kim=tagName(x.live.guncelleyen)||'başka biri';ok=await saveRec(col,x.m,i<3?{birles:true}:undefined)}
+  if(ok){const wasNew=modalState.isNew;closeModal();toast(NAMES[col]+(wasNew?' eklendi':' kaydedildi')+(kim?'. '+kim+' aynı anda başka alanları değiştirmişti; ikisi de korundu.':''));devirSor(dv,yeni)}else btn.disabled=false;
 }
 
 
@@ -2017,9 +2049,9 @@ const SETX=[
   {id:'ekipx',tab:'ekip',title:'Ekip',html:()=>(TEAM.length?'<ul class="team-sum">'+TEAM.map(a=>'<li><span class="av" style="--av:'+esc(avColor(a.renk))+'">'+esc(initials(a.ad))+'</span><span class="grow"><b>'+esc(a.ad)+'</b><span class="hint">'+esc(roleOf(a))+(a.tel?' · '+esc(telDisp(a.tel)):'')+'</span></span></li>').join('')+'</ul>':'<p class="muted">Henüz danışman eklenmedi.</p>')+'<div><button type="button" class="btn sm" data-act="ekip">Ekibi düzenle</button></div>'},
   {id:'atama',tab:'ekip',title:'Otomatik atama',html:()=>'<label class="chk"><input type="checkbox" class="check" id="set-rr"'+(SET.siraliAtama?' checked':'')+'> <span>Yeni müşterileri danışmanlara sırayla ata<span class="hint" style="display:block">Danışman seçilmeden eklenen müşteri sıradaki danışmana atanır.</span></span></label>',
     collect:o=>{o.siraliAtama=$('#set-rr').checked}},
-  {id:'rol',tab:'ekip',title:'Roller ve erişim',html:()=>BULUT.acik?'<p class="muted">Danışmanlar bütün kayıtları görebilir, ancak yalnızca sorumlusu oldukları kayıtları değiştirebilir. Ayarları, ekibi ve giriş hesaplarını yalnızca Yönetici yönetir. Bu kurallar sunucuda da denetlenir.</p>':
+  {id:'rol',tab:'ekip',title:'Roller ve erişim',html:()=>BULUT.acik?'<p class="muted">Danışmanlar bütün ilanları, müşteri ve fırsatlardan yalnızca kendilerininkileri görür; sorumlusu oldukları ilanın mal sahibini de görür ve yalnızca kendi kayıtlarını değiştirebilir. Ayarları, ekibi ve giriş hesaplarını yalnızca Yönetici yönetir. Bu kurallar sunucuda da denetlenir.</p>':
       '<p class="muted">Rol kısıtları yalnızca arayüzde uygulanır; kayıtları teknik olarak gizlemez, sayfaya erişimi olan herkes verilere ulaşabilir.</p>'+(myAgent()?'<p class="hint">Bu cihazda siz: <b>'+esc(myAgent().ad)+'</b> ('+roleOf(myAgent())+') · <button type="button" class="linkish lnk" data-act="me-change">Değiştir</button></p>':'')},
-  {id:'kom',tab:'kom',title:'Komisyon ve döviz kuru',html:()=>'<div class="fgrid"><label class="field"><span>Ofis payı (%)</span><input class="inp" id="set-ofisPayi" inputmode="decimal" value="'+esc(SET.ofisPayi===undefined?50:SET.ofisPayi)+'"><span class="hint">Komisyonun ofise kalan kısmı</span></label><label class="field"><span>1 USD (₺)</span><input class="inp" id="set-usd" inputmode="decimal" value="'+esc(SET.kur&&SET.kur.USD||'')+'"></label><label class="field"><span>1 EUR (₺)</span><input class="inp" id="set-eur" inputmode="decimal" value="'+esc(SET.kur&&SET.kur.EUR||'')+'"></label></div><p class="hint">Kurlar elle girilir'+(SET.kurTarih?'; son güncelleme '+fmtDate(SET.kurTarih):'')+'. Panel toplamları ve eşleştirme bu kurla TL’ye çevrilir.</p>',
+  {id:'kom',tab:'kom',title:'Komisyon ve döviz kuru',html:()=>'<div class="fgrid"><label class="field"><span>Ofis payı (%)</span><input class="inp" id="set-ofisPayi" inputmode="decimal" value="'+esc(numInput(SET.ofisPayi===undefined?50:SET.ofisPayi))+'"><span class="hint">Komisyonun ofise kalan kısmı</span></label><label class="field"><span>1 USD (₺)</span><input class="inp" id="set-usd" inputmode="decimal" value="'+esc(numInput(SET.kur&&SET.kur.USD||''))+'"></label><label class="field"><span>1 EUR (₺)</span><input class="inp" id="set-eur" inputmode="decimal" value="'+esc(numInput(SET.kur&&SET.kur.EUR||''))+'"></label></div><p class="hint">Kurlar elle girilir'+(SET.kurTarih?'; son güncelleme '+fmtDate(SET.kurTarih):'')+'. Panel toplamları ve eşleştirme bu kurla TL’ye çevrilir.</p>',
     collect:o=>{const op=$('#set-ofisPayi').value.trim();o.ofisPayi=op===''?'':Math.min(100,Math.max(0,num(op)));const u=num($('#set-usd').value),e=num($('#set-eur').value);o.kur={USD:u||'',EUR:e||''}}},
   {id:'hedef',tab:'kom',title:'Aylık komisyon hedefleri',html:()=>{const n=1+TEAM.length;return '<div class="fgrid'+(n%3===0||n>4?'':' two')+'"><label class="field"><span>Ofis hedefi (₺)</span><input class="inp money" id="hd-ofis" inputmode="numeric" value="'+esc(SET.hedefOfis?moneyInput(SET.hedefOfis):'')+'"></label>'+TEAM.map(a=>'<label class="field"><span>'+esc(a.ad)+' (₺)</span><input class="inp money" data-hd="'+esc(a.id)+'" inputmode="numeric" value="'+esc(SET.hedefler&&SET.hedefler[a.id]?moneyInput(SET.hedefler[a.id]):'')+'"></label>').join('')+'</div><p class="hint">Panel’de bu ayki kazanılan komisyon bu hedeflerle karşılaştırılır.</p>'},
     collect:o=>{o.hedefOfis=num($('#hd-ofis').value)||'';o.hedefler={};document.querySelectorAll('[data-hd]').forEach(el=>{const v=num(el.value);if(v)o.hedefler[el.dataset.hd]=v})}},
@@ -2614,11 +2646,12 @@ function withStageHistory(body,prev){
 function ofisPayi(){const v=num(SET.ofisPayi);return SET.ofisPayi===''||SET.ofisPayi==null?50:Math.min(100,Math.max(0,v))}
 function komPay(d){const k=komisyon(d),op=ofisPayi();const ofis=k*op/100,dan=k-ofis;let p2=0,ikinci=0;if(d.ikinciDanismanId){p2=d.ikinciPay===''||d.ikinciPay==null?50:Math.min(100,Math.max(0,num(d.ikinciPay)));ikinci=dan*p2/100}return {k,op,ofis,dan,birinci:dan-ikinci,ikinci,p2}}
 function payGrid(d){const p=komPay(d),u=d.paraBirimi;return '<div class="calc pay"><div><span class="label">Ofis payı (%'+p.op+')</span><b>'+moneyU(p.ofis,u)+'</b></div><div><span class="label">'+esc(agentName(d.danismanId)||'Danışman')+' payı</span><b>'+moneyU(p.birinci,u)+'</b></div>'+(d.ikinciDanismanId?'<div><span class="label">'+esc(agentName(d.ikinciDanismanId)||'2. danışman')+' (%'+p.p2+')</span><b>'+moneyU(p.ikinci,u)+'</b></div>':'<div><span class="label">İkinci danışman</span><b class="muted">—</b></div>')+'</div>'}
+const kabulTeklif=d=>(Array.isArray(d.teklifler)?d.teklifler:[]).filter(o=>o.durum==='Kabul'&&num(o.tutar)).slice(-1)[0];
 function teklifSec(r){
-  const list=Array.isArray(r.teklifler)?r.teklifler:[];
+  const list=Array.isArray(r.teklifler)?r.teklifler:[],ka=kabulTeklif(r);
   const rows=list.map((o,i)=>'<div class="of-row"><span class="num">'+fmtDate(o.tarih)+'</span><span class="chip">'+esc(o.taraf||'Alıcı')+'</span><b class="num">'+moneyU(num(o.tutar),r.paraBirimi)+'</b>'+(canEdit(r)?'<select class="inp of-durum" data-of-i="'+i+'" data-id="'+esc(r.id)+'" aria-label="Teklif durumu">'+TEKLIF_DURUM.map(x=>'<option'+((o.durum||'Bekliyor')===x?' selected':'')+'>'+x+'</option>').join('')+'</select>':'<span class="chip">'+esc(o.durum||'Bekliyor')+'</span>')+(o.not?'<span class="muted of-not">'+esc(o.not)+'</span>':'')+'</div>').join('');
   const add=canEdit(r)?'<div class="qa of-add" data-id="'+esc(r.id)+'"><input class="inp of-tarih" type="date" value="'+isoToday()+'" aria-label="Teklif tarihi"><input class="inp money of-tutar" inputmode="numeric" placeholder="Tutar" aria-label="Teklif tutarı"><select class="inp of-taraf" aria-label="Teklifi veren"><option>Alıcı</option><option>Satıcı</option></select><select class="inp of-dur" aria-label="Durum">'+TEKLIF_DURUM.map(x=>'<option>'+x+'</option>').join('')+'</select><input class="inp of-n" placeholder="Not" aria-label="Teklif notu"><button type="button" class="btn pri sm" data-act="of-save">Teklif ekle</button></div>':'';
-  return '<section class="span-all"><h3>Teklifler <span class="muted">'+list.length+'</span></h3>'+add+(rows?'<div class="of-list">'+rows+'</div>':'<p class="muted">Henüz teklif kaydı yok.</p>')+'</section>';
+  return '<section class="span-all"><h3>Teklifler <span class="muted">'+list.length+'</span></h3>'+(ka&&num(ka.tutar)!==num(r.tutar)?'<div class="dr-banner" role="status"><span><b>Kabul edilen teklif '+moneyU(num(ka.tutar),r.paraBirimi)+'.</b> Fırsat tutarı '+moneyU(num(r.tutar),r.paraBirimi)+'; komisyon ve raporlar bu tutardan hesaplanır.</span>'+(canEdit(r)?'<button type="button" class="btn sm pri" data-act="of-uygula" data-id="'+esc(r.id)+'">Tutarı güncelle</button>':'')+'</div>':'')+add+(rows?'<div class="of-list">'+rows+'</div>':'<p class="muted">Henüz teklif kaydı yok.</p>')+'</section>';
 }
 function adimSec(r){
   const show=r.asama==='Tapu / Sözleşme'||r.asama==='Kazanıldı'||(r.adimlar&&Object.keys(r.adimlar).length);if(!show)return '';
@@ -2966,7 +2999,7 @@ async function mergeClients(mainId,ids){
   if(kilit){toast('Birleştirilmedi: '+kilit+' kayıt başka bir danışmanın. Bu birleştirmeyi yönetici yapabilir.','bad');return false}
   const m=Object.assign({},main);
   for(const o of olds){
-    Object.keys(o).forEach(k=>{if(['id','olusturma','olusturan','guncelleme','guncelleyen','talepler','hareketler','_v'].includes(k))return;if((m[k]===''||m[k]==null)&&o[k]!==''&&o[k]!=null)m[k]=o[k]});
+    Object.keys(o).forEach(k=>{if(['id','olusturma','olusturan','guncelleme','guncelleyen','talepler','hareketler','danismanGecmisi','_v'].includes(k))return;if((m[k]===''||m[k]==null)&&o[k]!==''&&o[k]!=null)m[k]=o[k]});
     const tl=talepsOf(m).concat(talepsOf(o)).filter(t=>!t._legacy||t.kategori||t.oda||t.bolge||t.butceMin||t.butceMax).map(t=>{const x=Object.assign({},t);delete x._legacy;return x}),gor=new Set();
     if(tl.length)m.talepler=tl.filter(t=>{const x=Object.assign({},t);delete x.id;const k=JSON.stringify(Object.entries(x).sort());return gor.has(k)?false:gor.add(k)});
     m.etiketler=[...new Set((m.etiketler||[]).concat(o.etiketler||[]))];
@@ -3093,13 +3126,39 @@ function vMusteriler(){
     list.map(c=>{const mc=matchesForClient(c).length;
       return '<tr data-act="det" data-col="clients" data-id="'+esc(c.id)+'" tabindex="0">'+(canWrite?selBox('clients',c.id):'')+'<td><div class="t">'+esc(c.ad)+ex(c)+'</div><div class="muted num">'+esc(c.tel||'')+'</div>'+(tagsOf(c).length?'<div class="tagrow">'+tagChips(c)+'</div>':'')+'</td><td>'+(c.tip?esc(c.tip):NIL)+'</td><td>'+heat(c.sicaklik)+'</td><td>'+(talepSummary(c)||NIL)+'</td><td class="num nw">'+(activeTaleps(c).length&&budget(c)!=='—'?budget(c):NIL)+'</td><td class="nw">'+(c.sonGorusme?fmtDate(c.sonGorusme)+'<div class="muted">'+relDay(c.sonGorusme)+'</div>':'<span class="muted">—</span>')+'</td><td>'+agentCell(c.danismanId)+'</td><td class="r num">'+(mc?'<span class="chip ok">'+mc+'</span>':'<span class="muted">0</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'+moreBtn('musteriler',all.length);
 }
+/* ---------- devir: sorumlusu değişen kaydın bağlıları ---------- */
+/* recs: eski sorumlusuyla ilan ya da müşteri kayıtları. Eski sorumluda kalan açık bağlıları türüne göre döndürür */
+function devirBagli(col,recs,yeni){
+  const g={sahip:[],firsat:[],musteri:[],gorev:[],ilan:[]},var_=new Set(recs.map(r=>r.id)),ek=(t,c,r)=>{if(!var_.has(r.id)&&canEdit(r)){var_.add(r.id);g[t].push({col:c,id:r.id,eski:r.danismanId,ad:r.baslik||r.ad})}};
+  const acikIlan=l=>l.durum!=='Satıldı'&&l.durum!=='Kiralandı',acikF=d=>OPEN_STAGES.includes(d.asama||'Yeni talep'),ilanlar=S.listings.concat(DRAFT);
+  recs.forEach(r=>{const e=r.danismanId;if(!e||e===yeni)return;const o=x=>x.danismanId===e;
+    /* Başka açık işi eski sorumluda süren kişi önerilmez */
+    if(col==='listings'){const s=byId('clients',r.sahipId);if(s&&o(s)&&!ilanlar.some(l=>o(l)&&l.sahipId===s.id&&acikIlan(l)&&!var_.has(l.id)))ek('sahip','clients',s)}
+    const fs=S.deals.filter(d=>o(d)&&acikF(d)&&d[col==='listings'?'ilanId':'musteriId']===r.id);fs.forEach(d=>ek('firsat','deals',d));
+    if(col==='listings')fs.forEach(d=>{const m=byId('clients',d.musteriId);if(m&&o(m)&&!S.deals.some(x=>o(x)&&acikF(x)&&x.musteriId===m.id&&!var_.has(x.id)))ek('musteri','clients',m)});
+    else ilanlar.filter(l=>o(l)&&acikIlan(l)&&l.sahipId===r.id).forEach(l=>ek('ilan','listings',l));
+    S.tasks.filter(t=>!t.tamam&&o(t)&&(t[col==='listings'?'ilanId':'musteriId']===r.id||fs.some(d=>d.id===t.firsatId))).forEach(t=>ek('gorev','tasks',t))});
+  return [['sahip','Mal sahibi'],['firsat','Açık fırsat'],['musteri','Fırsattaki müşteri'],['gorev','Açık görev'],['ilan','Mal sahibi olduğu ilan']].map(([k,ad])=>({k,ad,l:g[k]})).filter(x=>x.l.length)}
+let DEVIR=null;
+function devirSor(gr,yeni){
+  if(!gr.length)return;DEVIR={gr,yeni};const ad=esc(agentName(yeni));
+  openModal('<div class="dlg-h"><div class="grow"><span class="label">Devir</span><h2>Bağlı kayıtlar da geçsin mi?</h2></div><button type="button" class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
+    '<div class="dlg-b vstack"><p>Yeni sorumlu: <b>'+ad+'</b>. İşaretledikleriniz de '+ad+' sorumluluğuna geçer, diğerleri şimdiki sorumlusunda kalır.</p>'+
+    gr.map((x,i)=>'<label class="chk"><input type="checkbox" class="check" data-devir-g="'+i+'"'+(x.k==='ilan'?'':' checked')+'> <span><b>'+x.ad+(x.l.length>1?' ('+x.l.length+')':'')+'</b><span class="hint" style="display:block">'+esc(x.l.slice(0,3).map(y=>y.ad).join(', '))+(x.l.length>3?' ve '+(x.l.length-3)+' kayıt daha':'')+'</span></span></label>').join('')+'</div>'+
+    '<div class="dlg-f"><button type="button" class="btn" data-act="close">Yalnızca bu kayıt</button><button type="button" class="btn pri" data-act="devir-ok">Seçilenleri devret</button></div>',true,{kind:'devir'})}
+async function devirYap(btn){
+  const {gr,yeni}=DEVIR,l=[...document.querySelectorAll('[data-devir-g]:checked')].flatMap(e=>gr[+e.dataset.devirG].l);let n=0;btn.disabled=true;
+  for(const x of l){const r=byId(x.col,x.id);if(!r||r.danismanId!==x.eski)continue;btn.textContent='Devrediliyor… '+(n+1)+' / '+l.length;
+    if(!await saveRec(x.col,Object.assign({},r,{danismanId:yeni}),{quiet:true})){btn.disabled=false;btn.textContent='Kalanları devret';return}n++}
+  closeModal();DEVIR=null;if(n)toast(n+' bağlı kayıt '+agentName(yeni)+' sorumluluğuna geçti')}
 async function bulkApply(col,del){
   const ids=[...UI.sel[col]];if(!ids.length)return;
   if(del){if(!isAdmin())return;const bagli=ids.filter(id=>linkedText(col,id)).length;let n=0;for(const id of ids){if(await delRec(col,id))n++}UI.sel[col].clear();actionToast(n+' kayıt çöp kutusuna taşındı'+(bagli?'; '+bagli+' kaydın açık fırsatı, görevi ya da ilanı duruyor':''),[{label:'Geri al',fn:async()=>{for(const id of ids)await restoreRec(col,id);toast('Geri alındı')}}]);render();return}
   const ag=$('#bk-agent').value,tg=$('#bk-tag').value.trim().replace(/^#/,''),st=$('#bk-st').value;
   if(!ag&&!tg&&!st){toast('Bir işlem seçin.','bad');return}
+  const dv=ag?devirBagli(col,ids.map(id=>byId(col,id)).filter(r=>r&&canEdit(r)),ag):[];
   let n=0,kilit=0;for(const id of ids){const r=byId(col,id);if(!r)continue;if(!canEdit(r)){kilit++;continue}const u=Object.assign({},r);if(ag)u.danismanId=ag;if(tg)u.etiketler=[...new Set(tagsOf(r).concat([tg]))];if(st){if(col==='listings')u.durum=st;else u.sicaklik=st}if(await saveRec(col,u,{quiet:true}))n++}
-  UI.sel[col].clear();toast(n+' kayıt güncellendi'+(kilit?'; '+kilit+' kayıt başka danışmanın olduğu için atlandı':''),kilit?'bad':'');render();
+  UI.sel[col].clear();toast(n+' kayıt güncellendi'+(kilit?'; '+kilit+' kayıt başka danışmanın olduğu için atlandı':''),kilit?'bad':'');render();if(n)devirSor(dv,ag);
 }
 
 /* ---------- genel arama ---------- */
@@ -3499,7 +3558,7 @@ function cmaEditor(){const i=CMA.edit;const e=i!=null&&CMA.ems[i];if(!e)return '
   const o=(arr,v)=>arr.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
   return '<div class="cma-ed" role="group" aria-label="Emsal düzenle"><div class="fgrid"><label class="field span3"><span>Emsal adı</span><input class="inp" id="'+id+'ad" data-em="'+i+'" data-k="ad" value="'+esc(e.ad)+'" placeholder="Örn. Moda 3+1, 4. kat"></label>'+
     '<label class="field"><span>Kaynak</span><select class="inp" id="'+id+'kaynak" data-em="'+i+'" data-k="kaynak">'+o(EM_K,e.kaynak||'İlan portalı')+'</select></label><label class="field"><span>Durum</span><select class="inp" id="'+id+'durum" data-em="'+i+'" data-k="durum">'+o(EM_D,e.durum||'İlanda')+'</select></label><label class="field"><span>İlanda kalma (gün)</span><input class="inp num" id="'+id+'gun" data-em="'+i+'" data-k="gun" inputmode="numeric" value="'+esc(e.gun)+'"></label>'+
-    '<label class="field"><span>Fiyat (₺)</span><input class="inp num money" id="'+id+'fiyat" data-em="'+i+'" data-k="fiyat" inputmode="decimal" value="'+esc(e.fiyat===''||e.fiyat==null?'':moneyInput(e.fiyat))+'"></label><label class="field"><span>Alan (m²)</span><input class="inp num" id="'+id+'net" data-em="'+i+'" data-k="net" inputmode="decimal" value="'+esc(e.net)+'"></label><div class="field"><span>₺/m²</span><b class="num cma-ppm" id="'+id+'ppm">'+ppmTxt(e)+'</b></div></div>'+
+    '<label class="field"><span>Fiyat (₺)</span><input class="inp num money" id="'+id+'fiyat" data-em="'+i+'" data-k="fiyat" inputmode="decimal" value="'+esc(e.fiyat===''||e.fiyat==null?'':moneyInput(e.fiyat))+'"></label><label class="field"><span>Alan (m²)</span><input class="inp num" id="'+id+'net" data-em="'+i+'" data-k="net" inputmode="decimal" value="'+esc(numInput(e.net))+'"></label><div class="field"><span>₺/m²</span><b class="num cma-ppm" id="'+id+'ppm">'+ppmTxt(e)+'</b></div></div>'+
     '<div class="cma-ed-f"><button type="button" class="btn sm pri" data-act="cma-ed-done">Tamam</button></div></div>'}
 
 /* ---------- paylaşım görseli: kategoriye uygun simge ---------- */
@@ -3550,7 +3609,10 @@ document.addEventListener('click',async e=>{
   else if(a==='dirty-yes'){dirtyFoot=null;closeModal()}
   else if(a==='view'){UI.view=t.dataset.v;try{localStorage.setItem('pm-view',UI.view)}catch(x){}render()}
   else if(a==='togdone'){UI.showDone=!UI.showDone;render()}
-  else if(a==='mkdeal'){const c=byId('clients',t.dataset.c),l=byId('listings',t.dataset.l);openForm('deals',null,{musteriId:c?c.id:'',ilanId:l?l.id:'',baslik:l?l.baslik+(c?' – '+c.ad:''):'',tutar:l?num(l.fiyat):'',islem:l&&l.tur==='Kiralık'?'Kiralama':'Satış',asama:'Gösterim'})}
+  else if(a==='cak-al'){const st=modalState,m=formRec(st.col),k=t.dataset.k;m[k]=k==='talepler'?talepsOf(st.rec):st.rec[k];cakGoster(st.col,st.rec,m,st.cak.filter(x=>x!==k))}
+  else if(a==='devir-ok'){await devirYap(t)}
+  else if(a==='of-uygula'){const d=byId('deals',id),k=d&&kabulTeklif(d);if(k&&await saveRec('deals',Object.assign({},d,{tutar:num(k.tutar)})))toast('Fırsat tutarı güncellendi')}
+  else if(a==='mkdeal'){const c=byId('clients',t.dataset.c),l=byId('listings',t.dataset.l);openForm('deals',null,{musteriId:c?c.id:'',ilanId:l?l.id:'',baslik:l?l.baslik+(c?' – '+c.ad:''):'',tutar:l?num(l.fiyat):'',paraBirimi:l&&l.paraBirimi||'TL',islem:l&&l.tur==='Kiralık'?'Kiralama':'Satış',asama:'Gösterim'})}
   else if(a==='newtask'){openForm('tasks',null,{musteriId:t.dataset.c||'',ilanId:t.dataset.l||''})}
   else if(a==='talked'){const r=byId('clients',id);if(r&&await addActivity({tur:'Arama',ozet:'Görüşüldü',musteriId:r.id}))toast('Görüşme geçmişe eklendi, son görüşme bugüne güncellendi')}
   else if(a==='copy'){const v=t.dataset.v;try{await navigator.clipboard.writeText(v);toast('Kopyalandı')}catch(x){const c=t.previousElementSibling;if(c){const s=window.getSelection(),rg=document.createRange();rg.selectNodeContents(c);s.removeAllRanges();s.addRange(rg)}toast('Metin seçildi, kopyalayabilirsiniz')}}
@@ -3710,7 +3772,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   const el=e.target;
   if(el.dataset.devir){EKD[el.dataset.devir]=el.value;clearErr(el);return}
-  if(el.classList.contains('ek-rol')&&EK&&EK[+el.dataset.ek]){EK[+el.dataset.ek].rol=el.value;return}
+  if(el.dataset.k==='rol'&&EK&&EK[+el.dataset.ek]){EK[+el.dataset.ek].rol=el.value;return}
   if(el.dataset.plan!==undefined&&CMA){const p=el.dataset.plan;CMA.plan=CMA.plan.filter(x=>x!==p);if(el.checked)CMA.plan.push(p);return}
   if(el.dataset.em!==undefined)return;
   if(el.dataset.pick!==undefined&&SUN){if(el.checked)SUN.sel.add(el.dataset.pick);else SUN.sel.delete(el.dataset.pick);updSun();return}
@@ -3741,7 +3803,7 @@ document.addEventListener('change',async e=>{
   if(el.dataset.done){const r=byId('tasks',el.dataset.done);if(r&&await saveRec('tasks',Object.assign({},r,{tamam:el.checked}))){if(el.checked){await onTaskDone(r);actionToast('Görev tamamlandı. Geçmişe eklensin mi?',[{label:'Evet, ekle',fn:async()=>{if(await addActivity(actFromTask(r)))toast('Geçmişe eklendi')}},{label:'Hayır'}])}else toast('Görev yeniden açıldı')}else el.checked=!el.checked;return}
   if(el.closest('#frm')&&modalState&&modalState.col==='deals'){
     if(el.name==='islem'){const k=$('#fld-komisyon');if(k&&el.value==='Satış'&&k.value==='')k.value='2'}
-    if(el.name==='ilanId'){const l=byId('listings',el.value);const tt=$('#fld-tutar');if(l&&tt&&!tt.value){tt.value=num(l.fiyat);$('#fld-islem').value=l.tur==='Kiralık'?'Kiralama':'Satış'}}
+    if(el.name==='ilanId'){const l=byId('listings',el.value);const tt=$('#fld-tutar');if(l&&tt&&(!tt.value||tt.value===tt.dataset.oto)){tt.value=tt.dataset.oto=moneyInput(num(l.fiyat));$('#fld-paraBirimi').value=l.paraBirimi||'TL';$('#fld-islem').value=l.tur==='Kiralık'?'Kiralama':'Satış'}}
     updCalc();
   }
 });
@@ -3941,6 +4003,7 @@ function priceStatusBox(r){const ev=[];
   const fg=Array.isArray(r.fiyatGecmisi)?r.fiyatGecmisi:[];fg.forEach((x,i)=>{const p=fg[i-1];const d=p&&num(p.fiyat)?(num(x.fiyat)/num(p.fiyat)-1)*100:null;
     ev.push({t:String(x.tarih||''),k:'f',txt:(i?'Fiyat değişti: ':'İlk fiyat: ')+moneyU(num(x.fiyat),r.paraBirimi),chip:d==null?'':'<span class="chip '+(d<0?'ok':'warn')+'">'+(d>0?'+%':'−%')+Math.abs(d).toFixed(1).replace('.',',')+'</span>'})});
   const dg=Array.isArray(r.durumGecmisi)?r.durumGecmisi:[];dg.forEach((x,i)=>{ev.push({t:String(x.tarih||''),k:'d',txt:i?'Durum: '+(DUR_TXT[dg[i-1].durum]||dg[i-1].durum)+' → '+(DUR_TXT[x.durum]||x.durum):'Durum: '+(DUR_TXT[x.durum]||x.durum),chip:x.kim&&tagName(x.kim)?'<span class="muted">'+esc(tagName(x.kim))+'</span>':''})});
+  (Array.isArray(r.danismanGecmisi)?r.danismanGecmisi:[]).forEach(x=>ev.push({t:String(x.tarih||''),k:'d',txt:'Danışman: '+esc(x.eskiAd||'Atanmadı')+' → '+esc(x.yeniAd||'Atanmadı'),chip:x.kim&&tagName(x.kim)?'<span class="muted">'+esc(tagName(x.kim))+'</span>':''}));
   if(!ev.length)return '';ev.sort((a,b)=>b.t.localeCompare(a.t));
   return dBox('Fiyat ve durum geçmişi <span class="muted">'+ev.length+'</span>','<ol class="tl">'+ev.slice(0,30).map(e=>'<li class="tl-i tl-'+(e.k==='f'?'fiyat':'durum')+'"><span class="tl-dot" aria-hidden="true"></span><div class="tl-c"><div class="tl-t">'+e.txt+' '+e.chip+'</div><div class="tl-m">'+(e.t?fmtDate(e.t.slice(0,10)):'')+'</div></div></li>').join('')+'</ol>','span-all')}
 function extraInfoBox(r){const g=grupOf(r);const rows=kv('Sahibinden ilan no',r.portalNo?esc(r.portalNo):'')+kv('İlan tarihi',r.ilanTarihi?fmtDate(r.ilanTarihi):'')+(g!=='arazi'?kv('Kat sayısı',r.katSayisi?esc(fmtN(num(r.katSayisi))):'')+kv('Banyo',esc(r.banyo))+kv('Mutfak',esc(r.mutfak))+kv('Otopark',esc(r.otopark))+kv('Site adı',esc(r.siteAdi))+kv('Depozito',r.depozito?money(num(r.depozito)):''):'')+kv('Kimden',esc(r.kimden))+kv('Takas',esc(r.takas));

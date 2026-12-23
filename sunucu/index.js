@@ -69,7 +69,15 @@ async function suz(env, k, satirlar) {
       AND (json_extract(veri,'$.danismanId')=?1 OR json_extract(veri,'$.ikinciDanismanId')=?1)`).bind(k.danismanId).all();
     bagli = new Set(results.map(r => r.kol + '/' + r.id));
   }
+  // Sorumlusu olduğu ilanın mal sahibini, müşteri kaydı başka danışmanda olsa da görür
+  let sahip = null;
+  if (satirlar.some(r => r.kol === 'clients' && !gorur(r))) {
+    const { results } = await env.DB.prepare(`SELECT DISTINCT json_extract(veri,'$.sahipId') AS id FROM kayit WHERE kol='listings' AND veri IS NOT NULL
+      AND json_extract(veri,'$.danismanId')=?1`).bind(k.danismanId).all();
+    sahip = new Set(results.map(r => r.id));
+  }
   return satirlar.map(r => {
+    if (r.kol === 'clients' && sahip && sahip.has(r.id)) return r;
     if (!gorur(r) && !(bagli && BAGLI.includes(r.kol) && (bagli.has('clients/' + r.veri.musteriId) || bagli.has('deals/' + r.veri.firsatId)))) return { ...r, veri: null };
     if (r.kol !== 'listings' || !r.veri || benim(k, r.veri) || r.veri.olusturan === k.etiket) return r;
     const veri = { ...r.veri };
@@ -83,6 +91,18 @@ const baglilariTazele = (env, kol, id) => env.DB.prepare(`UPDATE kayit SET sira=
     SELECT kol AS k,id AS i,(SELECT MAX(sira) FROM kayit)+ROW_NUMBER() OVER (ORDER BY sira) AS yeni FROM kayit
     WHERE kol IN ('tasks','activities') AND veri IS NOT NULL AND json_extract(veri,?1)=?2) AS t
   WHERE kayit.kol=t.k AND kayit.id=t.i`).bind(kol === 'clients' ? '$.musteriId' : '$.firsatId', id).run();
+
+/** İlanın sorumlusu ya da mal sahibi değişince o müşteri kayıtları yeniden eşitlenir (yeni sorumlu görsün, eskisi görmesin). */
+async function sahipTazele(env, eski, yeni) {
+  if ((eski.danismanId || '') === (yeni.danismanId || '') && (eski.sahipId || '') === (yeni.sahipId || '')) return;
+  for (const id of new Set([eski.sahipId, yeni.sahipId].filter(Boolean))) await env.DB.prepare(`UPDATE kayit SET sira=${SIRA} WHERE kol='clients' AND id=?1 AND veri IS NOT NULL`).bind(id).run();
+}
+/** Danışman, göremediği bir müşteriyi ilana mal sahibi yazarak bilgisine ulaşamaz. */
+async function sahipDenetle(env, k, eski, yeni) {
+  if (k.yonetici || !yeni.sahipId || yeni.sahipId === eski.sahipId) return;
+  const m = await env.DB.prepare("SELECT * FROM kayit WHERE kol='clients' AND id=?1 AND veri IS NOT NULL").bind(String(yeni.sahipId)).first();
+  if (m && JSON.parse(m.veri).olusturan !== k.etiket && !(await suzTek(env, k, satir(m))).veri) throw new Hata(403, 'yetki_yok');
+}
 
 const SIRA = '(SELECT COALESCE(MAX(sira),0)+1 FROM kayit)';
 async function yaz(env, kol, id, veri, eskiSurum) {
@@ -109,7 +129,10 @@ async function kayitYaz(env, k, kol, id, b) {
   }
   if (!eski) {
     if (b.surum) throw new Hata(409, 'cakisma');
-    return yaz(env, kol, id, veri, null);
+    if (kol === 'listings') await sahipDenetle(env, k, {}, veri);
+    const y = await yaz(env, kol, id, veri, null);
+    if (kol === 'listings') await sahipTazele(env, {}, veri);
+    return y;
   }
   const ev = eski.veri == null ? null : JSON.parse(eski.veri);
   const gor = ev && await suzTek(env, k, satir(eski));
@@ -124,7 +147,9 @@ async function kayitYaz(env, k, kol, id, b) {
     if (ev.olusturma) veri.olusturma = ev.olusturma;
     if (!duzenleyebilir(k, ev, veri)) throw new Hata(403, 'yetki_yok');
   }
+  if (kol === 'listings') await sahipDenetle(env, k, ev || {}, veri);
   const yeni = await yaz(env, kol, id, veri, eski.surum);
+  if (kol === 'listings') await sahipTazele(env, ev || {}, veri);
   if (ev && (kol === 'clients' || kol === 'deals') && ['danismanId', 'ikinciDanismanId'].some(a => (ev[a] || '') !== (veri[a] || ''))) await baglilariTazele(env, kol, id);
   return yeni;
 }

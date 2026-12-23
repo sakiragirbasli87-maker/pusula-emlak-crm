@@ -63,6 +63,13 @@ else {
   r = await yon.i('POST', '/api/dosya', png); r = await dan.i('DELETE', '/api/dosya/' + r.d.id); ok('başkasının dosyasını silemez', r.s === 403, r);
   r = await dan.i('DELETE', '/api/dosya/' + D); ok('kendi dosyasını siler', r.s === 200, r);
 }
+// İlanın mal sahibi: müşteri başka danışmanda olsa da ilanın sorumlusu görür
+r = await yon.i('PUT', '/api/kayit/clients/ms1', { veri: { ad: 'Sahip', tel: '0555', danismanId: Y } });
+r = await dan.i('PUT', '/api/kayit/listings/ms2', { veri: { baslik: 'Hile', danismanId: 'd1', sahipId: 'ms1' } }); ok('göremediği müşteriyi mal sahibi yazamaz', r.s === 403, r);
+r = await yon.i('PUT', '/api/kayit/listings/ms3', { veri: { baslik: 'Devir', danismanId: Y, sahipId: 'ms1' } }); r = await dan.i('GET', '/api/senkron'); ok('mal sahibi önce gizli', r.d.satirlar.find(x => x.id === 'ms1').veri === null, r.s); let sm = r.d.sira;
+r = await yon.i('PUT', '/api/kayit/listings/ms3', { surum: 1, veri: { baslik: 'Devir', danismanId: 'd1', sahipId: 'ms1' } }); r = await dan.i('GET', '/api/senkron?sonra=' + sm); ok('devirle mal sahibi açılır', r.d.satirlar.find(x => x.id === 'ms1')?.veri?.tel === '0555', r); sm = r.d.sira;
+r = await dan.i('PUT', '/api/kayit/clients/ms1', { surum: 1, veri: { ad: 'Y', tel: '1', danismanId: 'd1' } }); ok('mal sahibini değiştiremez', r.s === 403, r);
+r = await yon.i('PUT', '/api/kayit/listings/ms3', { surum: 2, veri: { baslik: 'Devir', danismanId: Y, sahipId: 'ms1' } }); r = await dan.i('GET', '/api/senkron?sonra=' + sm); ok('geri alınınca yeniden gizlenir', r.d.satirlar.find(x => x.id === 'ms1')?.veri === null, r);
 // Müşteri linki
 r = await yon.i('PUT', '/api/kayit/listings/pg', { veri: { baslik: 'Gizli <b>', danismanId: Y, durum: 'Pasif' } });
 r = await yon.i('PUT', '/api/kayit/listings/py', { veri: { baslik: 'Yayın <b>', danismanId: Y, fiyat: 3250000, il: 'Manisa', mahalle: 'Hürriyet', adres: 'GIZLIADRES 5', sahipAd: 'GIZLISAHIP', sahipTel: '05550001122', not: 'GIZLINOT', isOrtagi: 'GIZLIORTAK', belgeler: [{ id: 'b'.repeat(32) }] } });
