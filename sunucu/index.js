@@ -45,10 +45,10 @@ const yoneticiOl = k => { if (!k.yonetici) throw new Hata(403, 'yetki_yok'); };
 
 // Danışmanın, sorumlusu olmadığı kayıtta da kendiliğinden güncellenebilen alanlar
 const OTOMATIK = new Set(['guncelleme', 'guncelleyen', 'sonGorusme', 'yetkiGorevi']);
-function duzenleyebilir(k, eski, yeni) {
+function duzenleyebilir(k, kol, eski, yeni) {
   if (k.yonetici) return true;
   const ben = k.danismanId;
-  if (!eski.danismanId || eski.danismanId === ben || eski.ikinciDanismanId === ben || eski.olusturan === k.etiket) return true;
+  if (!eski.danismanId || eski.danismanId === ben || eski.ikinciDanismanId === ben || (BAGLI.includes(kol) && eski.olusturan === k.etiket)) return true;
   for (const a of new Set([...Object.keys(eski), ...Object.keys(yeni)]))
     if (!OTOMATIK.has(a) && JSON.stringify(eski[a]) !== JSON.stringify(yeni[a])) return false;
   return true;
@@ -58,7 +58,7 @@ function duzenleyebilir(k, eski, yeni) {
 // Görev ve etkileşimi ayrıca açan kişi ile bağlı müşterinin/fırsatın sorumlusu görür. Yönetici hepsini görür.
 const benim = (k, v) => !v.danismanId || v.danismanId === k.danismanId || v.ikinciDanismanId === k.danismanId;
 const BAGLI = ['tasks', 'activities'];
-const ILAN_GIZLI = ['sahipAd', 'sahipTel'];
+const ILAN_GIZLI = ['sahipAd', 'sahipTel', 'ozelNot'];
 /** Satırları kişinin görebileceği hâle getirir: göremeyeceği kaydın içeriği (veri) null olur. */
 async function suz(env, k, satirlar) {
   if (k.yonetici) return satirlar;
@@ -79,7 +79,7 @@ async function suz(env, k, satirlar) {
   return satirlar.map(r => {
     if (r.kol === 'clients' && sahip && sahip.has(r.id)) return r;
     if (!gorur(r) && !(bagli && BAGLI.includes(r.kol) && (bagli.has('clients/' + r.veri.musteriId) || bagli.has('deals/' + r.veri.firsatId)))) return { ...r, veri: null };
-    if (r.kol !== 'listings' || !r.veri || benim(k, r.veri) || r.veri.olusturan === k.etiket) return r;
+    if (r.kol !== 'listings' || !r.veri || benim(k, r.veri)) return r;
     const veri = { ...r.veri };
     for (const a of ILAN_GIZLI) delete veri[a];
     return { ...r, veri };
@@ -145,7 +145,7 @@ async function kayitYaz(env, k, kol, id, b) {
     // Kaydı kimin, ne zaman açtığı sonradan değiştirilemez
     if (ev.olusturan) veri.olusturan = ev.olusturan;
     if (ev.olusturma) veri.olusturma = ev.olusturma;
-    if (!duzenleyebilir(k, ev, veri)) throw new Hata(403, 'yetki_yok');
+    if (!duzenleyebilir(k, kol, ev, veri)) throw new Hata(403, 'yetki_yok');
   }
   if (kol === 'listings') await sahipDenetle(env, k, ev || {}, veri);
   const yeni = await yaz(env, kol, id, veri, eski.surum);
@@ -286,6 +286,15 @@ async function api(req, env, url) {
   if (m && y === 'GET') {
     const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE kol IN ('listings','deals','tasks','activities') AND veri IS NOT NULL AND ?1 IN (json_extract(veri,'$.musteriId'),json_extract(veri,'$.sahipId'))").bind(decodeURIComponent(m[1])).all();
     return json({ adet: (await suz(env, k, results.map(satir))).filter(r => !r.veri).length });
+  }
+  // Aynı telefon ya da e-posta, bu kişinin göremediği bir müşteride kayıtlı mı? Kimde olduğu söylenmez.
+  if (yol === '/api/mukerrer' && y === 'POST') {
+    const b = await govde(req), rakam = s => String(s || '').replace(/\D/g, '').slice(-10), posta = s => String(s || '').trim().toLowerCase();
+    const t = rakam(b.tel), e = posta(b.eposta);
+    if (!t && !e) return json({ var: false });
+    const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE kol='clients' AND veri IS NOT NULL AND id<>?1").bind(String(b.id || '')).all();
+    const ayni = results.map(satir).filter(r => !r.veri.silindi && ((t && rakam(r.veri.tel) === t) || (e && posta(r.veri.eposta) === e)));
+    return json({ var: (await suz(env, k, ayni)).some(r => !r.veri) });
   }
   m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
   if (m) {
