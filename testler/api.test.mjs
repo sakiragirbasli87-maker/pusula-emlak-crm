@@ -83,6 +83,21 @@ r = await dan.i('DELETE', '/api/paylasim/' + L2); ok('başkasının linkini kapa
 r = await yon.i('DELETE', '/api/paylasim/' + L); ok('link kapatılır', r.s === 200, r); r = await yab.i('GET', '/p/' + L); ok('kapanan link açılmaz', r.s === 404, r.s);
 r = await yon.i('GET', '/api/senkron?sonra=0'); const py = r.d.satirlar.find(x => x.id === 'py'); await yon.i('PUT', '/api/kayit/listings/py', { surum: py.surum, veri: { ...py.veri, durum: 'Satıldı' } });
 r = await yab.i('GET', '/p/' + L2); ok('satılan ilan linkten düşer', r.s === 200 && !metin(r).includes('3.250.000'), r.s);
+// gizlilik: danışman başkasının müşteri ve fırsatını görmez
+{
+  const V = async (p, s = 0) => (await p.i('GET', '/api/senkron?sonra=' + s)).d.satirlar, bul = (l, id) => l.find(x => x.id === id), yaz = (p, kol, id, veri, surum) => p.i('PUT', `/api/kayit/${kol}/${id}`, { surum, veri });
+  r = await yon.i('GET', '/api/senkron?sonra=0'); ok('senkron rolü bildirir', r.d.yonetici === true, r.d.yonetici);
+  await yaz(yon, 'clients', 'gz-m', { ad: 'GizliKayıt', tel: '0532', danismanId: Y }); await yaz(yon, 'clients', 'gz-o', { ad: 'Ortak' }); await yaz(yon, 'deals', 'gz-f', { baslik: 'GizliKayıt', komisyon: 2, danismanId: Y }); await yaz(yon, 'deals', 'gz-f2', { baslik: 'İkili', danismanId: Y, ikinciDanismanId: 'd1' });
+  await yaz(yon, 'activities', 'gz-a', { ozet: 'Eski görüşme', musteriId: 'gz-m', danismanId: Y }); await yaz(yon, 'tasks', 'gz-t', { baslik: 'Ara', musteriId: 'gz-m', danismanId: Y }); await yaz(yon, 'listings', 'gz-l', { baslik: 'İlan', sahipAd: 'Mal S', sahipTel: '0533', danismanId: Y });
+  let l = await V(dan); ok('başkasının müşteri, fırsat, görev ve geçmişi gelmez', ['gz-m', 'gz-f', 'gz-a', 'gz-t'].every(i => bul(l, i).veri === null) && !JSON.stringify(l).includes('GizliKayıt'), l);
+  ok('ortak ve ikinci danışman kaydı gelir', bul(l, 'gz-o').veri && bul(l, 'gz-f2').veri); ok('ilan gelir, mal sahibi gelmez', bul(l, 'gz-l').veri.baslik === 'İlan' && !('sahipTel' in bul(l, 'gz-l').veri) && !('sahipAd' in bul(l, 'gz-l').veri));
+  l = await V(yon); ok('yönetici hepsini görür', ['gz-m', 'gz-f', 'gz-a', 'gz-t'].every(i => bul(l, i).veri) && bul(l, 'gz-l').veri.sahipTel === '0533');
+  r = await yaz(dan, 'clients', 'gz-m', { ad: 'x', danismanId: 'd1' }, 99); ok('gizli kaydı ne çakışmayla ne yazarak alabilir', r.s === 403 && !JSON.stringify(r.d).includes('GizliKayıt'), r);
+  r = await yaz(dan, 'listings', 'gz-l', { ...bul(await V(dan), 'gz-l').veri, yetkiGorevi: '2027-02-02' }, 1); ok('otomatik alan yazılır, yanıtta mal sahibi yok', r.s === 200 && !('sahipTel' in r.d.veri), r); ok('mal sahibi kaybolmaz', bul(await V(yon), 'gz-l').veri.sahipTel === '0533');
+  r = await dan.i('GET', '/api/gizli-bagli/gz-m'); ok('gizli bağlı kayıt sayısı', r.d.adet === 2, r); r = await yon.i('GET', '/api/gizli-bagli/gz-m'); ok('yöneticide gizli bağlı yok', r.d.adet === 0, r);
+  let s = Math.max(...(await V(dan)).map(x => x.sira)); r = await yaz(yon, 'clients', 'gz-m', { ad: 'GizliKayıt', tel: '0532', danismanId: 'd1' }, 1); l = await V(dan, s); ok('devredilince müşteri ve geçmişi gelir', ['gz-m', 'gz-a', 'gz-t'].every(i => bul(l, i)?.veri), l); ok('sıra numaraları tekil', new Set((await V(yon)).map(x => x.sira)).size === (await V(yon)).length);
+  s = Math.max(...l.map(x => x.sira)); r = await yaz(dan, 'clients', 'gz-m', { ad: 'GizliKayıt', tel: '0532', danismanId: Y }, 2); ok('başkasına verince içerik geri dönmez', r.s === 200 && r.d.veri === null, r); l = await V(dan, s); ok('veren kişiden geçmiş de kalkar', bul(l, 'gz-a').veri === null && bul(l, 'gz-t').veri === null, l);
+}
 r = await yon.i('GET', '/api/hesaplar'); const dh = r.d.hesaplar.find(h => h.danismanId === 'd1');
 r = await yon.i('POST', `/api/hesaplar/${dh.id}/sifre`, {}); const g2 = r.d.sifre; ok('şifre sıfırla', r.s === 200 && g2, r);
 r = await dan.i('GET', '/api/senkron'); ok('sıfırlayınca oturum kapanır', r.s === 401, r);

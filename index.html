@@ -1440,7 +1440,9 @@ function canEdit(r){
 }
 const lockNote=r=>canWrite&&!canEdit(r)?'<p class="hint">Bu kayıt '+esc(agentName(r.danismanId)||'başka bir danışman')+' sorumluluğunda; yalnızca sorumlusu ya da yönetici değiştirebilir.</p>':'';
 /* Bağlı kaydın adı; kayıt silinmişse adı yine görünür */
-function relName(col,id){if(!id)return '';const x=byId(col,id);if(x)return x.ad||x.baslik||'';const t=TRASH[col].find(y=>y.id===id);return (t?t.ad||t.baslik||NAMES[col]:NAMES[col])+' (silinmiş)'}
+/* Danışman, başkasının müşteri ve fırsatını görmez (sunucu göndermez) */
+const kisitli=()=>BULUT.acik&&!isAdmin();
+function relName(col,id){if(!id)return '';const x=byId(col,id);if(x)return x.ad||x.baslik||'';const t=TRASH[col].find(y=>y.id===id);if(!t&&kisitli())return NAMES[col]+' (başka danışmanda)';return (t?t.ad||t.baslik||NAMES[col]:NAMES[col])+' (silinmiş)'}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const copyOf=o=>JSON.parse(JSON.stringify(o));
 async function saveRec(col,rec,opt){
@@ -1929,7 +1931,7 @@ function newMember(){const used=new Set((EK||[]).map(a=>a.renk));return {id:uid(
 function openEkip(){
   EKB=copyOf(TEAM);EKD={};EK=copyOf(TEAM);if(!EK.length)EK.push(newMember());
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Ofis</span><h2>Ekip</h2><p class="muted">Danışmanları ekleyin; ilanlara, müşterilere, fırsatlara ve görevlere sorumlu olarak atayabilirsiniz.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b"><div class="vstack" id="ek-list"></div>'+(canWrite?'<div><button class="btn sm" data-act="ek-add">'+ic('plus',12)+'Danışman ekle</button></div>':'')+'<p class="hint">Bir danışmanı çıkarırken açık kayıtlarını kime devredeceğinizi seçersiniz; kapanan satışlar ve geçmiş olduğu gibi kalır, giriş hesabı kapanır. Yönetici tüm kayıtları görür; Danışman varsayılan olarak kendi kayıtlarını görür.</p>'+(BULUT.acik&&!ME.isOwner?'':myAgent()?'<p class="hint">Siz: <b>'+esc(myAgent().ad)+'</b> · <button type="button" class="linkish lnk" data-act="me-change">Değiştir</button></p>':(TEAM.length?'<p class="hint"><button type="button" class="linkish lnk" data-act="me-change">Ekipte kendinizi seçin</button></p>':''))+'</div>'+
+    '<div class="dlg-b"><div class="vstack" id="ek-list"></div>'+(canWrite?'<div><button class="btn sm" data-act="ek-add">'+ic('plus',12)+'Danışman ekle</button></div>':'')+'<p class="hint">Bir danışmanı çıkarırken açık kayıtlarını kime devredeceğinizi seçersiniz; kapanan satışlar ve geçmiş olduğu gibi kalır, giriş hesabı kapanır. Yönetici tüm kayıtları görür. Danışman bütün ilanları, müşteri ve fırsatlardan ise yalnızca kendisininkileri ve sorumlusu olmayanları görür.</p>'+(BULUT.acik&&!ME.isOwner?'':myAgent()?'<p class="hint">Siz: <b>'+esc(myAgent().ad)+'</b> · <button type="button" class="linkish lnk" data-act="me-change">Değiştir</button></p>':(TEAM.length?'<p class="hint"><button type="button" class="linkish lnk" data-act="me-change">Ekipte kendinizi seçin</button></p>':''))+'</div>'+
     '<div class="dlg-f"><button class="btn" data-act="close">Vazgeç</button>'+(canWrite?'<button class="btn pri" data-act="ek-save">Kaydet</button>':'')+'</div>',true,{kind:'ekip'});
   ekRefresh();
 }
@@ -2420,7 +2422,7 @@ function checkWhoAmI(){
 }
 function mineSeg(){
   if(isAdmin()||!myAgent())return '';
-  return '<div class="seg" role="group" aria-label="Kayıt kapsamı"><button data-act="mine" data-v="1" aria-pressed="'+(UI.mine!==false)+'">Benim kayıtlarım</button><button data-act="mine" data-v="0" aria-pressed="'+(UI.mine===false)+'">Tüm ekip</button></div>';
+  return '<div class="seg" role="group" aria-label="Kayıt kapsamı"><button data-act="mine" data-v="1" aria-pressed="'+(UI.mine!==false)+'">Benim kayıtlarım</button><button data-act="mine" data-v="0" aria-pressed="'+(UI.mine===false)+'">'+(kisitli()&&!['portfoy','taslak'].includes(UI.route)?'Ortaklar dahil':'Tüm ekip')+'</button></div>';
 }
 function auditLine(r){
   if(!r||(!r.olusturma&&!r.olusturan))return '';
@@ -2897,14 +2899,14 @@ function vRaporlar(){
   const mv=months.map(m=>{const k=m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0');return {l:m.toLocaleDateString('tr-TR',{month:'long',year:'numeric'}),s:m.toLocaleDateString('tr-TR',{month:'short'}),v:allWon.filter(d=>String(d.kapanis||d.guncelleme||'').slice(0,7)===k).reduce((a,d)=>a+kTL(d),0)}});
   h+=mv.filter(x=>x.v).length<2?rpCard('Aylık kazanılan komisyon','',emptyBox('Yeterli veri yok','Eğilim için en az iki ayda kazanılan komisyon gerekir.')):rpCard('Aylık kazanılan komisyon','TL, KDV hariç',cols(mv,v=>moneyC(v)),tbl(['Ay','Komisyon'],mv.map(x=>[esc(x.l),moneyC(x.v)])));
   // danışman tablosu
-  const rows=TEAM.map(a=>{const m=x=>x.danismanId===a.id;return [agentCell(a.id),D.clients.filter(c=>m(c)&&inP(c.olusturma,P)).length,D.activities.filter(x=>m(x)&&x.tur==='Gösterim'&&inP(x.tarih,P)).length+D.tasks.filter(t=>m(t)&&t.tur==='Gösterim'&&t.tamam&&inP(t.tarih,P)&&!D.activities.some(x=>x.gorevId===t.id)).length,won.filter(m).length,moneyC(won.filter(m).reduce((s,d)=>s+kTL(d),0))]});
+  const rows=TEAM.filter(a=>!kisitli()||a.id===meTag()).map(a=>{const m=x=>x.danismanId===a.id;return [agentCell(a.id),D.clients.filter(c=>m(c)&&inP(c.olusturma,P)).length,D.activities.filter(x=>m(x)&&x.tur==='Gösterim'&&inP(x.tarih,P)).length+D.tasks.filter(t=>m(t)&&t.tur==='Gösterim'&&t.tamam&&inP(t.tarih,P)&&!D.activities.some(x=>x.gorevId===t.id)).length,won.filter(m).length,moneyC(won.filter(m).reduce((s,d)=>s+kTL(d),0))]});
   h+=TEAM.length?'<section class="panel rp"><div class="panel-h"><h2>Danışman performansı</h2><span class="hint">Seçili dönem</span></div>'+tbl(['Danışman','Yeni müşteri','Gösterim','Kazanılan fırsat','Komisyon'],rows)+'</section>':rpCard('Danışman performansı','',emptyBox('Ekip yok','Danışman tablosu için Ekip’e danışman ekleyin.'));
   return h;
 }
 /* hedef */
 function targetMeter(){
   const ym=isoToday().slice(0,7);const wonM=S.deals.filter(d=>d.asama==='Kazanıldı'&&String(d.kapanis||d.guncelleme||'').slice(0,7)===ym);
-  const rows=[];const ofis=num(SET.hedefOfis);if(ofis)rows.push({l:'Ofis',v:wonM.reduce((a,d)=>a+kTL(d),0),t:ofis});
+  const rows=[];const ofis=num(SET.hedefOfis);if(ofis&&!kisitli())rows.push({l:'Ofis',v:wonM.reduce((a,d)=>a+kTL(d),0),t:ofis});
   const me=myAgent();const hd=SET.hedefler||{};
   (isAdmin()?TEAM:me?[me]:[]).forEach(a=>{const t=num(hd[a.id]);if(t)rows.push({l:a.ad,v:wonM.filter(d=>d.danismanId===a.id).reduce((s,d)=>s+kTL(d),0),t})});
   if(!rows.length)return '';
@@ -2959,7 +2961,8 @@ async function mergeClients(mainId,ids){
   const main=byId('clients',mainId),olds=ids.filter(id=>id!==mainId).map(id=>byId('clients',id)).filter(Boolean);if(!main||!olds.length)return false;
   const links=[];olds.forEach(o=>[['deals','musteriId',S.deals],['tasks','musteriId',S.tasks],['activities','musteriId',S.activities],['listings','sahipId',S.listings.concat(DRAFT)]].forEach(([col,key,list])=>list.forEach(x=>{if(x[key]===o.id)links.push({col,key,id:x.id})})));
   /* Yarım kalmasın: tek bir kayıt bile değiştirilemiyorsa hiç başlanmaz */
-  const kilit=[main,...olds].concat(links.map(x=>byId(x.col,x.id))).filter(x=>!canEdit(x)).length;
+  let kilit=[main,...olds].concat(links.map(x=>byId(x.col,x.id))).filter(x=>!canEdit(x)).length;
+  if(kisitli())try{for(const o of olds)kilit+=(await bApi('GET','gizli-bagli/'+encodeURIComponent(o.id))).adet}catch(e){writeErr(e);return false}
   if(kilit){toast('Birleştirilmedi: '+kilit+' kayıt başka bir danışmanın. Bu birleştirmeyi yönetici yapabilir.','bad');return false}
   const m=Object.assign({},main);
   for(const o of olds){
@@ -3353,7 +3356,7 @@ function listingDetail(r){
     kv('Cephe',esc(r.cephe))+(g!=='arazi'?kv('Tapu',esc(r.tapu))+kv('Ada / parsel',esc(r.adaParsel)):'')+kv('Yetki bitişi',r.yetki?fmtDate(r.yetki)+' <span class="muted">· '+relDay(r.yetki)+'</span>':'')+kv('Adres',esc(r.adres));
   const feats=Array.isArray(r.ozellikler)&&g!=='arazi'?r.ozellikler:[];
   const o=byId('clients',r.sahipId);
-  const own=(o?kv('Mal sahibi','<button class="linkish lnk" data-act="det" data-col="clients" data-id="'+esc(o.id)+'">'+esc(o.ad)+'</button>')+kv('Telefon',phoneActs(o.tel,{musteriId:o.id,ilanId:r.id})):kv('Mal sahibi',esc(r.sahipAd))+kv('Telefon',r.sahipTel?phoneActs(r.sahipTel,{ilanId:r.id}):''))+kv('Danışman',agentCell(r.danismanId))+kv('İş ortağı',esc(r.isOrtagi));
+  const own=(o?kv('Mal sahibi','<button class="linkish lnk" data-act="det" data-col="clients" data-id="'+esc(o.id)+'">'+esc(o.ad)+'</button>')+kv('Telefon',phoneActs(o.tel,{musteriId:o.id,ilanId:r.id})):kv('Mal sahibi',esc(r.sahipAd||(kisitli()&&(r.sahipId||!canEdit(r))?'Sorumlu danışmanda':'')))+kv('Telefon',r.sahipTel?phoneActs(r.sahipTel,{ilanId:r.id}):''))+kv('Danışman',agentCell(r.danismanId))+kv('İş ortağı',esc(r.isOrtagi));
   const sahip=dBox('Mal sahibi ve sorumlu',kvList(own)+(!o&&(r.sahipAd||r.sahipTel)&&canEdit(r)?'<button class="btn sm" data-act="own-link" data-id="'+id+'">Müşteri kaydına bağla</button>':''));
   b+=(info||feats.length)?'<div class="d-two">'+dBox('Bilgiler',(info?kvList(info):'')+(feats.length?'<div class="feats">'+feats.map(f=>'<span class="chip">'+esc(f)+'</span>').join('')+'</div>':''))+sahip+'</div>':sahip;
   if(r.not)b+=dBox('Notlar','<p class="d-note">'+esc(r.not)+'</p>');
@@ -4074,13 +4077,16 @@ async function bulutBaglan(){
   BULUT.kisi=o.kisi;BULUT.depo=o.depo;
   const hb=$('#hesabim');if(hb){hb.hidden=false;hb.querySelector('span').textContent=o.kisi.ad}
   /* kayıtların yerel kopyası ve eşitleme */
-  const M=new Map(),din=[];let sira=0,hazir=false,suren=null,zaman=null;
+  const M=new Map(),din=[];let sira=0,hazir=false,suren=null,zaman=null,rol;
   const al=kol=>{if(!M.has(kol))M.set(kol,new Map());return M.get(kol)};
-  const isle=x=>{const m=al(x.kol),e=m.get(x.id);if(!e||x.surum>e.surum)m.set(x.id,x)};
+  /* aynı sürüm yeniden gelebilir: sorumlusu değişen kaydın içeriği açılır ya da kapanır */
+  const isle=x=>{const m=al(x.kol),e=m.get(x.id);if(!e||x.surum>e.surum||(x.surum===e.surum&&!x.veri!==!e.veri))m.set(x.id,x)};
   const goster=kollar=>{din.forEach(d=>{if(!kollar||kollar.has(d.kol))d.ver()})};
   const veri=x=>Object.assign({},x.veri,{_v:x.surum});
   async function esitle(){if(suren)return suren;return suren=(async()=>{
-    try{const deg=new Set();let r;do{r=on&&await on;on=null;if(!r)r=await bApi('GET','senkron?sonra='+sira);r.satirlar.forEach(x=>{isle(x);deg.add(x.kol)});sira=r.sira}while(r.devam);
+    try{const deg=new Set();let r;do{r=on&&await on;on=null;if(!r)r=await bApi('GET','senkron?sonra='+sira);
+      if(rol!==undefined&&rol!==r.yonetici){rol=r.yonetici;sira=0;r={devam:true};continue} /* rolü değişti: görebildikleri baştan alınır */
+      rol=r.yonetici;r.satirlar.forEach(x=>{isle(x);deg.add(x.kol)});sira=r.sira}while(r.devam);
       if(!hazir){hazir=true;goster()}else if(deg.size)goster(deg);
       if(stale){stale=false;schedule()}}
     catch(e){if(e.durum===401||e.durum===403){location.reload();return}if(!stale){stale=true;schedule()}}

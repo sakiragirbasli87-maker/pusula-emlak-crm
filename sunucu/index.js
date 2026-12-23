@@ -54,6 +54,36 @@ function duzenleyebilir(k, eski, yeni) {
   return true;
 }
 
+// Gizlilik: ilanlar ortaktır; müşteri ve fırsatı (komisyon) yalnızca sorumlusu, sorumlusu yoksa herkes görür.
+// Görev ve etkileşimi ayrıca açan kişi ile bağlı müşterinin/fırsatın sorumlusu görür. Yönetici hepsini görür.
+const benim = (k, v) => !v.danismanId || v.danismanId === k.danismanId || v.ikinciDanismanId === k.danismanId;
+const BAGLI = ['tasks', 'activities'];
+const ILAN_GIZLI = ['sahipAd', 'sahipTel'];
+/** Satırları kişinin görebileceği hâle getirir: göremeyeceği kaydın içeriği (veri) null olur. */
+async function suz(env, k, satirlar) {
+  if (k.yonetici) return satirlar;
+  const gorur = r => !r.veri || r.kol === 'listings' || r.kol === 'settings' || benim(k, r.veri) || (BAGLI.includes(r.kol) && r.veri.olusturan === k.etiket);
+  let bagli = null;
+  if (satirlar.some(r => !gorur(r) && BAGLI.includes(r.kol) && (r.veri.musteriId || r.veri.firsatId))) {
+    const { results } = await env.DB.prepare(`SELECT kol,id FROM kayit WHERE kol IN ('clients','deals') AND veri IS NOT NULL
+      AND (json_extract(veri,'$.danismanId')=?1 OR json_extract(veri,'$.ikinciDanismanId')=?1)`).bind(k.danismanId).all();
+    bagli = new Set(results.map(r => r.kol + '/' + r.id));
+  }
+  return satirlar.map(r => {
+    if (!gorur(r) && !(bagli && BAGLI.includes(r.kol) && (bagli.has('clients/' + r.veri.musteriId) || bagli.has('deals/' + r.veri.firsatId)))) return { ...r, veri: null };
+    if (r.kol !== 'listings' || !r.veri || benim(k, r.veri) || r.veri.olusturan === k.etiket) return r;
+    const veri = { ...r.veri };
+    for (const a of ILAN_GIZLI) delete veri[a];
+    return { ...r, veri };
+  });
+}
+const suzTek = async (env, k, r) => (await suz(env, k, [r]))[0];
+/** Müşteri ya da fırsat el değiştirince bağlı görev ve etkileşimler de yeniden eşitlenir (yeni sorumlu geçmişi görsün). */
+const baglilariTazele = (env, kol, id) => env.DB.prepare(`UPDATE kayit SET sira=t.yeni FROM (
+    SELECT kol AS k,id AS i,(SELECT MAX(sira) FROM kayit)+ROW_NUMBER() OVER (ORDER BY sira) AS yeni FROM kayit
+    WHERE kol IN ('tasks','activities') AND veri IS NOT NULL AND json_extract(veri,?1)=?2) AS t
+  WHERE kayit.kol=t.k AND kayit.id=t.i`).bind(kol === 'clients' ? '$.musteriId' : '$.firsatId', id).run();
+
 const SIRA = '(SELECT COALESCE(MAX(sira),0)+1 FROM kayit)';
 async function yaz(env, kol, id, veri, eskiSurum) {
   const m = JSON.stringify(veri);
@@ -82,15 +112,21 @@ async function kayitYaz(env, k, kol, id, b) {
     return yaz(env, kol, id, veri, null);
   }
   const ev = eski.veri == null ? null : JSON.parse(eski.veri);
-  if (b.surum != null && b.surum !== eski.surum) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
-  if (b.surum == null && ev) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
+  const gor = ev && await suzTek(env, k, satir(eski));
+  if (ev && !gor.veri) throw new Hata(403, 'yetki_yok');
+  // Kişiye gönderilmeyen alanlar, kaydı geri yazarken kaybolmasın
+  if (ev) for (const a of ILAN_GIZLI) if (a in ev && !(a in gor.veri)) veri[a] = ev[a];
+  if (b.surum != null && b.surum !== eski.surum) throw new Hata(409, 'cakisma', { guncel: gor || satir(eski) });
+  if (b.surum == null && ev) throw new Hata(409, 'cakisma', { guncel: gor });
   if (kol !== 'settings' && ev) {
     // Kaydı kimin, ne zaman açtığı sonradan değiştirilemez
     if (ev.olusturan) veri.olusturan = ev.olusturan;
     if (ev.olusturma) veri.olusturma = ev.olusturma;
     if (!duzenleyebilir(k, ev, veri)) throw new Hata(403, 'yetki_yok');
   }
-  return yaz(env, kol, id, veri, eski.surum);
+  const yeni = await yaz(env, kol, id, veri, eski.surum);
+  if (ev && (kol === 'clients' || kol === 'deals') && ['danismanId', 'ikinciDanismanId'].some(a => (ev[a] || '') !== (veri[a] || ''))) await baglilariTazele(env, kol, id);
+  return yeni;
 }
 
 // Tür, dosya adına değil içeriğin ilk baytlarına bakılarak belirlenir.
@@ -218,13 +254,19 @@ async function api(req, env, url) {
   if (yol === '/api/senkron' && y === 'GET') {
     const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 500;
     const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE sira>?1 AND kol<>'paylasim' ORDER BY sira LIMIT ?2").bind(s, N).all();
-    return json({ satirlar: results.map(satir), sira: results.length ? results[results.length - 1].sira : s, devam: results.length === N });
+    return json({ yonetici: k.yonetici, satirlar: await suz(env, k, results.map(satir)), sira: results.length ? results[results.length - 1].sira : s, devam: results.length === N });
   }
-  let m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
+  // Müşteriye bağlı olup bu kişinin göremediği kayıt sayısı (birleştirme öncesi denetim)
+  let m = yol.match(/^\/api\/gizli-bagli\/([^/]+)$/);
+  if (m && y === 'GET') {
+    const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE kol IN ('listings','deals','tasks','activities') AND veri IS NOT NULL AND ?1 IN (json_extract(veri,'$.musteriId'),json_extract(veri,'$.sahipId'))").bind(decodeURIComponent(m[1])).all();
+    return json({ adet: (await suz(env, k, results.map(satir))).filter(r => !r.veri).length });
+  }
+  m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
   if (m) {
     const kol = m[1], id = decodeURIComponent(m[2]);
     if (!(KOL.includes(kol) || (kol === 'settings' && (id === 'ofis' || id === 'ekip'))) || !ID.test(id)) throw new Hata(404, 'yok');
-    if (y === 'PUT') return json(await kayitYaz(env, k, kol, id, await govde(req, EN_BUYUK_KAYIT + 1000)));
+    if (y === 'PUT') return json(await suzTek(env, k, await kayitYaz(env, k, kol, id, await govde(req, EN_BUYUK_KAYIT + 1000))));
     if (y === 'DELETE' && kol !== 'settings') {
       yoneticiOl(k);
       const eski = await env.DB.prepare('SELECT veri FROM kayit WHERE kol=?1 AND id=?2').bind(kol, id).first();

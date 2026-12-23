@@ -43,6 +43,13 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   await d.click('#modal .dlg-f .btn.pri'); await d.waitForTimeout(900); await kapat(d); ok('ikinci kayıt geçerli', await d.evaluate(() => /Mehmet Kaya B/.test(document.querySelector('#main').textContent)));
   // danışman başkasının ilanını değiştiremez
   await d.evaluate(() => { location.hash = 'portfoy'; }); await d.waitForTimeout(300); await d.evaluate(() => document.querySelector('.lcard').click()); await d.waitForTimeout(400); ok('başkasının ilanında Düzenle yok', await d.evaluate(() => ![...document.querySelectorAll('#modal button')].some(x => x.textContent.trim() === 'Düzenle') && /sorumluluğunda/.test(document.querySelector('#modal').textContent))); await kapat(d);
+  // müşteri gizliliği
+  const ekle = async (p, ad, sor) => { await p.evaluate(() => { location.hash = 'musteriler'; }); await p.click('[data-act="new"][data-col="clients"]'); await p.fill('#fld-ad', ad); if (sor) await p.selectOption('#fld-danismanId', { label: sor }); await p.click('#modal .dlg-f .btn.pri'); await p.waitForTimeout(700); await kapat(p); };
+  const gorur = (p, ad) => p.evaluate(a => document.querySelector('#main').textContent.includes(a), ad);
+  await ekle(y, 'Yönetici Müşterisi', 'Ayşe Yılmaz'); await d.evaluate(() => { location.hash = 'musteriler'; }); await d.waitForTimeout(10500);
+  ok('kapsam düğmesi ortakları söyler', /Ortaklar dahil/.test(await d.textContent('#main'))); await d.click('[data-act="mine"][data-v="0"]'); ok('danışman yöneticinin müşterisini görmez', !await gorur(d, 'Yönetici Müşterisi') && await gorur(d, 'Mehmet Kaya B')); ok('yönetici ikisini de görür', await gorur(y, 'Yönetici Müşterisi') && await gorur(y, 'Mehmet Kaya B'));
+  await ekle(d, 'Verilen Müşteri', 'Ayşe Yılmaz'); ok('başkasına verilen müşteri listeden çıkar', !await gorur(d, 'Verilen Müşteri')); await d.evaluate(() => { location.hash = 'raporlar'; }); await d.waitForTimeout(400); await d.screenshot({ path: CIK + '/g-rapor.png', fullPage: true }); ok('raporda yalnızca kendi satırı', !await d.evaluate(() => /Ayşe Yılmaz/.test(document.querySelector('#main').textContent)));
+  await d.evaluate(() => { location.hash = 'musteriler'; }); await d.waitForTimeout(300); await d.screenshot({ path: CIK + '/g-musteri.png' });
   if (FOTO) {
     await y.evaluate(() => { location.hash = 'portfoy'; }); await y.waitForTimeout(300); await y.evaluate(() => document.querySelector('.lcard').click()); await y.waitForTimeout(400);
     const g = await y.$('#modal input[type=file][accept*="image"]');

@@ -12,7 +12,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   const ileti = p => p.textContent('#toast');
   const cek = (p, ad) => CIK && p.screenshot({ path: CIK + '/' + ad + '.png' });
   /* danışman varsayılan olarak yalnızca kendi kayıtlarını görür */
-  const hepsi = async (p, h) => { await git(p, h); const t = p.locator('#main button', { hasText: /^Tüm ekip$/ }).first(); if (await t.count()) await t.click(); await p.waitForTimeout(200); };
+  const hepsi = async (p, h) => { await git(p, h); const t = p.locator('#main button', { hasText: /^(Tüm ekip|Ortaklar dahil)$/ }).first(); if (await t.count()) await t.click(); await p.waitForTimeout(200); };
   const esitle = async p => { await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(400); };
   const bolum = async (ad, f) => { try { await f(); } catch (e) { ok(ad, false, e.message.slice(0, 250)); } };
 
@@ -78,7 +78,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   const bu = await ac(); await bu.goto(K + '/'); await api(bu, 'POST', 'auth/sign-in/email', { email: 'burak@ornek.com', password: sifre }); await api(bu, 'POST', 'sifre', { eski: sifre, yeni: 'burak-sifre-1' });
   await bolum('kilit', async () => {
-    await koy('tasks', 't6', { baslik: 'Ayşenin görevi', tarih: new Date().toISOString().slice(0, 10), tur: 'Arama', danismanId: A }); await koy('clients', 'c7', { ad: 'Ortak Bir', tel: '0544 111 22 33', danismanId: 'burak1' }); await koy('clients', 'c8', { ad: 'Ortak İki', tel: '0544 111 22 33', danismanId: 'burak1' }); await koy('deals', 'd8', { baslik: 'Ayşenin fırsatı', asama: 'Teklif', musteriId: 'c8', danismanId: A, tutar: 5 }); await koy('listings', 'l10', ilan({ baslik: 'Ayşenin ilanı' }));
+    await koy('tasks', 't6', { baslik: 'Ayşenin görevi', tarih: new Date().toISOString().slice(0, 10), tur: 'Arama', musteriId: 'c7', danismanId: A }); await koy('clients', 'c7', { ad: 'Ortak Bir', tel: '0544 111 22 33', danismanId: 'burak1' }); await koy('clients', 'c8', { ad: 'Ortak İki', tel: '0544 111 22 33', danismanId: 'burak1' }); await koy('deals', 'd8', { baslik: 'Ayşenin fırsatı', asama: 'Teklif', musteriId: 'c8', danismanId: A, tutar: 5 }); await koy('listings', 'l10', ilan({ baslik: 'Ayşenin ilanı' }));
     await hepsi(bu, 'portfoy'); await det(bu, 'l10'); const n = q => bu.locator('#modal ' + q).count(); ok('başkasının ilanında düzenle, sil, yükle yok', !await n('[data-act="edit"][data-col="listings"]') && !await n('[data-act="delask"]') && !await n('input[type=file]')); ok('nedeni yazar', /Ayşe Örnek sorumluluğunda/.test(await bu.textContent('#modal'))); await cek(bu, 'kilit');
     await hepsi(bu, 'firsatlar'); ok('başkasının fırsatında aşama seçimi yok', !await bu.locator('[data-stage-of="d8"]').count()); await hepsi(bu, 'ajanda'); await bu.click('[data-act="edit"][data-id="t6"]'); ok('başkasının görevi salt okunur açılır', await bu.locator('#fld-baslik').isDisabled() && !await n('button[type=submit]'));
     await hepsi(bu, 'musteriler'); await bu.evaluate(() => document.querySelector('[data-act="dups"]').click()); await bu.check('#modal input[value="c7"]'); await bu.click('[data-act="dup-merge"]'); await bu.waitForTimeout(600); ok('yetkisiz birleştirme hiç başlamaz', /yönetici yapabilir/.test(await ileti(bu)) && !(await hep())['clients/c8'].veri.silindi, await ileti(bu));
