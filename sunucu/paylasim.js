@@ -1,7 +1,7 @@
 // Müşteri sayfası: süreli paylaşım linki (/p/…) ve ofis içinden açılan sunum (/sunum). Betik içermez, yalnızca aşağıda adı geçen alanlar gösterilir.
 // Linkler `kayit` tablosunda kol='paylasim' olarak durur ve eşitlemeye katılmaz. İçerik her açılışta güncel ilandan okunur.
 export const LINK = /^[A-Za-z0-9_-]{22}$/;
-const GUN = [7, 30, 90], EN_COK = 20;
+const GUN = [7, 15, 30], EN_COK = 20;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sayi = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });

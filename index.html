@@ -2353,7 +2353,7 @@ function openPaylas(ids,cid){
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Müşteriye link</span><h2>'+(ls.length===1?esc(ls[0].baslik):ls.length+' ilan')+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b"><p>Linki alan kişi giriş yapmadan ilanın fotoğraflarını, fiyatını, özelliklerini, mahallesini ve açıklamasını görür. Açık adres, mal sahibi, iç notlar, belgeler ve iş ortağı gösterilmez.</p>'+
     (PL.atlanan?'<p class="hint">'+PL.atlanan+' ilan yayında olmadığı için linke eklenmedi.</p>':'')+
-    '<div id="pl-yeni"><label class="field"><span>Link ne kadar açık kalsın?</span><select class="inp" id="pl-gun"><option value="7">7 gün</option><option value="30" selected>30 gün</option><option value="90">90 gün</option></select></label></div>'+
+    '<div id="pl-yeni"><label class="field"><span>Link ne kadar açık kalsın?</span><select class="inp" id="pl-gun"><option value="7">1 hafta</option><option value="15">15 gün</option><option value="30" selected>1 ay</option></select></label></div>'+
     '<section class="vstack" id="pl-list" hidden></section></div><div class="dlg-f"><button class="btn" data-act="close">Kapat</button><button class="btn pri" data-act="pl-ac" id="pl-btn">Link oluştur</button></div>',true,{kind:'paylas'});
   plLoad();
 }

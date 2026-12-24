@@ -75,7 +75,7 @@ r = await yon.i('PUT', '/api/kayit/listings/pg', { veri: { baslik: 'Gizli <b>', 
 r = await yon.i('PUT', '/api/kayit/listings/py', { veri: { baslik: 'Yayın <b>', danismanId: Y, fiyat: 3250000, il: 'Manisa', mahalle: 'Hürriyet', adres: 'GIZLIADRES 5', sahipAd: 'GIZLISAHIP', sahipTel: '05550001122', not: 'GIZLINOT', isOrtagi: 'GIZLIORTAK', belgeler: [{ id: 'b'.repeat(32) }] } });
 r = await yab.i('POST', '/api/paylasim', { ilanlar: ['py'], gun: 7 }); ok('girişsiz link açılmaz', r.s === 401, r);
 r = await dan.i('POST', '/api/paylasim', { ilanlar: ['pg'], gun: 7 }); ok('yayında olmayan ilana link yok', r.s === 400, r);
-r = await dan.i('POST', '/api/paylasim', { ilanlar: ['py'], gun: 3650 }); ok('sınırsız süre yok', r.s === 400, r);
+r = await dan.i('POST', '/api/paylasim', { ilanlar: ['py'], gun: 3650 }); ok('sınırsız süre yok', r.s === 400, r); r = await dan.i('POST', '/api/paylasim', { ilanlar: ['py'], gun: 90 }); ok('90 gün kalktı', r.s === 400, r); r = await dan.i('POST', '/api/paylasim', { ilanlar: ['py'], gun: 15 }); ok('15 günlük link', r.s === 200 && Math.round((new Date(r.d.bitis) - Date.now()) / 864e5) === 15, r); await dan.i('DELETE', '/api/paylasim/' + r.d.id);
 r = await dan.i('POST', '/api/paylasim', { ilanlar: ['py', 'pg'], gun: 7, kime: 'GIZLIKISI' }); ok('link açılır', r.s === 200 && /^[\w-]{22}$/.test(r.d.id) && r.d.ilanlar.length === 1, r); const L = r.d.id;
 const metin = x => new TextDecoder().decode(x.d);
 r = await yab.i('GET', '/p/' + L); ok('müşteri girişsiz görür', r.s === 200 && metin(r).includes('Yayın &lt;b&gt;') && metin(r).includes('3.250.000 ₺') && metin(r).includes('Hürriyet'), r.s); ok('gizli bilgi sızmaz', !/GIZLI|05550001122|b{32}/.test(metin(r))); ok('arama motoruna kapalı', /noindex/.test(r.h.get('x-robots-tag')));
