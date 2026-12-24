@@ -87,7 +87,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 **Fırsat aşamaları:** Yeni talep → Gösterim → Teklif → Kapora → Tapu / Sözleşme → Kazanıldı / Kaybedildi.
 
-**Roller:** Yönetici (her şey), Danışman (kendine atananları düzenler; Ayarlar ve CSV yöneticiye özel).
+**Roller:** Yönetici (her şey), Kıdemli danışman, Danışman, Asistan. Yetkiler Ekip penceresinde kişi kişi değişir (bkz. bölüm 8).
 
 ---
 
@@ -99,7 +99,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -186,7 +186,15 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   6. Kapora, Kazanıldı ve Kaybedildi'de `askSold` ilan durumunu (satışta açık görevleri de) sorar; kendiliğinden değiştirmez.
   7. Yarım form `pm-yarim` anahtarında cihazda durur; kaydedince, vazgeçince, çıkışta ve 7 gün sonra silinir.
   8. `/api/mukerrer`: numara göremediği bir müşteride kayıtlıysa danışmana yalnızca "var" döner.
-- Aynı testin 19–25. bulguları (telefon düzeni, hafta görünümü, geniş tablolar, dövizli m² fiyatı, geçmişte 3 saatlik fark) açık.
+- ✔ **Roller, yetkiler, Hesabım ve firma özeti** (24 Aralık; `testler/yetki.e2e.cjs`). Geçerli kurallar:
+  1. `uye.rol` yalnızca `Yönetici` ya da `Danışman` olur (sunucu `Danışman` olmayanı yönetici sayar). Kıdemli danışman ve Asistan `uye.tur` alanındadır; hazır yetkileri `ROL_SABLON`. `uye.yetki` içinde yalnızca varsayılandan (`YETKI`) farklı olanlar durur.
+  2. `YETKI` hem `index.html` hem `sunucu/index.js` içindedir; biri değişirse diğeri de değişmeli. `rapor` ve `csv` yalnızca arayüzde, diğerleri sunucuda da denetlenir.
+  3. Kişiye gönderilmeyen alanlar `gizliAlan` ile çıkarılır, kaydederken geri konur (ilan: mal sahibi ve özel not; fırsat: `KOM_GIZLI`).
+  4. Yetki değişince senkronun `gorunum` değeri değişir ve istemci kayıtları baştan alır.
+  5. `uye.durdu`: giriş hemen kapanır, hesap ve kayıtlar durur. Kurucu durdurulamaz.
+  6. Kişi kendi telefonunu, unvanını ve rozet rengini `/api/profil` ile değiştirir. Açılış ekranı ve liste kapsamı cihazda durur (`pm-acilis`, `pm-kapsam`).
+  7. Panel'deki Firma özeti yalnızca yöneticiye çizilir (`firmaOzet`). Alım = o dönemde portföye giren ilan.
+- ✔ **Aynı testin 19–25. bulguları düzeltildi** (24 Aralık; `testler/yetki.e2e.cjs` › düzen). `…Z` ile biten zamanlar `trZaman` ile Türkiye saatine çevrilir; m² fiyatı `m2Fiyat` ile yazılır; hafta görünümünde çakışan görevleri `haftaYer` yan yana dizer.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
