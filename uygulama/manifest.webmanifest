@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Pusula Emlak CRM",
+  "short_name": "Pusula",
+  "description": "Emlak ofisleri için portföy, müşteri ve satış takibi.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13233D",
+  "theme_color": "#13233D",
+  "icons": [
+    { "src": "simge-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "simge-dolu-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

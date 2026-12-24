@@ -6,6 +6,10 @@
 <title>Pusula — Emlak CRM</title>
 <meta name="description" content="Emlak ofisleri için portföy, müşteri ve satış takibi.">
 <meta name="theme-color" content="#13233D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="simge-apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Pusula">
+<script>addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.YUKLE=e});if(/^https?:$/.test(location.protocol)&&"serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})})</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E9B53C'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2313233D' stroke-width='4'/%3E%3Cpath d='m40 24-5 11-11 5 5-11z' fill='%2313233D'/%3E%3C/svg%3E">
 <script>(function(){var m=document.createElement("meta");m.name="color-scheme";m.content="light dark";document.head.appendChild(m);var t=null;try{t=localStorage.getItem("pm-theme")}catch(e){}var d=t==="dark"||t==="light"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",d);m.content=d})()</script>
 <style id="pusula">
@@ -1258,6 +1262,7 @@ html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{co
 @media (prefers-reduced-transparency:reduce){:root{--cam:#fff;--cam-p:#fff}:root[data-theme="dark"]{--cam:#16213A;--cam-p:#16213A}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--cam:#fff;--cam-p:#fff}:root[data-theme="dark"]{--cam:#16213A;--cam-p:#16213A}}
 @media (prefers-contrast:more){:is(.side,.tabbar,.dialog:has(#ofisfrm))::after{background:var(--fg)}}
+.hs-yk{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 /* yeni ilan formunda fotoğraf */
 .ff{display:flex;flex-direction:column;gap:8px}
 .ff .sb-drop{min-height:56px}
@@ -4601,11 +4606,21 @@ async function bulutBaglan(){
 }
 /* Hesabım penceresi */
 const tercih=(k,v)=>{try{if(v===undefined)return localStorage.getItem('pm-'+k)||'';if(v)localStorage.setItem('pm-'+k,v);else localStorage.removeItem('pm-'+k)}catch(e){}return ''};
+/* ---------- telefona ya da bilgisayara uygulama olarak yükleme ---------- */
+const yuklu=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+function yukleHtml(){if(yuklu())return '';const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,and=/Android/.test(u);
+  const yol=ios?'<ol class="hs-yk"><li>Bu sayfayı Safari’de açın. WhatsApp içinde açıldıysa yüklenemez.</li><li><b>Paylaş</b> düğmesine basın (yukarı oklu kare).</li><li><b>Ana Ekrana Ekle</b>’yi, sonra <b>Ekle</b>’yi seçin.</li><li>Ana ekrandaki Pusula simgesinden bir kez daha giriş yapın.</li></ol>'
+    :and?'<ol class="hs-yk"><li>Bu sayfayı Chrome’da açın. WhatsApp içinde açıldıysa yüklenemez.</li><li>Sağ üstteki üç noktaya basın.</li><li><b>Uygulamayı yükle</b>’yi ya da <b>Ana ekrana ekle</b>’yi seçin.</li></ol>'
+    :'<p class="hint">Chrome ya da Edge’de adres çubuğunun sağındaki yükle simgesine basın.</p>';
+  return '<div class="vstack" id="hs-yukle"><h3>Uygulama olarak yükle</h3><p class="hint">Pusula ana ekranınıza simge olarak gelir ve tam ekran açılır.</p>'+(window.YUKLE?'<div><button type="button" class="btn" data-act="hs-yukle">Pusula’yı yükle</button></div>':yol)+'</div>'}
+function yukleCiz(){const d=$('#hs-yukle');if(d)d.outerHTML=yukleHtml()}
+addEventListener('beforeinstallprompt',yukleCiz);
+addEventListener('appinstalled',()=>{window.YUKLE=null;const d=$('#hs-yukle');if(d)d.remove();toast('Pusula yüklendi')});
 function openHesabim(){const k=BULUT.kisi;if(!k)return;const a=myAgent(),y=yetkim(),yon=isAdmin(),op=(l,v)=>l.map(([d,t])=>'<option value="'+d+'"'+(d===v?' selected':'')+'>'+t+'</option>').join('');
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Hesabım</span><h2>'+esc(a?a.ad:k.ad)+'</h2><p class="muted">'+esc(k.eposta)+' · '+(yon?'Yönetici':rolAd(a))+'</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b">'+(a?'<form id="hs-p" class="vstack" novalidate><h3>Bilgilerim</h3><p class="hint">Telefonunuz ve unvanınız müşteriye gönderdiğiniz linklerde görünür. Adınızı yönetici değiştirir.</p><div class="fgrid two"><label class="field"><span>Telefon</span><input class="inp" id="hs-tel" type="tel" autocomplete="tel" value="'+esc(a.tel||'')+'" placeholder="0532 000 00 00"></label><label class="field"><span>Unvan</span><input class="inp" id="hs-unvan" maxlength="60" value="'+esc(a.unvan||'')+'" placeholder="Gayrimenkul danışmanı"></label></div><fieldset class="hs-renk"><legend>Rozet rengi</legend>'+AV_COL.map((c,i)=>'<label><input type="radio" name="hs-renk" value="'+c+'"'+(avColor(a.renk)===c?' checked':'')+' aria-label="Renk '+(i+1)+'"><span class="av" style="--av:'+c+'">'+esc(initials(a.ad))+'</span></label>').join('')+'</fieldset><p class="f-err" id="hs-ph" role="alert"></p><div><button class="btn" type="submit">Bilgilerimi kaydet</button></div></form>':'')+
     '<div class="vstack"><h3>Tercihler</h3><p class="hint">Bu cihazda saklanır, seçtiğiniz anda geçerli olur.</p><div class="seg" role="group" aria-label="Görünüm">'+[['light','Açık'],['dark','Koyu']].map(([v,l])=>'<button type="button" data-act="theme" data-v="'+v+'" aria-pressed="'+(themeGet()===v)+'">'+l+'</button>').join('')+'</div><div class="fgrid two"><label class="field"><span>Açılış ekranı</span><select class="inp" data-nosnap data-tercih="acilis">'+op(Object.keys(ROUTES).filter(r=>r!=='taslak'&&(r!=='raporlar'||y.rapor)).map(r=>[r==='panel'?'':r,ROUTES[r]]),tercih('acilis'))+'</select></label>'+
-      (yon?'':'<label class="field"><span>Listeler açılınca</span><select class="inp" data-nosnap data-tercih="kapsam">'+op([['','Benim kayıtlarım'],['ekip','Görebildiğim bütün kayıtlar']],tercih('kapsam'))+'</select></label>')+'</div></div>'+
+      (yon?'':'<label class="field"><span>Listeler açılınca</span><select class="inp" data-nosnap data-tercih="kapsam">'+op([['','Benim kayıtlarım'],['ekip','Görebildiğim bütün kayıtlar']],tercih('kapsam'))+'</select></label>')+'</div></div>'+yukleHtml()+
     (yon?'':'<div class="vstack"><h3>Yetkilerim</h3><p class="hint">Yetkilerinizi yönetici belirler.</p><ul class="hs-yl">'+YETKI_F.map(([f,l,o])=>'<li>'+(o?'<span>'+l+'</span><b>'+o.find(x=>x[0]===y[f])[1]+'</b>':'<span>'+l+'</span><b class="'+(y[f]?'var':'yok')+'">'+(y[f]?'Var':'Yok')+'</b>')+'</li>').join('')+'</ul></div>')+
     '<form id="hs-f" class="vstack" novalidate><h3>Şifre değiştir</h3><input type="email" value="'+esc(k.eposta)+'" autocomplete="username" hidden><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-e" type="password" autocomplete="current-password"></label><label class="field"><span>Yeni şifre (en az 10 karakter)</span><input class="inp" id="hs-y" type="password" autocomplete="new-password"></label><p class="f-err" id="hs-h" role="alert"></p><div><button class="btn" type="submit">Şifreyi değiştir</button></div></form>'+
     '<div class="vstack"><h3>Diğer cihazlar</h3><p class="hint">Telefonunuzu kaybettiyseniz ya da başka bir bilgisayarda açık bıraktıysanız oradaki oturumları kapatın. Bu cihazda açık kalırsınız.</p><div><button type="button" class="btn" data-act="hs-diger">Diğer cihazlardan çıkış yap</button></div></div>'+
@@ -4626,6 +4641,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(a==='ekip'){BULUT.yeni={};BULUT.hesaplar=null;hesapYukle();return}
   e.preventDefault();
   if(a==='hesabim')openHesabim();
+  else if(a==='hs-yukle'){const y=window.YUKLE;if(!y)return;window.YUKLE=null;try{await y.prompt()}catch(x){}yukleCiz()}
   else if(a==='cikis'){yarimSil();try{await bApi('POST','auth/sign-out',{})}catch(x){}location.reload()}
   else if(a==='hs-diger'){t.disabled=true;try{await bApi('POST','auth/revoke-other-sessions',{});toast('Diğer cihazlardaki oturumlarınız kapatıldı.')}catch(x){toast(bHata(x),'bad')}t.disabled=false}
   else if(a==='hs-kkop'){try{await navigator.clipboard.writeText($('#hs-kod').textContent);toast('Kopyalandı')}catch(x){toast('Kopyalanamadı; kodu elle yazın.','bad')}}
