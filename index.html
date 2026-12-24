@@ -1140,6 +1140,9 @@ select.inp:disabled{opacity:.55;cursor:not-allowed}
 .d-media .gx-track{height:auto!important;aspect-ratio:1/1!important;max-height:none!important}
 .d-media .gx-slide img{object-fit:cover}
 .d-media .gx-thumbs{margin-top:0}
+.gx-bos{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;aspect-ratio:1/1;max-height:300px;padding:16px;border:1px dashed var(--muted);border-radius:16px;background:var(--surface-2);color:var(--fg-strong);font:inherit;text-align:center;cursor:pointer}.gx-bos:hover,.d-media.over .gx-bos{border-color:var(--accent);background:var(--accent-soft)}
+.gx-bos:focus-visible,.d-media.over .gx{outline:2px solid var(--accent);outline-offset:2px}.gx-ekle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media (max-width:860px){.gx-bos{aspect-ratio:auto;height:150px}}@media (hover:none){.gx-sur{display:none}}
 .d-side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .d-side .d-hero{flex-direction:column;align-items:stretch;gap:12px}
 .d-side .d-tools{justify-content:flex-start;flex-wrap:wrap}
@@ -1986,7 +1989,8 @@ function refreshDetail(){
   }
   const dh='<div class="dlg-h"><div class="grow"><span class="label">'+NAMES[col]+'</span><h2>'+title+'</h2><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">'+sub+'</div></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b">'+lockNote(r)+body+'</div><div class="dlg-f">'+(canEdit(r)?'<div class="left" id="delzone">'+(keepConfirm?confirmHtml():'<button class="btn danger" data-act="delask">Sil</button>')+'</div>':'')+extraBtns+(canEdit(r)?'<button class="btn pri" data-act="edit" data-col="'+col+'" data-id="'+esc(r.id)+'">Düzenle</button>':'<button class="btn" data-act="close">Kapat</button>')+'</div>';
-  if(dlg._h!==dh){dlg.innerHTML=dh;dlg._h=dh}
+  /* yeniden çizilince galeri bakılan fotoğrafta kalır; yeni fotoğraf yüklendiyse ona geçer */
+  if(dlg._h!==dh){const gx=()=>dlg.querySelector('.gx-track'),e=gx(),i=e&&e.closest('.gx').dataset.gx===id?gxIndex(e):0;dlg.innerHTML=dh;dlg._h=dh;const y=gx();let h=i;if(y&&GX_GIT&&GX_GIT.id===id&&y.children.length>GX_GIT.i){h=GX_GIT.i;GX_GIT=null}if(h&&y)y.scrollLeft=h*y.clientWidth}
 }
 function related(key,id){
   const ds=S.deals.filter(d=>d[key]===id),ts=S.tasks.filter(t=>t[key]===id&&!t.tamam).sort(taskSort);
@@ -2807,9 +2811,9 @@ const fotos=l=>Array.isArray(l.fotolar)?l.fotolar.filter(f=>f&&f.id):[];
 const coverOf=l=>{const f=fotos(l);return f.length?blobUrl(f[0].id):''};
 function assetsNote(){return mode==='local'?'Bu tarayıcı fotoğraf ve belge saklamayı desteklemiyor.':'Fotoğraf ve belge deposu henüz açılmadı.'}
 function fotoSec(r){
-  const fs=fotos(r);
+  const fs=fotos(r);if(!fs.length&&ASSETS&&canEdit(r))return ''; /* ekleme alanı üstte */
   const grid=fs.length?'<div class="gal">'+fs.map((f,i)=>'<figure class="gal-i'+(i===0?' cover':'')+'"><img src="'+esc(blobUrl(f.id))+'" alt="'+esc(r.baslik)+' fotoğraf '+(i+1)+'" loading="lazy" onerror="this.parentNode.classList.add(\'miss\')">'+(i===0?'<span class="chip">Kapak</span>':'')+(ASSETS&&canEdit(r)?'<div class="gal-a">'+(i?'<button type="button" class="btn sm" data-act="ph-cover" data-id="'+esc(r.id)+'" data-i="'+i+'">Kapak yap</button>':'')+'<button type="button" class="btn sm danger" data-act="ph-del" data-id="'+esc(r.id)+'" data-i="'+i+'">Kaldır</button></div>':'')+'</figure>').join('')+'</div>':'<p class="muted">Henüz fotoğraf yok.</p>';
-  const up=ASSETS&&!canEdit(r)?'':ASSETS?(fs.length<12?'<div><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button> <span class="hint">En çok 12; ilki kapak olur.</span><input type="file" id="ph-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden data-id="'+esc(r.id)+'"></div>':'<p class="hint">12 fotoğraf sınırına ulaşıldı.</p>'):'<p class="hint">'+assetsNote()+'</p>';
+  const up=ASSETS&&!canEdit(r)?'':ASSETS?(fs.length<12?'<div><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button> <span class="hint">En çok 12; ilki kapak olur.</span></div>':'<p class="hint">12 fotoğraf sınırına ulaşıldı.</p>'):'<p class="hint">'+assetsNote()+'</p>';
   return '<section class="d-box span-all"><h3>Fotoğraflar <span class="muted">'+fs.length+'/12</span></h3>'+grid+up+'</section>';
 }
 function belgeSec(r){
@@ -2818,15 +2822,18 @@ function belgeSec(r){
   const up=ASSETS&&!canEdit(r)?'':ASSETS?'<div class="qa"><select class="inp" id="dc-tur" aria-label="Belge türü">'+BELGE_TUR.map(x=>'<option>'+x+'</option>').join('')+'</select><button type="button" class="btn sm" data-act="dc-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Belge yükle</button><input type="file" id="dc-file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden data-id="'+esc(r.id)+'"></div><p class="hint">'+(BULUT.acik?'Belgeleri giriş yapmış bütün ekip üyeleri açabilir; kimlik gibi hassas belgeleri buna göre yükleyin.':'Belgeler bu tarayıcıda saklanır; bu cihazı kullanan herkes açabilir.')+'</p>':'<p class="hint">'+assetsNote()+'</p>';
   return '<section class="d-box span-all"><h3>Belgeler <span class="muted">'+bs.length+'</span></h3>'+list+up+'</section>';
 }
+let FOTO_YUK=false,GX_GIT=null; /* GX_GIT: yükleme bitince gösterilecek ilk yeni fotoğraf */
 async function uploadFiles(files,kind,lid){
   const l=byId('listings',lid);if(!l||!ASSETS||!canEdit(l))return;const geri=async ids=>{for(const i of ids)try{await ASSETS.delete(i)}catch(e){}};
   if(kind==='foto'){
+    if(FOTO_YUK){toast('Önceki fotoğraflar yükleniyor; bitince yeniden deneyin.','bad');return}
     const room=12-fotos(l).length;const arr=[...files].slice(0,room);if(files.length>room)toast('En çok 12 fotoğraf eklenebilir; fazlası atlandı.','bad');
-    const yeni=[],acilmayan=[];let dur='';
-    for(const f0 of arr){try{const f=await cropSquare(f0);if(f===f0)throw {code:'unsupported_type'};yeni.push({id:(await ASSETS.upload(f,f.type?undefined:{type:'image/jpeg'})).id})}
-      catch(e){if(['unsupported_type','too_large'].includes(e&&e.code))acilmayan.push(f0.name||'adsız');else{dur=assetErr(e);break}}}
+    const yeni=[],acilmayan=[];let dur='',sira=0;FOTO_YUK=true;
+    try{for(const f0 of arr){toast('Fotoğraf yükleniyor: '+(++sira)+' / '+arr.length);try{const f=await cropSquare(f0);if(f===f0)throw {code:'unsupported_type'};yeni.push({id:(await ASSETS.upload(f,f.type?undefined:{type:'image/jpeg'})).id})}
+      catch(e){if(['unsupported_type','too_large'].includes(e&&e.code))acilmayan.push(f0.name||'adsız');else{dur=assetErr(e);break}}}}finally{FOTO_YUK=false}
     const g=byId('listings',lid)||l;
-    if(yeni.length&&!await saveRec('listings',Object.assign({},g,{fotolar:fotos(g).concat(yeni)}))){await geri(yeni.map(x=>x.id));return}
+    if(yeni.length)GX_GIT={id:lid,i:fotos(g).length};
+    if(yeni.length&&!await saveRec('listings',Object.assign({},g,{fotolar:fotos(g).concat(yeni)}))){GX_GIT=null;await geri(yeni.map(x=>x.id));return}
     const m=[yeni.length?yeni.length+' fotoğraf eklendi':'',acilmayan.length?acilmayan.length+' dosya açılamadı: '+acilmayan.slice(0,3).join(', ')+(acilmayan.length>3?'…':''):'',dur?(arr.length-yeni.length-acilmayan.length)+' fotoğraf yüklenemedi. '+dur:''].filter(Boolean).join('. ');
     if(m)toast(m,acilmayan.length||dur?'bad':'');
   }else{
@@ -3719,11 +3726,16 @@ function lcPlaceholder(g){const ic=g==='arazi'?'<path d="M6 40h52M6 40l10-18h32l
   return '<div class="lc-ph" aria-hidden="true"><svg width="64" height="52" viewBox="0 0 64 52">'+ic+'</svg></div>'}
 
 /* ---------- ilan detayı: kaydırmalı fotoğraf galerisi ---------- */
-function galHtml(r){const fs=fotos(r);if(!fs.length)return '';const n=fs.length;
+function galHtml(r){const fs=fotos(r),n=fs.length,ekle=ASSETS&&canEdit(r)&&n<12;if(!n&&!ekle)return '';
+  const inp=ekle?'<input type="file" id="ph-file" accept="image/*" multiple hidden data-id="'+esc(r.id)+'">':'';
+  if(!n)return '<button type="button" class="gx-bos" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',22)+'<b>Fotoğraf ekle</b><span class="hint">En çok 12 fotoğraf seçin<span class="gx-sur"> ya da buraya sürükleyin</span></span></button>'+inp;
   return '<div class="gx" data-gx="'+esc(r.id)+'" role="region" aria-roledescription="galeri" aria-label="'+esc(r.baslik)+' fotoğrafları">'+
     '<div class="gx-track" tabindex="0" aria-label="Fotoğraflar; sola ve sağa kaydırın ya da ok tuşlarını kullanın">'+fs.map((f,i)=>'<figure class="gx-slide" aria-label="'+(i+1)+' / '+n+'"><img src="'+esc(blobUrl(f.id))+'" alt="'+esc(r.baslik)+' – fotoğraf '+(i+1)+'" loading="'+(i<2?'eager':'lazy')+'" draggable="false" onerror="this.parentNode.classList.add(\'miss\')"></figure>').join('')+'</div>'+
     (n>1?'<button type="button" class="gx-nav prev" data-act="gx" data-v="-1" aria-label="Önceki fotoğraf"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="gx-nav next" data-act="gx" data-v="1" aria-label="Sonraki fotoğraf"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="gx-count" aria-live="polite">1 / '+n+'</span>':'')+
-    '</div>'+(n>1?'<div class="gx-thumbs" role="tablist" aria-label="Fotoğraf seç">'+fs.map((f,i)=>'<button type="button" class="gx-th'+(i===0?' on':'')+'" data-act="gx-go" data-i="'+i+'" role="tab" aria-selected="'+(i===0)+'" aria-label="Fotoğraf '+(i+1)+'"><img src="'+esc(blobUrl(f.id))+'" alt="" loading="lazy" draggable="false"></button>').join('')+'</div>':'')}
+    '</div>'+(n>1?'<div class="gx-thumbs" role="tablist" aria-label="Fotoğraf seç">'+fs.map((f,i)=>'<button type="button" class="gx-th'+(i===0?' on':'')+'" data-act="gx-go" data-i="'+i+'" role="tab" aria-selected="'+(i===0)+'" aria-label="Fotoğraf '+(i+1)+'"><img src="'+esc(blobUrl(f.id))+'" alt="" loading="lazy" draggable="false"></button>').join('')+'</div>':'')+(ekle?'<div class="gx-ekle"><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button><span class="hint">'+n+' / 12</span></div>'+inp:'')}
+/* Bilgisayardan sürüklenen fotoğraflar galerinin üzerine bırakılabilir */
+['dragover','dragleave','drop'].forEach(o=>document.addEventListener(o,e=>{const m=e.target.closest&&e.target.closest('.d-media'),f=m&&m.querySelector('#ph-file');if(!f||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;
+  e.preventDefault();m.classList.toggle('over',o==='dragover');if(o==='drop'&&e.dataTransfer.files.length)uploadFiles([...e.dataTransfer.files],'foto',f.dataset.id)}));
 function gxIndex(tr){return Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth))}
 function gxGo(tr,i){const n=tr.children.length;i=Math.max(0,Math.min(n-1,i));tr.scrollTo({left:i*tr.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function gxSync(tr){const g=tr.closest('.gx');if(!g)return;const i=gxIndex(tr),n=tr.children.length;const c=g.querySelector('.gx-count');if(c)c.textContent=(i+1)+' / '+n;

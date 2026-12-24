@@ -129,7 +129,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 | Sahibinden fotoğrafları | Panodaki HTML'den adresler bulunur, indirme denenir; olmazsa kullanıcı dosya olarak yükler | Sahibinden fotoğraflarının başka sitelerce indirilmesine büyük olasılıkla izin vermiyor |
 | Konum okuma | "İl / İlçe / Mahalle" tek satır, alt alta, bağlantılı (markdown) ve sekmeli biçimler; il adı 81 ille karşılaştırılır; "Mh./Mah./Mahallesi" temizlenir | Kopyalama biçimi tarayıcıya göre değişiyor |
 | Fotoğraflar | Yüklemeden önce ortadan 1:1 kırpılır (en çok 1600 × 1600, JPEG) | Kullanıcı isteği |
-| İlan detayı | Fotoğraf varsa solda kare galeri, sağda fiyat / konum / araçlar / 2×2 özet | Kare fotoğraf geniş bantta kötü duruyordu |
+| İlan detayı | Solda kaydırmalı kare galeri ve hemen altında “Fotoğraf ekle” (fotoğraf yoksa yerinde ekleme alanı; bilgisayarda sürükle-bırak), sağda fiyat / konum / araçlar / 2×2 özet. Kapak seçme ve kaldırma aşağıdaki Fotoğraflar bölümünde | Kare fotoğraf geniş bantta kötü duruyordu |
 | Portföy filtreleri | Tek "Filtrele" düğmesi ve paneli; varsayılan durum "Tümü" | Kullanıcı isteği: çok fazla düğme vardı |
 | Yeni ilan | Önce Taslak Portföy'e düşer; başlık, fiyat ve konum tamamsa "Portföye yayınla" | Kullanıcı isteği |
 | Ayarlar sekmeleri | Masaüstünde ikonlu düz sekmeler + mavi alt çizgi; mobilde 2×3 ikonlu ızgara | Sekmeye basınca sayfanın kayması engellendi |
