@@ -1640,13 +1640,13 @@ function vPanel(){
   const wonM=D.deals.filter(d=>d.asama==='Kazanıldı'&&String(d.kapanis||d.guncelleme||'').slice(0,7)===ym);
   const wonKom=wonM.reduce((a,d)=>a+kTL(d),0);
   const d=new Date();
-  let h=head('Novakent Gayrimenkul',d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}),addBtn('listings','Yeni ilan'));
+  let h=head(ofisBaslik(),d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}),addBtn('listings','Yeni ilan'));
   if(!allLoaded())return h+loadingBox();
   h+=kurWarn();
   // İlk açılış: hiç ilan, müşteri ve fırsat yoksa başlangıç paneli
   if(!S.listings.length&&!S.clients.length&&!S.deals.length){
     const step=(n,done,title,text,btn)=>'<li class="ob-step'+(done?' done':'')+'"><span class="ob-n" aria-hidden="true">'+(done?'✓':n)+'</span><div class="grow"><b>'+title+'</b><span class="muted">'+text+'</span></div>'+(done?'<span class="chip ok">Tamamlandı</span>':btn)+'</li>';
-    return head('Novakent Gayrimenkul',d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}),'')+
+    return head(ofisBaslik(),d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}),'')+
       '<section class="panel onboard"><div class="panel-h"><h2>Başlangıç</h2><span class="hint">Üç adımda Pusula’yı kullanmaya başlayın</span></div><ol class="ob-list">'+
       step(1,TEAM.length>0,'Ekibinizi ekleyin','Danışmanları ekleyin; ilan, müşteri ve görevlere sorumlu olarak atayın.',canWrite?'<button class="btn" data-act="ekip">'+ic('ekip',17)+'Ekip ekle</button>':'')+
       step(2,S.listings.length>0,'İlk ilanınızı ekleyin','Fiyat, konum ve özelliklerle portföyünüze ilk ilanı girin.',addBtn('listings','Yeni ilan'))+
@@ -1804,6 +1804,7 @@ function renderNav(){
   const sy='<span class="dot '+st[0]+'"></span><span>'+st[1]+(canWrite?'':' · salt okunur')+'</span>';
   if(setHtml($('#sync'),sy,lastSync))lastSync=sy;
 }
+const ofisBaslik=()=>esc(SET.ofisAd||'Novakent Gayrimenkul');
 function brandSub(){const b=document.getElementById('brand-sub');if(b){const t=SET.ofisAd||'Emlak CRM';if(b.textContent!==t)b.textContent=t}}
 function render(){brandSub();
   if(!booted){
@@ -2810,20 +2811,34 @@ const activeTaleps=c=>talepsOf(c).map((t,i)=>Object.assign({_i:i},t)).filter(t=>
 function talepLabel(t){return 'Talep '+(t._i+1)+(t.islem?': '+t.islem:'')+(t.oda?' '+t.oda:'')+(t.bolge?' · '+t.bolge:'')}
 
 /* eşleştirme hızlandırma: ilan ve talep için küçük harfli konum, TL fiyat ve bölge parçaları önbellekte */
+/* Bölge elle yazılır: Türkçe harf, ek ve "merkez, civarı, mahallesi" gibi sözler karşılaştırmayı bozmaz */
+const sade=s=>lower(s).replace(/['’][a-zçğıöşü]*/g,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim();
+const BOLGE_EK=/^(merkez|merkezi|civari|cevresi|yakini|tarafi|bolgesi|mah|mahalle|mahallesi|mh|ilcesi|ili|ici)$/,BOLGE_HEPSI=/^(fark ?etmez|her ?yer|hepsi|tumu|onemli degil|yok)$/;
+function bolgeler(b){
+  const l=lower(b).split(/[,/;+\n]+|\s+(?:ve|veya|ya da|yada)\s+|\s[-–]\s/).map(sade).filter(Boolean);
+  if(!l.length||l.some(x=>BOLGE_HEPSI.test(x)))return null;
+  return l.map(x=>{const w=x.split(' '),k=w.filter(y=>!BOLGE_EK.test(y));return k.length?k:w});
+}
+/* Yazılan bölgenin bütün sözcükleri il, ilçe, mahallede geçmeli; ilanda mahalle yazmıyorsa ilçenin tutması yeter */
+const bolgeUyar=(P,L)=>P.some(w=>w.every(x=>L.lc.includes(' '+x))||L.ilce&&w.join(' ').includes(L.ilce));
 const _lpre=new WeakMap(),_tpre=new WeakMap(),_atc=new WeakMap();
-function lPre(l){let x=_lpre.get(l);if(!x||x.k!==MC.k){x={k:MC.k,lc:lower([l.il,l.ilce,l.mahalle].join(' ')),p:toTL(num(l.fiyat),l.paraBirimi)};_lpre.set(l,x)}return x}
-function tPre(t){let x=_tpre.get(t);if(!x||x.k!==MC.k){x={k:MC.k,parts:t.bolge?lower(t.bolge).split(/[,/;]+/).map(y=>y.trim()).filter(Boolean):null,mn:toTL(num(t.butceMin),t.paraBirimi),mx:toTL(num(t.butceMax),t.paraBirimi)};_tpre.set(t,x)}return x}
+function lPre(l){let x=_lpre.get(l);if(!x||x.k!==MC.k){x={k:MC.k,lc:' '+sade([l.il,l.ilce,l.mahalle].join(' ')),ilce:l.mahalle?'':sade(l.ilce),p:toTL(num(l.fiyat),l.paraBirimi)};_lpre.set(l,x)}return x}
+function tPre(t){let x=_tpre.get(t);if(!x||x.k!==MC.k){x={k:MC.k,parts:t.bolge?bolgeler(t.bolge):null,mn:toTL(num(t.butceMin),t.paraBirimi),mx:toTL(num(t.butceMax),t.paraBirimi)};_tpre.set(t,x)}return x}
 function activeTC(c){let a=_atc.get(c);if(!a){a=activeTaleps(c);_atc.set(c,a)}return a}
-function bestTalep(c,l){mcFresh();const LP=lPre(l);let best=null;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc>=3&&(!best||sc>best.s))best={s:sc,t}}return best}
+function bestTalep(c,l){mcFresh();const LP=lPre(l);let best=null;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc<3)continue;const s=sc-butceAsim(t,LP);if(!best||s>best.s)best={s,t}}return best}
+/* Üst bütçeyi %10'a kadar aşan ilan listede kalır ama uyanların altına iner; ne kadar aşarsa o kadar aşağı */
+const butceAsim=(t,LP)=>{const m=tPre(t).mx;return m&&LP.p>m?1+(LP.p/m-1)*5:0};
+/* Hiç eşleşme yoksa: yalnızca bölgesi tutmadığı için dışarıda kalan ilan sayısı */
+const bolgeDisi=c=>{const ts=activeTC(c).filter(t=>t.bolge).map(t=>Object.assign({},t,{bolge:''}));return S.listings.filter(l=>ts.some(t=>scoreFast(t,l,lPre(l))>=3)).length};
 function scoreFast(t,l,LP){
   if(!(num(l.fiyat)>0))return 0;const ld=l.durum||'Aktif';if(ld!=='Aktif'&&ld!=='Opsiyonlu')return 0;
   if(!t.islem||(l.tur||'Satılık')!==t.islem)return 0;
-  if(t.bolge&&!(l.il||l.ilce||l.mahalle))return 0;if(t.oda&&grupOf(l)!=='konut')return 0;if(t.kategori&&KAT_GRUP[t.kategori]&&KAT_GRUP[t.kategori]!==grupOf(l))return 0;
+  if(t.oda&&grupOf(l)!=='konut')return 0;if(t.kategori&&KAT_GRUP[t.kategori]&&KAT_GRUP[t.kategori]!==grupOf(l))return 0;
   const TP=tPre(t);let s=1;const p=LP.p;
   if(TP.mx){if(p>TP.mx*1.1)return 0;s+=2}
   if(TP.mn&&p<TP.mn*0.7)s-=1;
   if(t.kategori){if(t.kategori!==l.kategori)return 0;s+=1}
-  if(TP.parts){if(TP.parts.some(x=>LP.lc.includes(x)))s+=2;else s-=2}
+  if(TP.parts){if(!bolgeUyar(TP.parts,LP))return 0;s+=2}
   if(t.oda){if(t.oda===l.oda)s+=2;else s-=1}
   return s>0?s:0}
 function budgetT(t){if(!t)return '—';const a=num(t.butceMin),b=num(t.butceMax),u=t.paraBirimi;if(a&&b)return moneyCU(a,u)+' – '+moneyCU(b,u);if(b)return '≤ '+moneyCU(b,u);if(a)return '≥ '+moneyCU(a,u);return '—'}
@@ -3761,7 +3776,7 @@ function clientDetail(r){
   b+=dBox('Talepler',talep)+'<div class="d-two even">'+dBox('Takip',kvList(takip))+dBox('KVKK ve ticari ileti',kvList(izin))+'</div>';
   if(r.not)b+=dBox('Notlar','<p class="d-note">'+esc(r.not)+'</p>');
   const ms=matchesForClient(r);
-  b+=!ms.length?'<p class="d-empty"><b>Uygun ilanlar</b>Taleplere uyan aktif ilan yok.</p>':dBox('Uygun ilanlar <span class="muted">'+ms.length+'</span>','<div class="rows">'+ms.slice(0,6).map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(x.l.id)+'"><div class="t">'+esc(x.l.baslik)+'</div><div class="m">'+loc(x.l)+(grupOf(x.l)==='konut'&&x.l.oda?' · '+esc(x.l.oda):'')+' · '+esc(talepLabel(x.t))+'</div></button><b class="num">'+moneyCU(num(x.l.fiyat),x.l.paraBirimi)+'</b>'+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(r.id)+'" data-l="'+esc(x.l.id)+'">Fırsat aç</button>':'')+'</div>').join('')+'</div>');
+  b+=!ms.length?'<p class="d-empty"><b>Uygun ilanlar</b>Taleplere uyan aktif ilan yok.'+(bolgeDisi(r)?' Başka bölgelerde öteki kriterlere uyan '+bolgeDisi(r)+' ilan var; talepteki bölgenin yazımını kontrol edin.':'')+'</p>':dBox('Uygun ilanlar <span class="muted">'+ms.length+'</span>','<div class="rows">'+ms.slice(0,6).map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(x.l.id)+'"><div class="t">'+esc(x.l.baslik)+'</div><div class="m">'+loc(x.l)+(grupOf(x.l)==='konut'&&x.l.oda?' · '+esc(x.l.oda):'')+' · '+esc(talepLabel(x.t))+'</div></button><b class="num">'+moneyCU(num(x.l.fiyat),x.l.paraBirimi)+'</b>'+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(r.id)+'" data-l="'+esc(x.l.id)+'">Fırsat aç</button>':'')+'</div>').join('')+'</div>');
   const own=ownedListings(r.id);if(own.length)b+=dBox('Sahip olduğu ilanlar <span class="muted">'+own.length+'</span>','<div class="rows">'+own.map(l=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(l.id)+'"><div class="t">'+esc(l.baslik)+'</div><div class="m">'+esc(l.durum||'Aktif')+' · '+loc(l)+'</div></button><b class="num">'+moneyCU(num(l.fiyat),l.paraBirimi)+'</b></div>').join('')+'</div>');
   b+=related('musteriId',r.id)+timelineBox(r)+histSection('musteriId',r.id,ctx)+auditLine(r);
   return b;
