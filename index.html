@@ -460,7 +460,7 @@ html:not(.pm-ready) .tabbar{visibility:hidden}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--surface:rgba(255,255,255,.95)}
 }
-.not-admin [data-act="ekip"],.not-admin [data-act="ofis"],.not-admin [data-act="exask"],.yok-csv [data-act="csv"],.yok-rapor [href="#raporlar"],.yok-sil :is([data-act="delask"],[data-act="dups"]),.yok-devret #bk-agent,.yok-paylas :is([data-act="paylas"],[data-act="bk-paylas"]),.yok-ilanEkle :is([data-act="new"][data-col="listings"],[data-act="sb-open"]:not([data-id]),[data-act="import"][data-col="listings"]){display:none!important}
+.not-admin [data-act="ekip"],.not-admin [data-act="ofis"],.yok-csv [data-act="csv"],.yok-rapor [href="#raporlar"],.yok-sil :is([data-act="delask"],[data-act="dups"]),.yok-devret #bk-agent,.yok-paylas :is([data-act="paylas"],[data-act="bk-paylas"]),.yok-ilanEkle :is([data-act="new"][data-col="listings"],[data-act="sb-open"]:not([data-id]),[data-act="import"][data-col="listings"]){display:none!important}
 .span-all{grid-column:1/-1}
 .audit{font-size:.75rem;color:var(--muted);text-align:right}
 .qa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1507,7 +1507,7 @@ const copyOf=o=>JSON.parse(JSON.stringify(o));
 async function saveRec(col,rec,opt){
   if(!canWrite){toast('Bu görünüm salt okunur.','bad');return false}
   if(col==='clients')rec=clientChanges(rec);
-  const err=recError(col,rec);if(err){toast(NAMES[col]+' kaydedilemedi. '+err,'bad');return false}
+  const err=opt&&opt.keep?'':recError(col,rec);if(err){toast(NAMES[col]+' kaydedilemedi. '+err,'bad');return false}
   for(const k of ['tel','sahipTel'])if(rec[k]){const t=telNorm(rec[k]);if(t.disp)rec=Object.assign({},rec,{[k]:t.disp})}
   if(rec.eposta&&mailOk(rec.eposta))rec=Object.assign({},rec,{eposta:String(rec.eposta).trim()});
   const prevRec=rec.id?Object.assign({},byId(col,rec.id)||TRASH[col].find(x=>x.id===rec.id)||{}):null;
@@ -1739,8 +1739,10 @@ function vFirsatlar(){
       '<div class="amt"><b>'+moneyCU(num(d.tutar),d.paraBirimi)+(d.islem==='Kiralama'?'<small class="muted"> / ay</small>':'')+'</b>'+(komGor()?'<span class="hint">kom. '+moneyCU(komisyon(d),d.paraBirimi)+'</span>':'')+'</div>'+
       (d.beklenenTarih&&!closed?'<div class="m"'+(dd<0?' style="color:var(--bad)"':'')+'>Kapanış: '+fmtDate(d.beklenenTarih)+'</div>':'')+(closed?'':'<div>'+stageAge(d)+'</div>')+(closed&&d.kayipNedeni?'<div class="m">Neden: '+esc(d.kayipNedeni)+'</div>':'')+
       (canEdit(d)?'<select class="inp" data-stage-of="'+esc(d.id)+'" aria-label="Aşamayı değiştir">'+STAGES.map(x=>'<option'+(x.k===stage?' selected':'')+'>'+esc(x.k)+'</option>').join('')+'</select>':'')+'</div>'};
+  /* kaybedilenlerin tutarı ve komisyonu toplama girmez */
+  const top=(ds,f)=>moneyC(ds.reduce((a,d)=>a+(d.asama==='Kaybedildi'?0:f(d)),0));
   const col=(key,title,color,ds,stageAttr)=>'<div class="col'+(ds.length?'':' is-empty')+'"'+(stageAttr?' data-stage="'+esc(stageAttr)+'"':'')+'><div class="col-h"><i style="background:'+color+'"></i><b>'+esc(title)+'</b><span class="num">'+ds.length+'</span></div>'+
-      (ds.length?'<div class="col-sum">'+moneyC(ds.reduce((a,d)=>a+tTL(d),0))+(komGor()?' · kom. '+moneyC(ds.reduce((a,d)=>a+kTL(d),0)):'')+'</div>'+ds.map(d=>dcard(d,d.asama||'Yeni talep')).join(''):'<div class="col-empty">Bu aşamada fırsat yok</div>')+'</div>';
+      (ds.length?'<div class="col-sum">'+top(ds,tTL)+(komGor()?' · kom. '+top(ds,kTL):'')+'</div>'+ds.map(d=>dcard(d,d.asama||'Yeni talep')).join(''):'<div class="col-empty">Bu aşamada fırsat yok</div>')+'</div>';
   h+='<div class="board">';
   STAGES.filter(s=>OPEN_STAGES.includes(s.k)).forEach(s=>{
     const ds=D.deals.filter(d=>(d.asama||'Yeni talep')===s.k).sort((a,b)=>String(a.beklenenTarih||'9').localeCompare(String(b.beklenenTarih||'9')));
@@ -2197,7 +2199,7 @@ function setTab(){return UI.setTab&&SET_TABS.some(x=>x[0]===UI.setTab)?UI.setTab
 function setTabs(){const c=setTab();return '<div class="seg set-tabs" role="tablist" aria-label="Ayar bölümleri">'+SET_TABS.map(([k,l])=>'<button type="button" role="tab" data-act="set-tab" data-v="'+k+'" aria-selected="'+(k===c)+'" aria-pressed="'+(k===c)+'">'+l+'</button>').join('')+'</div>'}
 function setPanes(){const c=setTab();
   const sec=x=>'<section class="vstack set-sec'+(x.id?'" id="set-'+x.id+'"':' first"')+'><h3>'+x.title+'</h3>'+x.html()+'</section>';
-  return SET_TABS.map(([k])=>'<div class="set-pane" data-tab="'+k+'" role="tabpanel"'+(k===c?'':' hidden')+'>'+SETX.filter(x=>x.tab===k).map(sec).join('')+(k==='veri'&&exCount()?'<section class="vstack set-sec" id="ex-zone">'+exZone(false)+'</section>':'')+'</div>').join('');
+  return SET_TABS.map(([k])=>'<div class="set-pane" data-tab="'+k+'" role="tabpanel"'+(k===c?'':' hidden')+'>'+SETX.filter(x=>x.tab===k).map(sec).join('')+(k==='veri'&&canWrite&&isAdmin()?'<section class="vstack set-sec" id="ex-zone">'+exZone(false)+'</section>':'')+'</div>').join('');
 }
 function openOfis(){
   const html='<form id="ofisfrm" novalidate><div class="dlg-h"><div class="grow"><h2>Ayarlar</h2></div><button type="button" class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div><div class="set-nav">'+setTabs()+'</div><div class="dlg-b">'+setPanes()+'</div><div class="dlg-f"><div class="left"><p class="hint" id="set-err" role="alert"></p><p class="hint" id="set-dirty" role="status"></p></div><button type="button" class="btn" data-act="close">Vazgeç</button>'+(canWrite?'<button type="submit" class="btn pri">Kaydet</button>':'')+'</div></form>';
@@ -2213,14 +2215,102 @@ setTimeout(themeLbl,0);
 addEventListener('storage',e=>{if(e.key==='pm-theme')themeSet(e.newValue||'sistem',true)});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{let t=null;try{t=localStorage.getItem('pm-theme')}catch(e){}if(t!=='dark'&&t!=='light')themeSet('sistem',true)});
 
-const exCount=()=>COLS.reduce((n,c)=>n+S[c].filter(r=>r.ornek).length,0)+TEAM.filter(m=>m.ornek).length;
+/* ---------- örnek kayıtlar: `ornek:true` taşır, yalnızca bunlar silinir ---------- */
+let EXIS=''; /* süren ekleme ya da silmenin yazısı */
+const exHep=()=>COLS.flatMap(c=>S[c].concat(TRASH[c],c==='listings'?DRAFT:[]).map(r=>({c,r}))),exEkipte=()=>TEAM.filter(m=>m.ornek);
+const exCount=()=>exHep().filter(x=>x.r.ornek).length+exEkipte().length;
+/* Örnek bir ilana, müşteriye, fırsata ya da danışmana bağlı gerçek kayıtlar */
+function exBagli(){const h=exHep(),ids=new Set(h.filter(x=>x.r.ornek).map(x=>x.r).concat(exEkipte()).map(r=>r.id));
+  return h.filter(({r})=>!r.ornek&&!r.silindi&&['sahipId','musteriId','ilanId','firsatId','danismanId','ikinciDanismanId'].some(k=>ids.has(r[k])))}
 function exZone(confirm){
-  const n=exCount();
-  let h='<h3>Örnek kayıtlar</h3>';
-  if(!n)return h+'<p class="muted">Uygulamada örnek kayıt kalmadı.</p>';
-  h+='<p class="muted"><b>'+n+' örnek kayıt</b> uygulamanın nasıl çalıştığını göstermek için eklendi. Kendi kayıtlarınızı girmeye başladığınızda silebilirsiniz. Ofis profiliniz silinmez.</p>';
-  if(!canWrite)return h;
-  return h+'<div class="actions" style="align-items:center">'+(confirm?'<span>Tüm örnekler kalıcı olarak silinsin mi?</span><button type="button" class="btn sm" data-act="exno">Vazgeç</button><button type="button" class="btn sm danger solid" data-act="exyes">Evet, sil</button>':'<button type="button" class="btn sm danger" data-act="exask">Örnekleri sil</button>')+'</div>';
+  const n=exCount(),yarim=tercih('ornek'),dugme=(a,y,c)=>'<button type="button" class="btn sm'+(c||'')+'" data-act="'+a+'">'+y+'</button>',h='<h3>Örnek kayıtlar</h3>';
+  if(EXIS)return h+'<p role="status"><b>'+EXIS+'</b></p><p class="hint">Bitene kadar sayfayı kapatmayın.</p>';
+  const not='<p class="hint">Örnekler silinene kadar Panel’deki Firma özetine ve Raporlar’a da girer; ilanları bütün ekip görür.</p>';
+  if(!n)return h+'<p class="muted">Uygulamayı denemek için temsili ilan, müşteri, fırsat, görev ve danışman ekler. Hepsi “Örnek” etiketi taşır; istediğinizde buradan silersiniz.</p>'+not+'<div class="actions">'+dugme('exekle','Örnekleri ekle')+'</div>';
+  if(confirm){const b=exBagli(),g=exEkipte().filter(m=>(BULUT.hesaplar||[]).some(x=>x.danismanId===m.id)).length;
+    return h+'<p><b>'+n+' örnek kayıt</b>, fotoğraf ve belgeleriyle kalıcı olarak silinir; çöp kutusuna gitmez. Üzerinde değişiklik yaptığınız örnekler de silinir.</p>'+(g?'<p><b>Örnek danışmana açtığınız '+g+' giriş hesabı da kapanır.</b></p>':'')+
+      (b.length?'<p><b>'+b.length+' gerçek kaydınız örneklere bağlı:</b> '+b.slice(0,3).map(x=>esc(recTitle(x.c,x.r))).join(', ')+(b.length>3?' ve '+(b.length-3)+' kayıt daha':'')+'. Bunlar silinmez ve değişmez; bağlı oldukları örnek “silinmiş” görünür. Sorumlusu örnek danışman olanları Ekip penceresinden devredebilirsiniz.</p>':'')+
+      '<div class="actions" style="align-items:center"><span>Örnekler silinsin mi?</span>'+dugme('exno','Vazgeç')+dugme('exyes','Evet, sil',' danger solid')+'</div>'}
+  const say=[['listings','ilan'],['clients','müşteri'],['deals','fırsat'],['tasks','görev'],['activities','etkileşim']].map(([c,l])=>[exHep().filter(x=>x.c===c&&x.r.ornek).length,l]).concat([[exEkipte().length,'danışman']]).filter(x=>x[0]).map(x=>x.join(' ')).join(', ');
+  return h+'<p class="muted">'+(yarim?'Ekleme yarım kaldı. ':'')+'<b>'+say+'</b> uygulamayı denemeniz için eklendi. Ofis profiliniz ve kendi kayıtlarınız silinmez.</p>'+not+'<div class="actions">'+(yarim?dugme('exekle','Eklemeyi tamamla'):'')+dugme('exask','Örnekleri sil',' danger')+'</div>';
+}
+const exDurum=y=>{EXIS=y;exRefresh(false);if(y)return;render();const b=$('#trash-box');if(b)b.innerHTML=trashSecHtml();usageHtml().then(h=>{const u=$('#use-box');if(u)u.innerHTML=h})};
+const exEkip=async f=>{const r=await saveTeam(f(TEAM),true);return r==='cakisma'?saveTeam(f(TEAM)):r};
+/* Kaydı yazılamamış örnek fotoğrafların kimlikleri bu cihazda durur: yeniden denemede kullanılır, silmede temizlenir */
+const exFoto=()=>{try{return JSON.parse(tercih('ornek')||'{}')}catch(e){return {}}};
+async function exArtik(){for(const id of Object.values(exFoto()).flat())if(ASSETS&&!exHep().some(x=>fotos(x.r).some(f=>f.id===id)))try{await ASSETS.delete(id)}catch(e){}tercih('ornek','')}
+/* Temsili çizimler, 100 birimlik karede. Parça: "renk x y en boy köşe", "renk x y yarıçap" ya da "renk x,y x,y …" */
+const exTekrar=(c,x,y,w,h,nx,ny,gx,gy)=>Array.from({length:nx*ny},(_,i)=>[c,x+i%nx*gx,y+Math.floor(i/nx)*gy,w,h].join(' ')).join('|');
+const exPencere=(...p)=>exTekrar('#F7F9FB',...p)+'|'+exTekrar('#86A9C6',p[0]+1,p[1]+1,p[2]-2,p[3]-2,...p.slice(4));
+const EX_GOK='#D3E4F1 0 0 100 100|#F8E3A8 84 26 5|',EX_AGAC='#7A5C42 11 66 2 14|#6E9468 12 62 8|#7A5C42 87 68 2 12|#7FA577 88 64 7|',EX_IC='#C8A983 0 72 100 28|#B89871 0 72 100 1.5|';
+const EX_CIZ={
+  bina:(a,b)=>EX_GOK+'#B7C6A0 0 76 100 24|#A3ABB5 0 88 100 12|'+EX_AGAC+a+' 26 20 48 60|'+b+' 24 17 52 4|'+exPencere(32,26,9,9,3,3,13.5,14)+'|'+b+' 45 68 10 12 1|'+exPencere(32,68,9,7,2,1,27,0),
+  villa:(a,b)=>EX_GOK+'#BFCFA8 0 58 100 42|'+EX_AGAC+a+' 20 42 40 30|'+b+' 15,43 40,24 65,43|'+a+' 58 50 24 22|'+b+' 56 47 28 4|'+exPencere(25,48,9,9,2,1,12,0)+'|'+exPencere(63,55,14,10,1,1,0,0)+'|'+b+' 50 58 7 14|#F0F3F5 24 78 54 13 4|#77B4D6 26 80 50 9 3',
+  salon:(a,b)=>a+' 0 0 100 100|'+EX_IC+'#F7F9FB 9 20 34 36|#BBD8EA 11 22 14 32|#BBD8EA 27 22 14 32|#8C6F52 60 24 24 16|#E9EEF2 62 26 20 12|#9DB59A 62,38 70,29 76,34 82,30 82,38|#E4D8C6 20 78 66 12 6|'+b+' 48 52 44 13 3|'+b+' 46 60 48 15 3|#F2EDE4 53 56 11 9 2|#F2EDE4 77 56 11 9 2|#6B5440 24 74 18 3 1|#6B5440 26 77 1.5 8|#6B5440 38.5 77 1.5 8',
+  mutfak:(a,b)=>'#F2EEE7 0 0 100 100|'+EX_IC+a+' 7 20 22 20 1|'+a+' 55 20 20 20 1|#C9D0D6 33,20 49,20 53,40 29,40|'+exTekrar('#DDE6EA',7,42,7.5,4,9,2,7.6,4.4)+'|#4F5863 5 52 72 3|'+b+' 7 55 68 21|'+exTekrar('#FFFFFF66',10,57,13,17,4,1,16.5,0)+'|#323A44 33 58 16 14 1|#8FA3B5 35 61 12 8 1|#D9DFE4 79 24 16 54 2|#B4BDC5 79 44 16 1|#8D98A2 81 34 1.5 7|#8D98A2 81 48 1.5 12',
+  yatak:(a,b)=>a+' 0 0 100 100|'+EX_IC+'#F7F9FB 62 20 26 28|#BBD8EA 64 22 22 24|#80634A 14 42 46 24 2|#F5F1EA 12 56 50 22 3|#FFFFFF 17 51 17 9 3|#FFFFFF 40 51 17 9 3|'+b+' 12 64 50 16 3|#80634A 68 62 15 15 1|#6B5440 68 69 15 1|#6B5440 75 54 1.5 8|#F1DCA2 71,54 80,54 78,47 73,47',
+  arsa:(a,b)=>EX_GOK+'#A9BFA6 0,52 22,38 46,50 70,34 100,48 100,60 0,60|#C3CD9A 0 54 100 46|#D9C48E 0,100 0,88 100,72 100,80 30,100|#FFFFFF 22,62 70,58 84,74 26,82|'+a+' 24,63.5 69,59.7 81,73.4 27.5,80.2|'+b+' 22 61 1.8|'+b+' 70 57 1.8|'+b+' 84 73 1.8|'+b+' 26 81 1.8',
+  plan:(a,b)=>'#DDE5DA 0 0 100 100|#FFFFFF 0 46 100 9|#FFFFFF 47 0 8 100|'+exTekrar('#C9D6C3',4,20,19,11,2,2,21,13)+'|'+exTekrar('#C9D6C3',58,20,18,24,2,1,20,0)+'|'+exTekrar('#C9D6C3',4,58,41,18,1,1,0,0)+'|#FFFFFF 57 57 38 26|'+b+' 58.5 58.5 35 23|'+a+' 60 60 32 20',
+  dukkan:(a,b)=>EX_GOK+a+' 8 18 84 62|#B2B9C1 0 80 100 20|#D2D7DC 0 80 100 4|'+b+' 8 25 84 9|'+exTekrar('#FFFFFF',11,34,7.8,8,5,1,15.6,0)+'|'+exTekrar(b,18.8,34,7.8,8,5,1,15.6,0)+'|'+exPencere(13,46,29,30,1,1,0,0)+'|'+exPencere(58,46,29,30,1,1,0,0)+'|'+b+' 44 46 12 34|#BBD3E4 46 49 8 22',
+  ofis:(a,b)=>a+' 0 0 100 100|'+EX_IC+'#F7F9FB 10 20 54 28|#C5DCEB 12 22 50 24|#8FA8BE 16 32 8 14|#A3B8CA 26 28 9 18|#8FA8BE 38 34 7 12|#A3B8CA 48 30 9 16|#6B5440 20 60 58 3 1|#6B5440 23 63 2 19|#6B5440 73 63 2 19|#323A44 38 44 22 13 1|#7FA3C4 39.5 45.5 19 10|#323A44 48 57 2 3|'+b+' 41 66 16 15 3|#A9805C 84 68 9 10 1|#6E9468 88.5 60 7|#7FA577 84 55 5'
+};
+async function exCiz(tur,a,b){const cv=document.createElement('canvas');cv.width=cv.height=1200;const x=cv.getContext('2d');x.scale(12,12);
+  EX_CIZ[tur](a,b).split('|').forEach(p=>{const [c,...n]=p.split(' ');x.fillStyle=c;x.beginPath();if(p.includes(','))n.forEach(k=>x.lineTo(...k.split(',')));else if(n.length===3)x.arc(...n,0,7);else x[x.roundRect?'roundRect':'rect'](...n.map(Number));x.fill()});
+  x.fillStyle='#1B2A41CC';x.fillRect(4,72,15,6);x.fillStyle='#fff';x.font='600 3.4px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Örnek',11.5,75.2);
+  return new File([await new Promise(r=>cv.toBlob(r,'image/jpeg',.88))],'ornek-'+tur+'.jpg',{type:'image/jpeg'})}
+/* Örnek kümesi: [bölüm, kimlik, alanlar, çizimler]. Tarihler bugüne göre; 0500 ile başlayan numaralar kimseye ait değildir */
+function exVeri(p){
+  const G=n=>addDays(isoToday(),n),T=n=>new Date(Date.now()+n*864e5).toISOString(),tel=n=>'0500 000 00 '+String(n).padStart(2,'0'),uye=(n,ad,tur,unvan)=>({id:p+'a'+n,ad:ad+' Örnek',tel:tel(n),rol:'Danışman',tur,unvan,yetki:tur&&ROL_SABLON[tur],renk:AV_COL[n],ornek:true}),k=[];
+  const bag=(o,l)=>{Object.entries({danismanId:'a',ikinciDanismanId:'a',sahipId:'m',musteriId:'m',ilanId:'l',firsatId:'f'}).forEach(([x,h])=>{if(o[x])o[x]=p+h+o[x]});return l?Object.assign(l,o):o};
+  const m=(n,ad,tip,sicaklik,a,gun,talepler,not)=>k.push(['clients',p+'m'+n,bag({danismanId:a},{ad:ad+' Örnek',tel:tel(10+n),tip,sicaklik,talepler:talepler.map(t=>Object.assign({paraBirimi:'TL',aktif:true,oda:'',butceMin:''},t)),not,kaynak:['Telefon','İlan portalı','Referans','Tabela'][n%4],sonGorusme:G(gun),olusturma:T(gun-20)})]);
+  m(1,'Aylin','Alıcı','Sıcak',1,-1,[{islem:'Satılık',kategori:'Daire',oda:'3+1',bolge:'Akhisar',butceMin:3500000,butceMax:4500000}],'Kredi ön onayı var, okula yakın olsun istiyor.');
+  m(2,'Barış','Alıcı','Ilık',2,-4,[{islem:'Satılık',kategori:'Villa',bolge:'Salihli, Turgutlu',butceMax:15000000}],'Bahçe ve havuz arıyor.');
+  m(3,'Ceren','Kiracı','Sıcak',1,-2,[{islem:'Kiralık',kategori:'Daire',oda:'2+1',bolge:'Yunusemre, Şehzadeler',butceMax:25000}],'Ay başında taşınacak.');
+  m(4,'Doruk','Yatırımcı','Ilık',2,-3,[{islem:'Satılık',kategori:'Arsa',bolge:'Akhisar',butceMax:3500000},{islem:'Satılık',kategori:'Daire',oda:'2+1',bolge:'Soma, Akhisar',butceMax:3000000}],'Uzun vadeli yatırım.');
+  m(5,'Esin','Satıcı','Ilık',1,-6,[]);m(6,'Fırat','Ev sahibi','Ilık',1,-8,[]);m(7,'Gökçe','Satıcı','Soğuk',2,-12,[]);
+  m(8,'Hakan','Kiracı','Soğuk',1,-9,[{islem:'Kiralık',kategori:'Dükkan',bolge:'Akhisar',butceMax:28000}]);
+  const l=(n,a,sahip,gun,o,c,renk)=>k.push(['listings',p+'l'+n,bag({danismanId:a,sahipId:sahip},Object.assign({ilanNo:'ÖRNEK-'+n,tur:'Satılık',durum:'Aktif',paraBirimi:'TL',il:'Manisa',taslak:false,yetki:G(90+gun),olusturma:T(gun),durumGecmisi:[{tarih:T(gun),durum:'Aktif'}]},o)),c.map(t=>[t,...renk])]);
+  l(1,1,5,-24,{baslik:'Hürriyet’te geniş balkonlu 3+1',kategori:'Daire',fiyat:4250000,fiyatGecmisi:[{tarih:G(-24),fiyat:4500000},{tarih:G(-6),fiyat:4250000}],ilce:'Akhisar',mahalle:'Hürriyet',oda:'3+1',brut:145,net:125,kat:'3',katSayisi:5,binaYasi:6,banyo:'2',isitma:'Kombi (doğalgaz)',tapu:'Kat mülkiyeti',krediye:'Evet',kullanim:'Boş',aidat:750,ozellikler:['Asansör','Balkon','Çelik kapı'],yetki:G(12),yetkiGorevi:G(12),aciklama:'Örnek ilan metni: Ara kat, güney cepheli, okula ve parka yürüme mesafesinde.'},['bina','salon','mutfak','yatak'],['#E8DCC8','#3E6299']);
+  l(2,1,6,-10,{baslik:'Uncubozköy’de eşyalı 2+1',tur:'Kiralık',kategori:'Daire',fiyat:22000,depozito:44000,ilce:'Yunusemre',mahalle:'Uncubozköy',oda:'2+1',brut:95,net:80,kat:'2',katSayisi:4,binaYasi:3,banyo:'1',isitma:'Kombi (doğalgaz)',aidat:600,ozellikler:['Eşyalı','Asansör']},['salon','bina','yatak'],['#E3EAE4','#5B8A72']);
+  l(3,2,7,-18,{baslik:'Salihli’de havuzlu bahçeli villa 4+1',kategori:'Villa',fiyat:14500000,ilce:'Salihli',mahalle:'Cumhuriyet',oda:'4+1',brut:260,net:220,yuzolcum:620,katSayisi:2,binaYasi:2,banyo:'3',isitma:'Yerden ısıtma',tapu:'Müstakil tapu',krediye:'Evet',otopark:'Açık otopark',ozellikler:['Havuz','Güvenlik','Ebeveyn banyosu']},['villa','salon','mutfak','yatak'],['#F1ECE2','#A8573F']);
+  l(4,2,5,-30,{baslik:'Akhisar’da konut imarlı 640 m² arsa',kategori:'Arsa',durum:'Opsiyonlu',fiyat:3200000,ilce:'Akhisar',mahalle:'Paşa',yuzolcum:640,imar:'Konut imarlı',kaks:1.2,adaParsel:'000 / 0',tapu:'Arsa tapusu',krediye:'Evet'},['arsa','plan'],['#DDB56C','#B5533C']);
+  l(5,1,6,-15,{baslik:'Akhisar çarşıda köşe dükkân',tur:'Kiralık',kategori:'Dükkan',fiyat:35000,depozito:105000,ilce:'Akhisar',mahalle:'Ulucami',brut:90,net:80,kat:'Zemin',katSayisi:4,binaYasi:15},['dukkan','ofis'],['#E9E2D6','#2F6F6A']);
+  l(6,2,7,-48,{baslik:'Soma merkezde yatırımlık 2+1',kategori:'Daire',durum:'Satıldı',fiyat:2650000,ilce:'Soma',mahalle:'Kurtuluş',oda:'2+1',brut:100,net:85,kat:'1',katSayisi:4,binaYasi:12,banyo:'1',isitma:'Kombi (doğalgaz)',tapu:'Kat mülkiyeti',krediye:'Evet',durumGecmisi:[{tarih:T(-48),durum:'Aktif'},{tarih:T(-2),durum:'Satıldı'}]},['bina','mutfak','salon'],['#DCE3EA','#7A5C8E']);
+  l(7,2,6,-60,{baslik:'Şehzadeler’de 3 odalı ofis katı',tur:'Kiralık',kategori:'Ofis',durum:'Pasif',fiyat:30000,ilce:'Şehzadeler',mahalle:'Anafartalar',brut:120,net:105,kat:'2',katSayisi:6,binaYasi:10,isitma:'Klima'},['ofis','bina'],['#E6EAF0','#48617F']);
+  l(8,1,'',-1,{baslik:'Kırkağaç’ta bahçeli müstakil ev',kategori:'Müstakil Ev',fiyat:3900000,taslak:true,yetki:'',durumGecmisi:[],ilce:'Kırkağaç',oda:'3+1',brut:150,yuzolcum:380,not:'Örnek taslak: mahalle ve net alan tamamlanınca yayınlanır.'},['villa','mutfak'],['#EFE6D2','#B0763A']);
+  const f=(n,a,mus,ilan,asama,tutar,yas,o)=>k.push(['deals',p+'f'+n,bag({danismanId:a,musteriId:mus,ilanId:ilan},Object.assign({asama,tutar,islem:'Satış',paraBirimi:'TL',komisyon:2,taraf:'Çift taraf',olusturma:T(-yas-7),asamaGecmisi:(asama==='Yeni talep'?[]:[{asama:'Yeni talep',tarih:T(-yas-7)}]).concat([{asama,tarih:T(-yas)}])},o))]);
+  f(1,2,2,3,'Yeni talep',14500000,2,{baslik:'Salihli villa talebi',beklenenTarih:G(45)});
+  f(2,1,3,2,'Gösterim',22000,1,{baslik:'Uncubozköy 2+1 kiralama',islem:'Kiralama',komisyon:'',taraf:'Tek taraf',beklenenTarih:G(9)});
+  f(3,1,1,1,'Teklif',4250000,1,{baslik:'Hürriyet 3+1 satışı',beklenenTarih:G(20),teklifler:[{tarih:G(-3),tutar:3900000,taraf:'Alıcı',durum:'Ret'},{tarih:G(-1),tutar:4100000,taraf:'Alıcı',durum:'Bekliyor',not:'Kredi onayına bağlı'}]});
+  f(4,2,4,4,'Kapora',3200000,5,{baslik:'Akhisar arsa satışı',beklenenTarih:G(12),kaporaTutar:100000,kaporaTarih:G(-5),kaporaKimden:'Doruk Örnek'});
+  f(5,2,4,6,'Kazanıldı',2600000,2,{baslik:'Soma 2+1 satışı',kapanis:T(-2),kapanisOran:simdiOran({}),ikinciDanismanId:p+'a1',ikinciPay:30,adimlar:{ekspertiz:true,tapuRandevu:true,tapuHarc:true}});
+  f(6,1,8,5,'Kaybedildi',35000,4,{baslik:'Çarşı dükkân kiralama',islem:'Kiralama',komisyon:'',taraf:'Tek taraf',kapanis:T(-4),kayipNedeni:'Fiyat',kayipNot:'Bütçesi 28.000 ₺'});
+  const g=(n,a,mus,ilan,gun,saat,tur,baslik,o)=>k.push(['tasks',p+'g'+n,bag({danismanId:a,musteriId:mus,ilanId:ilan},Object.assign({tarih:G(gun),saat,tur,baslik,sure:30,tamam:false,olusturma:T(Math.min(gun,0)-2)},o))]);
+  g(1,1,1,1,0,'14:00','Arama','Teklif için Aylin Örnek’i ara');g(2,1,3,2,1,'11:00','Gösterim','Uncubozköy 2+1 gösterimi',{sure:45});g(3,2,4,4,6,'10:30','Tapu randevusu','Akhisar arsa tapu randevusu',{sure:60});
+  g(4,2,2,3,2,'15:30','Gösterim','Salihli villa gösterimi',{sure:60});g(5,3,'',5,-1,'16:00','Takip','Dükkân fotoğraflarını yenile');g(6,1,5,1,3,'09:30','Takip','Yetki yenileme: Hürriyet 3+1');g(7,2,4,6,-3,'13:00','Tapu randevusu','Soma 2+1 tapu devri',{tamam:true});
+  const e=(n,a,mus,ilan,fir,gun,saat,tur,ozet,o)=>k.push(['activities',p+'e'+n,bag({danismanId:a,musteriId:mus,ilanId:ilan,firsatId:fir},Object.assign({tarih:G(gun),saat,tur,ozet,olusturma:T(gun)},o))]);
+  e(1,1,1,1,3,-5,'17:00','Gösterim','Daire gezildi, balkon ve ışık beğenildi.',{sonuc:'Teklif verecek'});e(2,1,1,1,3,-1,'12:15','Arama','4.100.000 ₺ teklif verdi, mal sahibine iletildi.');e(3,1,3,2,2,-2,'10:40','WhatsApp','Gösterim günü konuşuldu.');
+  e(4,2,4,4,4,-3,'14:20','Toplantı','Kapora sonrası tapu tarihi planlandı.');e(5,1,8,5,6,-9,'11:10','Gösterim','Dükkân gezildi, kira yüksek bulundu.',{sonuc:'Beğenmedi',sonucNot:'Bütçesi 28.000 ₺'});
+  return {ekip:[uye(1,'Deniz'),uye(2,'Ekin','Kıdemli danışman','Kıdemli gayrimenkul danışmanı'),uye(3,'Umut','Asistan','Ofis asistanı')],k}}
+/* Kimlikler sabittir: yarım kalan ekleme yeniden denenince çift kayıt olmaz. Gerçek bir kayıt silinmiş örneğe bağlıysa yeni küme başka numara alır */
+function exOnEk(){const v=exHep().map(x=>x.r).concat(exEkipte()).filter(r=>r.ornek).map(r=>(/^ex\d+-/.exec(r.id)||[])[0]).find(Boolean);if(v)return v;
+  const y=JSON.stringify([exHep().map(x=>x.r),SET]);let n=1;while(y.includes('"ex'+n+'-'))n++;return 'ex'+n+'-'}
+async function exEkle(){
+  if(EXIS||!isAdmin()||!canWrite||!allLoaded())return;
+  const foto=exFoto(),V=exVeri(exOnEk()),top=V.k.length+1,yaz=()=>tercih('ornek',JSON.stringify(foto)),var_=(c,id)=>byId(c,id)||TRASH[c].some(x=>x.id===id);let n=1;
+  yaz();exDurum('Ekleniyor… 1 / '+top);let ok=await exEkip(l=>l.concat(V.ekip.filter(a=>!l.some(x=>x.id===a.id))));
+  for(const [col,id,r,ciz] of V.k){if(!ok)break;exDurum('Ekleniyor… '+(++n)+' / '+top);if(var_(col,id))continue;
+    if(ciz&&ASSETS){const f=foto[id]=foto[id]||[];try{while(f.length<ciz.length){f.push((await ASSETS.upload(await exCiz(...ciz[f.length]))).id);yaz()}}catch(e){ok=false;break}r.fotolar=f.map(i=>({id:i}))}
+    ok=await saveRec(col,Object.assign({id,ornek:true},r),{quiet:true,keep:true,birles:true});if(ok==='cakisma')ok=!!var_(col,id);else if(ok){delete foto[id];yaz()}}
+  if(ok)await exArtik();exDurum('');toast(ok?'Örnekler eklendi':'Örneklerin bir bölümü eklenemedi. Bağlantınızı kontrol edip “Eklemeyi tamamla”ya basın.',ok?'':'bad');
+}
+async function exSil(){
+  if(EXIS||!isAdmin()||!canWrite)return;if((myAgent()||{}).ornek){toast('Örnek bir danışmanın hesabındasınız; örnekleri başka bir yönetici silmeli.','bad');return}
+  const l=exHep().filter(x=>x.r.ornek).reverse(),ids=exEkipte().map(m=>m.id);let n=0,ok=true;
+  for(const {c,r} of l){exDurum('Siliniyor… '+(n+1)+' / '+(l.length+ids.length));if(exHep().some(x=>x.c===c&&x.r.id===r.id&&x.r.ornek)&&!await hardDel(c,r.id)){ok=false;break}n++}
+  if(ok&&ids.length){if(BULUT.acik)try{for(const h of (await bApi('GET','hesaplar')).hesaplar)if(ids.includes(h.danismanId)&&!h.sahip)await bApi('DELETE','hesaplar/'+h.id).catch(e=>{if(e.code!=='yok')throw e})}catch(e){ok=false}
+    ok=ok&&await exEkip(t=>t.filter(m=>!ids.includes(m.id)))}
+  if(ok)await exArtik();exDurum('');toast(ok?'Örnekler kalıcı olarak silindi':'Örneklerin bir bölümü silinemedi. Bağlantınızı kontrol edip yeniden deneyin.',ok?'':'bad');
 }
 function exRefresh(confirm){const z=$('#ex-zone');if(z)z.innerHTML=exZone(confirm)}
 async function saveSettings(o,sessiz){
@@ -2464,7 +2554,7 @@ async function drawGorsel(){
   if(l.tur==='Kiralık'){const pw=x.measureText(pr).width;x.font='600 44px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillText(' / ay',M+pw,y)}
   y-=120;
   const old=GV.tpl==='Fiyat düştü'?prevPrice(l):0;
-  if(old){x.font='600 46px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.7)';const ot=money(old);x.fillText(ot,M,y);x.fillRect(M,y-17,x.measureText(ot).width,4);y-=76}
+  if(old){x.font='600 46px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.7)';const ot=moneyU(old,l.paraBirimi);x.fillText(ot,M,y);x.fillRect(M,y-17,x.measureText(ot).width,4);y-=76}
   const lc=['mahalle','ilce','il'].filter(k=>GV.konum[k]).map(k=>l[k]).filter(Boolean).join(', ');
   if(lc){x.font='600 40px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.88)';x.fillText(fit(x,lc,W-2*M),M,y);y-=80}
   x.font='700 70px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='#fff';const lines=wrapLines(x,l.baslik,W-2*M,3);for(let i=lines.length-1;i>=0;i--){x.fillText(lines[i],M,y);y-=82}
@@ -2540,9 +2630,9 @@ async function onImpFile(file){
 }
 async function runImport(btn){
   if(!IMP)return;const inc=$('#imp-dup')&&$('#imp-dup').checked;const list=IMP.recs.filter(r=>inc||!r._dup);if(!list.length){toast('Eklenecek yeni kayıt yok.','bad');return}
-  btn.disabled=true;let ok=0;
-  for(const r of list){btn.textContent='Yükleniyor… '+ok+' / '+list.length;const rec=Object.assign({},r);delete rec._dup;if(await saveRec(IMPCOL,rec,{quiet:true}))ok++;else break}
-  closeModal();IMP=null;toast(ok+(IMPCOL==='listings'?' ilan':' müşteri')+' içe aktarıldı');
+  btn.disabled=true;let ok=0;const olmadi=[];
+  for(const r of list){btn.textContent='Yükleniyor… '+ok+' / '+list.length;const rec=Object.assign({},r);delete rec._dup;if(recError(IMPCOL,rec)){olmadi.push(rec.baslik||rec.ad);continue}if(await saveRec(IMPCOL,rec,{quiet:true}))ok++;else break}
+  const kes=list.length-ok-olmadi.length;closeModal();IMP=null;toast(ok+(IMPCOL==='listings'?' ilan':' müşteri')+' içe aktarıldı'+(olmadi.length?'. '+olmadi.length+' satır hatalı, eklenmedi: '+olmadi.slice(0,3).join(', '):'')+(kes?'. Kayıt yarıda kesildi; dosyanın son '+kes+' satırı eklenmedi':''),olmadi.length||kes?'bad':'');
 }
 
 /* ================= KİŞİLER: KİMLİK, GEÇMİŞ, TALEP, İLETİŞİM ================= */
@@ -2582,11 +2672,11 @@ async function setMe(agentId){
 function meSkipped(){try{return localStorage.getItem(meKey()+'-skip')==='1'}catch(e){return false}}
 function openWhoAmI(){
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Hoş geldiniz</span><h2>Siz hangisisiniz?</h2><p class="muted">Seçiminiz bu cihazda ve hesabınızda hatırlanır; yeni kayıtlarda sorumlu danışman olarak siz önerilirsiniz.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b"><div class="who-list">'+TEAM.map(a=>'<button class="btn who" data-act="me-pick" data-id="'+esc(a.id)+'">'+avatar(a.id)+'<span>'+esc(a.ad)+'</span><span class="chip">'+roleOf(a)+'</span></button>').join('')+'</div></div>'+
+    '<div class="dlg-b"><div class="who-list">'+TEAM.filter(a=>!a.ornek).map(a=>'<button class="btn who" data-act="me-pick" data-id="'+esc(a.id)+'">'+avatar(a.id)+'<span>'+esc(a.ad)+'</span><span class="chip">'+roleOf(a)+'</span></button>').join('')+'</div></div>'+
     '<div class="dlg-f"><button class="btn ghost" data-act="me-none">Listede yokum</button></div>',true,{kind:'who'});
 }
 function checkWhoAmI(){
-  if(BULUT.acik||whoPrompted||!booted||!ME.ready||!TEAM.length||myAgent()||meSkipped()||!!$('#modal').open)return;
+  if(BULUT.acik||whoPrompted||!booted||!ME.ready||!TEAM.some(a=>!a.ornek)||myAgent()||meSkipped()||!!$('#modal').open)return;
   whoPrompted=true;setTimeout(()=>{if(!$('#modal').open&&!myAgent())openWhoAmI()},300);
 }
 function mineSeg(){
@@ -2636,7 +2726,7 @@ async function touchClient(cid,tarih){
 }
 function actFromTask(t){
   const map={'Gösterim':'Gösterim','Arama':'Arama','Toplantı':'Toplantı'};
-  return {tur:map[t.tur]||'Not',tarih:t.tarih||isoToday(),saat:t.saat||nowHM(),ozet:t.baslik+(t.not?' — '+t.not:''),musteriId:t.musteriId||'',ilanId:t.ilanId||'',danismanId:t.danismanId||'',gorevId:t.id};
+  return {tur:map[t.tur]||'Not',tarih:t.tarih||isoToday(),saat:t.saat||nowHM(),ozet:t.baslik+(t.not?' — '+t.not:''),musteriId:t.musteriId||'',ilanId:t.ilanId||'',danismanId:t.danismanId||'',gorevId:t.id,ornek:t.ornek};
 }
 
 /* ---------- bildirim eylemleri ---------- */
@@ -2862,15 +2952,15 @@ async function uploadFiles(files,kind,lid){
   const l=byId('listings',lid);if(!l||!ASSETS||!canEdit(l))return;const geri=async ids=>{for(const i of ids)try{await ASSETS.delete(i)}catch(e){}};
   if(kind==='foto'){
     if(FOTO_YUK){toast('Önceki fotoğraflar yükleniyor; bitince yeniden deneyin.','bad');return}
-    const room=12-fotos(l).length;const arr=[...files].slice(0,room);if(files.length>room)toast('En çok 12 fotoğraf eklenebilir; fazlası atlandı.','bad');
+    const room=12-fotos(l).length;const arr=[...files].slice(0,room),fazla=files.length-arr.length;
     const yeni=[],acilmayan=[];let dur='',sira=0;FOTO_YUK=true;
     try{for(const f0 of arr){toast('Fotoğraf yükleniyor: '+(++sira)+' / '+arr.length);try{const f=await cropSquare(f0);if(f===f0)throw {code:'unsupported_type'};yeni.push({id:(await ASSETS.upload(f,f.type?undefined:{type:'image/jpeg'})).id})}
       catch(e){if(['unsupported_type','too_large'].includes(e&&e.code))acilmayan.push(f0.name||'adsız');else{dur=assetErr(e);break}}}}finally{FOTO_YUK=false}
     const g=byId('listings',lid)||l;
     if(yeni.length)GX_GIT={id:lid,i:fotos(g).length};
     if(yeni.length&&!await saveRec('listings',Object.assign({},g,{fotolar:fotos(g).concat(yeni)}))){GX_GIT=null;await geri(yeni.map(x=>x.id));return}
-    const m=[yeni.length?yeni.length+' fotoğraf eklendi':'',acilmayan.length?acilmayan.length+' dosya açılamadı: '+acilmayan.slice(0,3).join(', ')+(acilmayan.length>3?'…':''):'',dur?(arr.length-yeni.length-acilmayan.length)+' fotoğraf yüklenemedi. '+dur:''].filter(Boolean).join('. ');
-    if(m)toast(m,acilmayan.length||dur?'bad':'');
+    const m=[yeni.length?yeni.length+' fotoğraf eklendi':'',acilmayan.length?acilmayan.length+' dosya açılamadı: '+acilmayan.slice(0,3).join(', ')+(acilmayan.length>3?'…':''):'',dur?(arr.length-yeni.length-acilmayan.length)+' fotoğraf yüklenemedi. '+dur:'',fazla?'En çok 12 fotoğraf eklenebilir; '+fazla+' fotoğraf atlandı':''].filter(Boolean).join('. ');
+    if(m)toast(m,acilmayan.length||dur||fazla?'bad':'');
   }else{
     const f=files[0];if(!f)return;const tur=($('#dc-tur')||{}).value||'Diğer';
     try{const r=await ASSETS.upload(f,f.type?undefined:{type:'application/pdf'});const bs=(Array.isArray(l.belgeler)?l.belgeler:[]).concat([{id:r.id,ad:f.name,tur,tarih:isoToday()}]);if(await saveRec('listings',Object.assign({},l,{belgeler:bs})))toast('Belge yüklendi');else await geri([r.id])}catch(e){toast(assetErr(e),'bad')}
@@ -2944,7 +3034,7 @@ async function onTaskDone(r){
   }
   if(r.tur==='Gösterim'&&ruleOn('gosterimSonrasi')&&!r.otoSonra){
     const c=byId('clients',r.musteriId);
-    await autoTask({baslik:'Gösterim sonrası arama'+(c?': '+c.ad:''),tur:'Arama',tarih:addDays(isoToday(),1),saat:'10:00',musteriId:r.musteriId||'',ilanId:r.ilanId||'',danismanId:r.danismanId||''},'gs:'+r.id);
+    await autoTask({baslik:'Gösterim sonrası arama'+(c?': '+c.ad:''),tur:'Arama',tarih:addDays(isoToday(),1),saat:'10:00',musteriId:r.musteriId||'',ilanId:r.ilanId||'',danismanId:r.danismanId||'',ornek:r.ornek},'gs:'+r.id);
     await saveRec('tasks',Object.assign({},byId('tasks',r.id)||r,{tamam:true,otoSonra:true}),{quiet:true});
   }
 }
@@ -2953,9 +3043,9 @@ async function afterSave(col,body,prev){
   if(col==='deals'&&['Kazanıldı','Kapora','Kaybedildi'].includes(body.asama)&&(!prev||prev.asama!==body.asama))setTimeout(()=>askSold(body,prev),120);
   try{
     if(col==='deals'&&body.asama==='Teklif'&&(!prev||(prev.asama||'Yeni talep')!=='Teklif')&&ruleOn('teklifTakip'))
-      await autoTask({baslik:'Teklif takibi: '+(body.baslik||''),tur:'Takip',tarih:addDays(isoToday(),2),saat:'10:00',musteriId:body.musteriId||'',ilanId:body.ilanId||'',danismanId:body.danismanId||''},'tk:'+body.id+':'+isoToday());
+      await autoTask({baslik:'Teklif takibi: '+(body.baslik||''),tur:'Takip',tarih:addDays(isoToday(),2),saat:'10:00',musteriId:body.musteriId||'',ilanId:body.ilanId||'',danismanId:body.danismanId||'',ornek:body.ornek},'tk:'+body.id+':'+isoToday());
     if(col==='clients'&&!prev&&body.sicaklik==='Sıcak'&&ruleOn('sicakArama'))
-      await autoTask({baslik:'Arama: '+(body.ad||'yeni müşteri'),tur:'Arama',tarih:isoToday(),musteriId:body.id||'',danismanId:body.danismanId||''},'sc:'+body.id);
+      await autoTask({baslik:'Arama: '+(body.ad||'yeni müşteri'),tur:'Arama',tarih:isoToday(),musteriId:body.id||'',danismanId:body.danismanId||'',ornek:body.ornek},'sc:'+body.id);
   }catch(e){}
 }
 let yetkiBusy=false;
@@ -2985,7 +3075,7 @@ async function markSold(id,durum){const l=byId('listings',id);if(l&&await saveRe
 async function checkYetki(){
   if(yetkiBusy||!canWrite||!ruleOn('yetkiYenileme')||!allLoaded())return;yetkiBusy=true;
   try{for(const l of S.listings){const d=daysFrom(l.yetki);if(d===null||d<0||d>15||(l.durum||'Aktif')!=='Aktif'||l.yetkiGorevi===l.yetki)continue;
-    if(await saveRec('listings',Object.assign({},l,{yetkiGorevi:l.yetki}),{quiet:true}))await autoTask({baslik:'Yetki yenileme: '+l.baslik,tur:'Takip',tarih:isoToday(),ilanId:l.id,danismanId:l.danismanId||''},'yt:'+l.id+':'+l.yetki)}}
+    if(await saveRec('listings',Object.assign({},l,{yetkiGorevi:l.yetki}),{quiet:true}))await autoTask({baslik:'Yetki yenileme: '+l.baslik,tur:'Takip',tarih:isoToday(),ilanId:l.id,danismanId:l.danismanId||'',ornek:l.ornek},'yt:'+l.id+':'+l.yetki)}}
   finally{yetkiBusy=false}
 }
 function remDismissed(){try{return JSON.parse(localStorage.getItem('pm-rem')||'{}')}catch(e){return {}}}
@@ -3142,8 +3232,8 @@ function eminMi(t,yazi){if(t.dataset.emin)return true;const e=t.textContent;t.da
 async function hardDel(col,id){
   if(!isAdmin()){toast('Kalıcı silme yalnızca Yönetici rolündedir.','bad');return false}
   if(mode==='db'){try{await db.collection(col).doc(id).delete();return true}catch(e){writeErr(e);return false}}
-  const r=TRASH[col].find(x=>x.id===id)||{};if(ASSETS)for(const f of [].concat(r.fotolar||[],r.belgeler||[]))if(f&&f.id)try{await ASSETS.delete(f.id)}catch(e){}
-  TRASH[col]=TRASH[col].filter(x=>x.id!==id);lsWrite();render();return true;
+  const r=TRASH[col].find(x=>x.id===id)||byId(col,id)||{};if(ASSETS)for(const f of [].concat(r.fotolar||[],r.belgeler||[]))if(f&&f.id)try{await ASSETS.delete(f.id)}catch(e){}
+  setCol(col,S[col].concat(TRASH[col],col==='listings'?DRAFT:[]).filter(x=>x.id!==id));lsWrite();render();return true;
 }
 let purged=false;
 async function purgeOld(){if(purged||!isAdmin()||!canWrite||!allLoaded())return;purged=true;const lim=Date.now()-30*864e5;for(const {col,r} of trashList()){const t=new Date(r.silinmeTarihi||0).getTime();if(t&&t<lim)await hardDel(col,r.id)}}
@@ -3179,9 +3269,9 @@ async function mergeClients(mainId,ids){
   let kilit=[main,...olds].concat(links.map(x=>byId(x.col,x.id))).filter(x=>!canEdit(x)).length;
   if(kisitli())try{for(const o of olds)kilit+=(await bApi('GET','gizli-bagli/'+encodeURIComponent(o.id))).adet}catch(e){writeErr(e);return false}
   if(kilit){toast('Birleştirilmedi: '+kilit+' kayıt başka bir danışmanın. Bu birleştirmeyi yönetici yapabilir.','bad');return false}
-  const m=Object.assign({},main);
+  const m=Object.assign({},main);if(olds.some(o=>!o.ornek))delete m.ornek;
   for(const o of olds){
-    Object.keys(o).forEach(k=>{if(['id','olusturma','olusturan','guncelleme','guncelleyen','talepler','hareketler','danismanGecmisi','_v'].includes(k))return;if((m[k]===''||m[k]==null)&&o[k]!==''&&o[k]!=null)m[k]=o[k]});
+    Object.keys(o).forEach(k=>{if(['id','olusturma','olusturan','guncelleme','guncelleyen','talepler','hareketler','danismanGecmisi','ornek','_v'].includes(k))return;if((m[k]===''||m[k]==null)&&o[k]!==''&&o[k]!=null)m[k]=o[k]});
     const tl=talepsOf(m).concat(talepsOf(o)).filter(t=>!t._legacy||t.kategori||t.oda||t.bolge||t.butceMin||t.butceMax).map(t=>{const x=Object.assign({},t);delete x._legacy;return x}),gor=new Set();
     if(tl.length)m.talepler=tl.filter(t=>{const x=Object.assign({},t);delete x.id;const k=JSON.stringify(Object.entries(x).sort());return gor.has(k)?false:gor.add(k)});
     m.etiketler=[...new Set((m.etiketler||[]).concat(o.etiketler||[]))];
@@ -3301,7 +3391,7 @@ function vMusteriler(){
   if(!D.clients.length)return h+emptyBox('Henüz müşteri yok','Alıcı, kiracı ve mal sahiplerinizi ekleyin; talepleri portföyünüzle otomatik eşleşsin.','clients','Yeni müşteri');
   if(!all.length)return h+'<div class="empty"><b>Bu filtrelere uyan müşteri yok</b><span>Arama metnini veya filtreleri değiştirin.</span></div>';
   const mcards='<div class="mlist">'+list.map(c=>{const mc=matchesForClient(c).length;const talep=talepSummary(c);
-    return '<div class="mcard" role="button" tabindex="0" data-act="det" data-col="clients" data-id="'+esc(c.id)+'"><div class="mc-top"><b>'+esc(c.ad)+'</b>'+heat(c.sicaklik)+'</div>'+
+    return '<div class="mcard" role="button" tabindex="0" data-act="det" data-col="clients" data-id="'+esc(c.id)+'"><div class="mc-top"><b>'+esc(c.ad)+ex(c)+'</b>'+heat(c.sicaklik)+'</div>'+
       '<div class="mc-row">'+esc(c.tip||'Müşteri')+' · '+budget(c)+(c.tel?' · <span class="num">'+esc(c.tel)+'</span>':'')+'</div>'+(talep?'<div class="mc-row">'+talep+'</div>':'')+(tagsOf(c).length?'<div class="mc-row">'+tagChips(c)+'</div>':'')+
       '<div class="mc-foot">'+agentCell(c.danismanId)+(mc?'<span class="chip ok">'+mc+' eşleşen ilan</span>':'')+'</div></div>'}).join('')+'</div>';
   return h+bulkBar('clients')+mcards+'<div class="tablewrap mtable"><table><thead><tr>'+(canWrite?selAll('clients',list.map(c=>c.id)):'')+th('clients','ad','Ad soyad')+th('clients','tip','Tip')+th('clients','sicaklik','Sıcaklık')+'<th scope="col">Talep</th>'+th('clients','butce','Bütçe')+th('clients','son','Son görüşme')+th('clients','danisman','Danışman')+th('clients','eslesen','Eşleşen ilan','r')+'</tr></thead><tbody>'+
@@ -3358,7 +3448,7 @@ function gsRender2(q,boxId){
 
 /* ---------- sırayla atama ---------- */
 function nextRoundRobin(){
-  const pool=TEAM.filter(a=>roleOf(a)==='Danışman');const list=pool.length?pool:TEAM;if(!list.length)return '';
+  const ekip=TEAM.filter(a=>!a.ornek),pool=ekip.filter(a=>roleOf(a)==='Danışman');const list=pool.length?pool:ekip;if(!list.length)return '';
   const last=S.clients.filter(c=>c.danismanId&&list.some(a=>a.id===c.danismanId)).sort((a,b)=>String(b.olusturma||'').localeCompare(String(a.olusturma||'')))[0];
   if(!last)return list[0].id;const i=list.findIndex(a=>a.id===last.danismanId);return list[(i+1)%list.length].id;
 }
@@ -3376,7 +3466,7 @@ async function onRestoreFile(file){
 }
 async function runRestore(btn){
   if(!RESTORE||!isAdmin())return;const over=$('#rs-over').checked,withSet=$('#rs-set').checked;btn.disabled=true;let n=0;
-  for(const r of RESTORE.rows){const ex=new Set(S[r.c].concat(TRASH[r.c],r.c==='listings'?DRAFT:[]).map(x=>x.id));for(const rec of r.arr){if(ex.has(rec.id)&&!over)continue;btn.textContent='Yükleniyor… '+n;if(await saveRec(r.c,rec,{quiet:true,keep:true}))n++;else break}}
+  for(const r of RESTORE.rows){const ex=new Set(S[r.c].concat(TRASH[r.c],r.c==='listings'?DRAFT:[]).map(x=>x.id));for(const rec of r.arr){if(ex.has(rec.id)&&!over)continue;btn.textContent='Yükleniyor… '+n;if(await saveRec(r.c,rec,{quiet:true,keep:true}))n++;else{btn.disabled=false;btn.textContent='Kalanları yükle';toast(n+' kayıt geri yüklendi, kalanlar yüklenemedi. Bağlantınızı kontrol edip “Kalanları yükle”ye basın.','bad');return}}}
   if(withSet){if(RESTORE.d.ayarlar)await saveSettings(RESTORE.d.ayarlar);if(Array.isArray(RESTORE.d.ekip))await saveTeam(RESTORE.d.ekip)}
   RESTORE=null;closeModal();toast(n+' kayıt geri yüklendi');
 }
@@ -3840,9 +3930,10 @@ document.addEventListener('click',async e=>{
   else if(a==='s-dl'&&SUN){const c=byId('clients',SUN.cid);if(c&&SUN.sel.size){const ids=SUN.list.filter(x=>SUN.sel.has(x));t.disabled=true;const cov=await sunumCovers(ids);t.disabled=false;saveFile('alici-sunumu-'+slug(c.ad)+'.html',sunumHtml(c,ids,cov))}}
   else if(a==='import'){openImport(col)}
   else if(a==='imp-go'){await runImport(t)}
-  else if(a==='exask'){exRefresh(true)}
+  else if(a==='exekle'){await exEkle()}
+  else if(a==='exask'){if(BULUT.acik&&exEkipte().length)await hesapYukle();exRefresh(true)}
   else if(a==='exno'){exRefresh(false)}
-  else if(a==='exyes'){t.disabled=true;let n=0;for(const c of COLS){for(const r of S[c].filter(x=>x.ornek)){if(await delRec(c,r.id))n++}}if(TEAM.some(m=>m.ornek))await saveTeam(TEAM.filter(m=>!m.ornek));toast(n+' örnek kayıt silindi');render();exRefresh(false)}
+  else if(a==='exyes'){await exSil()}
   else if(a==='ekip'){openEkip()}
   else if(a==='ek-add'&&EK){EK.push(newMember());ekRefresh();const el=$('#ek-'+(EK.length-1)+'-ad');if(el)el.focus()}
   else if(a==='ek-del'&&EK){EK.splice(+t.dataset.i,1);ekRefresh()}
@@ -3876,8 +3967,8 @@ document.addEventListener('click',async e=>{
   else if(a==='ph-add'){const f=$('#ph-file');if(f)f.click()}
   else if(a==='dc-add'){const f=$('#dc-file');if(f)f.click()}
   else if(a==='ph-cover'){const l=byId('listings',id);if(!l)return;const fs=fotos(l).slice();const [x]=fs.splice(+t.dataset.i,1);fs.unshift(x);if(await saveRec('listings',Object.assign({},l,{fotolar:fs})))toast('Kapak fotoğrafı değişti')}
-  else if(a==='ph-del'){await removeAsset('foto',id,+t.dataset.i)}
-  else if(a==='dc-del'){await removeAsset('belge',id,+t.dataset.i)}
+  else if(a==='ph-del'){if(eminMi(t,''))await removeAsset('foto',id,+t.dataset.i)}
+  else if(a==='dc-del'){if(eminMi(t,'Kaldır'))await removeAsset('belge',id,+t.dataset.i)}
   else if(a==='yg'){openYerGosterme(id)}
   else if(a==='yg-dl'&&YG){const c=byId('clients',YG.cid);const ids=[...document.querySelectorAll('[data-yg]:checked')].map(x=>x.dataset.yg);if(!c)return;if(!ids.length){toast('En az bir ilan seçin.','bad');return}saveFile('yer-gosterme-'+slug(c.ad)+'-'+($('#yg-tarih').value||isoToday())+'.html',ygHtml(c,ids,$('#yg-tarih').value||isoToday(),$('#yg-dan').value))}
   else if(a==='rem-off'){const r=byId('tasks',id);const m=remDismissed();if(r)m[id]=r.tarih+(r.saat||'');try{localStorage.setItem('pm-rem',JSON.stringify(m))}catch(x){}render()}
