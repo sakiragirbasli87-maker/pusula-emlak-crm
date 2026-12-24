@@ -1,8 +1,7 @@
 name: Siteyi yayınla (GitHub Pages)
 
+# Kendiliğinden çalışmaz: yalnızca ortak site güncellenir (24 Aralık 2026)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

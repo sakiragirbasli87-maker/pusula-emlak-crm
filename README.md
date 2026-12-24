@@ -4,7 +4,7 @@ Emlak ofisleri için Türkçe bir müşteri ve portföy yönetim uygulaması. Ar
 
 **Ortak uygulama:** https://pusula.sakiragirbasli87.workers.dev/ (Cloudflare Workers + D1 + Better Auth, girişli)
 
-**Yerel kopya:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ (GitHub Pages, veriler yalnızca o tarayıcıda)
+**Yerel kopya:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ (GitHub Pages, veriler yalnızca o tarayıcıda; artık güncellenmiyor)
 
 ## Özellikler
 

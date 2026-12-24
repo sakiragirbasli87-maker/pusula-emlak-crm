@@ -3,7 +3,7 @@
 Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutulur. Her önemli değişiklikten sonra güncellenir.
 
 - **Ortak uygulama (asıl adres):** https://pusula.sakiragirbasli87.workers.dev/ — Cloudflare Workers; e-posta ve şifreyle girilir, ekip aynı veritabanında çalışır.
-- **GitHub Pages kopyası:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — aynı `index.html`, ama girişsiz ve yalnızca o tarayıcıdaki veriyle çalışır.
+- **GitHub Pages kopyası:** https://sakiragirbasli87-maker.github.io/pusula-emlak-crm/ — aynı `index.html`, ama girişsiz ve yalnızca o tarayıcıdaki veriyle çalışır. **24 Aralık 2026'dan beri güncellenmiyor**; yalnızca ortak site güncellenir.
 - **Kaynak:** bu depodaki `index.html` (tek dosya, bağımsız site)
 - **Eski claude.ai sürümü:** https://claude.ai/artifact/HRw8WWgAdigQ7Q9rWSxeuZ — 105. sürümde donduruldu; artık güncellenmiyor. Ekibin o ana kadarki ortak kayıtları orada duruyor.
 
@@ -14,7 +14,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 1. Değişiklik `index.html` üzerinde yapılır.
 2. Masaüstü ve telefonda, açık ve koyu temada test edilir (bkz. bölüm 7).
 3. `npx wrangler deploy` ile Cloudflare'e yayınlanır (bkz. bölüm 4a).
-4. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi kendiliğinden güncellenir (iş akışının başarılı bittiği kontrol edilir).
+4. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi artık güncellenmez. Ortak site, kullanıcı onaylayınca `npx wrangler deploy` ile yayınlanır.
 
 ---
 
