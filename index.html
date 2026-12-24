@@ -1231,12 +1231,14 @@ html:root[data-theme="dark"] .toast.bad{color:#2A0E0B}
 @media (max-width:860px){.app .side .side-hesap span{display:none}.app .side .side-hesap{min-width:44px;justify-content:center}}
 /* panel yüzey kenarlığı */html:root[data-theme="light"] :is(.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog:not(:has(#ofisfrm)),.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px #C7D0DD!important}html:root[data-theme="dark"] :is(.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog:not(:has(#ofisfrm)),.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 0 0 1px #27354B!important}
 
-/* ══ cam yüzeyler: yalnızca sabit menüler (.side, .tabbar) ve Ayarlar penceresi. Malzeme Akış'taki "Cam" ayarı, tonlar Pusula laciverti ══ */
-:root{--cam:rgba(250,252,255,.88);--cam-p:rgba(247,250,255,.92);--cam-isik:linear-gradient(to bottom,rgba(255,255,255,.55),rgba(255,255,255,0) 55%);--cam-golge:0 0 0 1px rgba(15,35,70,.10),0 10px 30px rgba(20,40,80,.14),0 1px 3px rgba(20,40,80,.08);--cam-kenar:linear-gradient(90deg,#fff,rgba(255,255,255,.35) 26%,rgba(255,255,255,.35) 74%,#fff),linear-gradient(to bottom,rgba(255,255,255,.6),rgba(15,35,70,.05) 60%,rgba(15,35,70,.10));--mercek:rgba(46,99,196,.13);--mercek-g:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(46,99,196,.22),0 4px 12px rgba(20,40,80,.08)}
-:root[data-theme="dark"]{--cam:rgba(22,35,61,.9);--cam-p:rgba(18,29,51,.93);--cam-isik:linear-gradient(to bottom,rgba(255,255,255,.09),rgba(255,255,255,0) 45%);--cam-golge:0 10px 32px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.3);--cam-kenar:linear-gradient(90deg,rgba(190,212,255,.45),rgba(190,212,255,.08) 26%,rgba(190,212,255,.08) 74%,rgba(190,212,255,.45)),linear-gradient(to bottom,rgba(190,212,255,.28),rgba(190,212,255,.04) 50%,rgba(190,212,255,.12));--mercek:rgba(150,185,255,.17);--mercek-g:inset 0 .5px 0 rgba(255,255,255,.32),inset 0 0 0 .5px rgba(190,212,255,.18),0 4px 12px rgba(0,0,0,.25)}
-html:root :is(.side,.tabbar){background:var(--cam-isik),var(--cam);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);border-color:transparent;box-shadow:var(--cam-golge)}
-html:root .dialog:has(#ofisfrm){background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 120px),var(--cam-p);-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);border-color:transparent;box-shadow:var(--cam-golge)}
-:is(.side,.tabbar,.dialog:has(#ofisfrm))::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1.2px;pointer-events:none;background:var(--cam-kenar);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* ══ cam yüzeyler: yalnızca sabit menüler (.side, .tabbar) ve Ayarlar penceresi. "Berrak cam": renksiz, saydam, kenarı parlak ══ */
+:root{--cam:rgba(255,255,255,.5);--cam-p:rgba(255,255,255,.74);--cam-isik:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 55%);--cam-golge:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(15,35,70,.12);--cam-kenar:linear-gradient(90deg,#fff,rgba(255,255,255,.3) 26%,rgba(255,255,255,.3) 74%,#fff),linear-gradient(rgba(255,255,255,.8),rgba(0,0,0,.06) 60%,rgba(0,0,0,.14));--mercek:rgba(255,255,255,.62);--mercek-g:inset 0 1px 0 #fff,0 0 0 .5px rgba(15,35,70,.14),0 4px 12px rgba(0,0,0,.14)}
+:root[data-theme="dark"]{--cam:rgba(14,18,28,.54);--cam-p:rgba(14,18,28,.76);--cam-isik:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,0) 55%);--cam-golge:0 10px 32px rgba(0,0,0,.5);--cam-kenar:linear-gradient(90deg,rgba(255,255,255,.7),rgba(255,255,255,.08) 26%,rgba(255,255,255,.08) 74%,rgba(255,255,255,.7)),linear-gradient(rgba(255,255,255,.4),transparent 50%,rgba(255,255,255,.16));--mercek:rgba(255,255,255,.17);--mercek-g:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,.3)}
+html:root :is(.side,.tabbar,.dialog:has(#ofisfrm)){background:none;border-color:transparent;box-shadow:var(--cam-golge)}
+/* cam ayrı katmanda: Chromium yüksek çözünürlükte bulanık alanın alt şeridini net bırakıyor; katman alttan 30px uzatılıp geri kırpılır */
+.side::before,.tabbar>.cam,.dialog:has(#ofisfrm)::before{content:"";position:absolute;z-index:-1;inset:-1px -1px -31px;pointer-events:none;clip-path:inset(0 0 30px round var(--r-lg));background:var(--cam-isik),var(--cam);-webkit-backdrop-filter:blur(9px) saturate(1.9);backdrop-filter:blur(9px) saturate(1.9)}
+.dialog:has(#ofisfrm)::before{background:linear-gradient(rgba(255,255,255,.10),transparent 120px),var(--cam-p);-webkit-backdrop-filter:blur(18px) saturate(1.9);backdrop-filter:blur(18px) saturate(1.9)}
+:is(.side,.tabbar,.dialog:has(#ofisfrm))::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1.6px;pointer-events:none;background:var(--cam-kenar);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 /* camın ardında görünecek hafif ışık: yalnızca soldaki menünün altında, içerik zemini düz kalır */
 @media (min-width:861px){.ambient::before{content:"";position:absolute;inset:0 auto 0 0;width:300px;background:radial-gradient(150px 220px at 60px 90px,rgba(46,99,196,.34),transparent),radial-gradient(130px 220px at 150px 46%,rgba(127,168,234,.42),transparent),radial-gradient(150px 200px at 90px 92%,rgba(233,181,60,.22),transparent)}
 :root[data-theme="dark"] .ambient::before{background:radial-gradient(150px 240px at 60px 90px,rgba(70,118,210,.5),transparent),radial-gradient(130px 230px at 150px 48%,rgba(46,99,196,.34),transparent),radial-gradient(150px 200px at 90px 94%,rgba(233,181,60,.16),transparent)}}
@@ -1245,10 +1247,14 @@ html:root .nav a[aria-current="page"]{background:var(--mercek);box-shadow:inset 
 html:root .side :is(.nav a,.side-ofis,.side-foot,.brand small){color:var(--fg)}
 html:root .side .gs .inp{background:var(--surface)}
 @media (max-width:860px){
-  html:root{--cam:rgba(250,252,255,.95)}html:root[data-theme="dark"]{--cam:rgba(22,35,61,.96)}
+  /* perde: içerik menüye yaklaşırken zemine karışır; arkadaki yazı simgelere binmez, cam saydam kalabilir */
+  .app::before,.app::after{content:"";position:fixed;left:0;right:0;z-index:19;pointer-events:none}
+  .app::before{top:0;height:calc(env(safe-area-inset-top,0px) + 76px);background:linear-gradient(to bottom,var(--bg) 14%,transparent)}
+  .app::after{bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 92px);background:linear-gradient(to top,var(--bg) 16%,transparent)}
   html:root .tabbar a{z-index:1;color:var(--fg)}
   html:root .tabbar a[aria-current="page"]{color:var(--fg-strong)} /* seçimi yalnızca kayan mercek (.tabbar::before) gösterir; sekmenin kendi zemini yok */
   .tabbar::before{content:"";position:absolute;z-index:0;top:6px;bottom:6px;left:6px;width:calc((100% - 20px)/5);border-radius:22px;pointer-events:none;background:var(--mercek);box-shadow:var(--mercek-g);transform:translateX(calc(var(--sira,0)*(100% + 2px)));opacity:0}
+  #tabbar{display:contents}
   .tabbar:has([aria-current])::before{opacity:1}
   .tabbar:has(a:nth-child(2)[aria-current]){--sira:1}.tabbar:has(a:nth-child(3)[aria-current]){--sira:2}.tabbar:has(a:nth-child(4)[aria-current]){--sira:3}.tabbar:has(a:nth-child(5)[aria-current]){--sira:4}
 }
@@ -1310,7 +1316,7 @@ html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{co
   <main class="main" id="main" aria-live="polite"></main>
 </div>
 <p class="acilis" role="status">Kayıtlar yükleniyor…</p>
-<nav class="tabbar" id="tabbar" aria-label="Bölümler"></nav>
+<div class="tabbar"><i class="cam"></i><nav id="tabbar" aria-label="Bölümler"></nav></div>
 <dialog id="modal" class="overlay" aria-labelledby="dlg-title"></dialog>
 <div id="toast" class="toast" role="status" popover="manual"></div>
 
