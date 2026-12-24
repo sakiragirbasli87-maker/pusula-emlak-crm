@@ -195,6 +195,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   6. Kişi kendi telefonunu, unvanını ve rozet rengini `/api/profil` ile değiştirir. Açılış ekranı ve liste kapsamı cihazda durur (`pm-acilis`, `pm-kapsam`).
   7. Panel'deki Firma özeti yalnızca yöneticiye çizilir (`firmaOzet`). Alım = o dönemde portföye giren ilan.
 - ✔ **Aynı testin 19–25. bulguları düzeltildi** (24 Aralık; `testler/yetki.e2e.cjs` › düzen). `…Z` ile biten zamanlar `trZaman` ile Türkiye saatine çevrilir; m² fiyatı `m2Fiyat` ile yazılır; hafta görünümünde çakışan görevleri `haftaYer` yan yana dizer.
+- ✔ **Tasarım turu: taşma, hizalama, dokunma alanı** (24 Aralık; `testler/tasarim.e2e.cjs`). Geçerli kurallar: danışman adı (`.agent`) kesilmez, alt satıra iner; telefonda düğmeler en az 44×44 px; hafta görünümünde saatli görevin yüksekliği süreyi gösterdiği için 44 px kuralının dışındadır.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
   - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
