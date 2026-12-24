@@ -99,7 +99,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -200,6 +200,11 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   1. Örnek kayıt ve danışman `ornek:true` taşır, kimliği `ex<N>-…` olur; silme (`exSil`) yalnızca bu işarete bakar. Kaydı kopyalayan ya da birleştiren kod işareti gerçek kayda geçirmemeli.
   2. Silme kalıcıdır (çöp, dosya ve örnek danışman hesabı dahil). Örneğe bağlı gerçek kayıt değişmez, sayısı önce söylenir (`exBagli`). Yarım kalan ekleme ve silme aynı düğmeyle tamamlanır.
   3. Örnekler Firma özeti ve Raporlar'a girer; otomatik görevler işareti kaynağından alır; sıralı atama örnek danışmanı atlar.
+- ✔ **Görüşme ve teklif düzeltme, silme** (24 Aralık; `testler/duzelt.e2e.cjs`). Geçerli kurallar:
+  1. Satır yerinde açılır (`DZ`, `dzAc`, `dzKaydet`, `dzSil`). Görüşme çöpe gider; teklif fırsatın içindedir, silinince yalnızca bildirimdeki "Geri al" ile döner. Sil düğmesi silme yetkisi ister.
+  2. Son görüşme tarihi düzeltilen ya da silinen görüşmeden geldiyse kalanlara göre yenilenir (`gorusmeGeri`).
+  3. Pencere açıkken bildirim pencerenin içine taşınır (`toastShow`); dışarıda kalan düğme tıklanamaz.
+  4. Pencere yeniden çizilirken `.qa` satırlarına yazılan korunur (`yaziAl`, `yaziVer`).
 - İçe aktarmada hatalı satır atlanır ve söylenir; yedekten dönüşte alan kuralları uygulanmaz (eski kayıt kaybolmasın), kesilirse “Kalanları yükle” ile sürer.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
