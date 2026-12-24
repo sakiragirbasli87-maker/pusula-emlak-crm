@@ -32,7 +32,8 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 ## 3. Tasarım kuralları
 
 **Genel**
-- Düz yüzeyler. Cam efekti, bulanıklık, gradyan, parlama ve büyük gölge yok (sürüm 85'te kaldırıldı).
+- Düz yüzeyler. Cam efekti yalnızca iki yerde var (24 Aralık 2026'da istendi): sabit menüler (`.side`, `.tabbar`) ve Ayarlar penceresi. Malzeme Akış'taki "Cam" ayarından, tonlar Pusula lacivertinden; değerler `--cam`, `--cam-p`, `--cam-kenar`, `--mercek` değişkenlerinde. Kart, liste, form ve diğer pencereler düz kalır.
+- Camda yazı `--fg` rengindedir; menü yazısı bembeyaz ve simsiyah zemin üstünde en az 4,5 karşıtlık vermeli (`testler/foto-cam.e2e.cjs` ölçer). Saydamlığı azalt açıksa ya da tarayıcı bulanıklığı bilmiyorsa yüzey düz renge döner.
 - Yazı tipi: yalnızca sistem yazı tipi yığını (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …`). Hiçbir yazı tipi indirilmez, açılışta yerleşim kaymaz.
 - Açık ve koyu tema. Tema, sayfa çizilmeden önce `<html data-theme>` ile uygulanır; tercih `localStorage` içinde `pm-theme` anahtarında.
 
@@ -99,7 +100,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/foto-cam.e2e.cjs` (yeni ilanda fotoğraf, cam menü), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -143,7 +144,8 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 - Tıklamalar `data-act` öznitelikleriyle tek `click` işleyicisinden yönetilir. Kendi dinleyicisi olanlar yalnızca bağımsız parçalar: galeri, sürükle-bırak, menü, giriş hesapları.
 - Ayarlar bölümleri `SETX` listesinde: `tab` (sekme), `html`, isteğe bağlı `collect` (kaydederken okunan değerler).
 - Kategoriye özel ilan alanları `CAT_FIELDS`'te; kaydetme `saveRec`'te (müşteri değişiklik geçmişi → doğrulama → yazma sırasıyla).
-- CSS tek `<style id="pusula">` bloğunda; düz yüzey katmanı `!important` kullanıyor.
+- CSS tek `<style id="pusula">` bloğunda; düz yüzey katmanı `!important` kullanıyor (cam yüzeyler bu listede değildir).
+- Yeni ilan formunda seçilen fotoğraflar `FF` listesinde bekler; ilan kaydedildikten sonra `ffYukle` → `uploadFiles` ile yüklenir. Yükleme başarısız olsa da ilan kayıtlı kalır. Yarım formda fotoğraf saklanmaz, yeniden seçilmesi istenir.
 
 ---
 

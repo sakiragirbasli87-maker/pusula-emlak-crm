@@ -726,7 +726,9 @@ td.nw,.nw{white-space:nowrap}
   .task>.chip{grid-column:4;justify-self:start;margin-left:-6px}
 }
 .grid2{align-items:start}
-.side .side-rp+.side-ofis{margin-top:auto}
+@media (min-width:861px){.side .side-rp+.side-ofis{margin-top:auto}}
+/* telefonda kayıt azken üst menü boyuna uzamasın */
+@media (max-width:860px){.app{grid-template-rows:auto minmax(0,1fr)}.side{align-self:start}}
 @media (max-width:860px){
   .banner:is(.hint-ban,.rem){flex-wrap:nowrap}
   .banner:is(.hint-ban,.rem) .grow{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
@@ -1011,8 +1013,8 @@ td.nw,.nw{white-space:nowrap}
 .kpi-link{text-decoration:none;color:inherit;cursor:pointer;transition:box-shadow .2s,transform .15s}
 .kpi-link:hover{box-shadow:inset 0 0 0 1px rgba(46,99,196,.35),var(--glass-shadow)}
 .kpi-link:active{transform:scale(.99)}
-.side,.kpi,.panel,.lcard,.tablewrap,.task,.banner,.empty,.tabbar,.mcard,.cal-week,.dcard,.col .dcard,.d-box,.dialog,.toast,.pop,.gs-res,.mmenu-p{background:#FFFFFF!important;border-color:transparent!important;box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px rgba(15,35,70,.08)!important}
-:root[data-theme="dark"] .side,:root[data-theme="dark"] .kpi,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .lcard,:root[data-theme="dark"] .tablewrap,:root[data-theme="dark"] .task,:root[data-theme="dark"] .banner,:root[data-theme="dark"] .empty,:root[data-theme="dark"] .tabbar,:root[data-theme="dark"] .mcard,:root[data-theme="dark"] .cal-week,:root[data-theme="dark"] .dcard,:root[data-theme="dark"] .col .dcard,:root[data-theme="dark"] .d-box,:root[data-theme="dark"] .dialog,:root[data-theme="dark"] .toast,:root[data-theme="dark"] .pop,:root[data-theme="dark"] .gs-res,:root[data-theme="dark"] .mmenu-p{background:#16213A!important;box-shadow:0 0 0 1px rgba(255,255,255,.08)!important}
+.kpi,.panel,.lcard,.tablewrap,.task,.banner,.empty,.mcard,.cal-week,.dcard,.col .dcard,.d-box,.dialog:not(:has(#ofisfrm)),.toast,.pop,.gs-res,.mmenu-p{background:#FFFFFF!important;border-color:transparent!important;box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px rgba(15,35,70,.08)!important}
+:root[data-theme="dark"] .kpi,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .lcard,:root[data-theme="dark"] .tablewrap,:root[data-theme="dark"] .task,:root[data-theme="dark"] .banner,:root[data-theme="dark"] .empty,:root[data-theme="dark"] .mcard,:root[data-theme="dark"] .cal-week,:root[data-theme="dark"] .dcard,:root[data-theme="dark"] .col .dcard,:root[data-theme="dark"] .d-box,:root[data-theme="dark"] .dialog:not(:has(#ofisfrm)),:root[data-theme="dark"] .toast,:root[data-theme="dark"] .pop,:root[data-theme="dark"] .gs-res,:root[data-theme="dark"] .mmenu-p{background:#16213A!important;box-shadow:0 0 0 1px rgba(255,255,255,.08)!important}
 .dialog .d-box,.dialog.det2 .d-box,.dialog.det2 .dlg-b>section{background:#F5F7FB!important;box-shadow:0 0 0 1px rgba(15,35,70,.07)!important}
 :root[data-theme="dark"] .dialog .d-box,:root[data-theme="dark"] .dialog.det2 .dlg-b>section{background:#1C2945!important;box-shadow:0 0 0 1px rgba(255,255,255,.07)!important}
 .banner.warn{background:#FDF5E6!important}
@@ -1224,8 +1226,49 @@ html:root[data-theme="dark"] .toast.bad{color:#2A0E0B}
 .ek-giris>.hint{flex:1 1 180px;align-self:center;overflow-wrap:anywhere}.ek-giris .field{flex:1 1 180px}
 .hs-y{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.hs-y code{font-size:1rem;user-select:all}
 @media (max-width:860px){.app .side .side-hesap span{display:none}.app .side .side-hesap{min-width:44px;justify-content:center}}
-/* panel yüzey kenarlığı */html:root[data-theme="light"] :is(.side,.tabbar,.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog,.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px #C7D0DD!important}html:root[data-theme="dark"] :is(.side,.tabbar,.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog,.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 0 0 1px #27354B!important}
+/* panel yüzey kenarlığı */html:root[data-theme="light"] :is(.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog:not(:has(#ofisfrm)),.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 1px 2px rgba(20,40,80,.06),0 0 0 1px #C7D0DD!important}html:root[data-theme="dark"] :is(.kpi,.panel,.lcard,.tablewrap:not(.flat),.task,.banner,.empty:not(.panel .empty),.mcard,.cal-week,.dcard:not(.col .dcard),.tp-card,.d-box,.d-facts,.dialog:not(:has(#ofisfrm)),.toast,.pop,.gs-res,.mmenu-p,.dialog.det2 .dlg-b>section,.board .col){box-shadow:0 0 0 1px #27354B!important}
 
+/* ══ cam yüzeyler: yalnızca sabit menüler (.side, .tabbar) ve Ayarlar penceresi. Malzeme Akış'taki "Cam" ayarı, tonlar Pusula laciverti ══ */
+:root{--cam:rgba(255,255,255,.6);--cam-p:rgba(247,250,255,.86);--cam-isik:linear-gradient(to bottom,rgba(255,255,255,.55),rgba(255,255,255,0) 55%);--cam-golge:0 0 0 1px rgba(15,35,70,.10),0 10px 30px rgba(20,40,80,.14),0 1px 3px rgba(20,40,80,.08);--cam-kenar:linear-gradient(90deg,#fff,rgba(255,255,255,.35) 26%,rgba(255,255,255,.35) 74%,#fff),linear-gradient(to bottom,rgba(255,255,255,.6),rgba(15,35,70,.05) 60%,rgba(15,35,70,.10));--mercek:rgba(46,99,196,.13);--mercek-g:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(46,99,196,.22),0 4px 12px rgba(20,40,80,.08)}
+:root[data-theme="dark"]{--cam:rgba(24,38,66,.62);--cam-p:rgba(18,29,51,.8);--cam-isik:linear-gradient(to bottom,rgba(255,255,255,.09),rgba(255,255,255,0) 45%);--cam-golge:0 10px 32px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.3);--cam-kenar:linear-gradient(90deg,rgba(190,212,255,.45),rgba(190,212,255,.08) 26%,rgba(190,212,255,.08) 74%,rgba(190,212,255,.45)),linear-gradient(to bottom,rgba(190,212,255,.28),rgba(190,212,255,.04) 50%,rgba(190,212,255,.12));--mercek:rgba(150,185,255,.17);--mercek-g:inset 0 .5px 0 rgba(255,255,255,.32),inset 0 0 0 .5px rgba(190,212,255,.18),0 4px 12px rgba(0,0,0,.25)}
+html:root :is(.side,.tabbar){background:var(--cam-isik),var(--cam);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border-color:transparent;box-shadow:var(--cam-golge)}
+html:root .dialog:has(#ofisfrm){background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 120px),var(--cam-p);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border-color:transparent;box-shadow:var(--cam-golge)}
+:is(.side,.tabbar,.dialog:has(#ofisfrm))::after{content:"";position:absolute;inset:-1px;z-index:3;border-radius:inherit;padding:1.2px;pointer-events:none;background:var(--cam-kenar);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* camın ardında görünecek hafif ışık: yalnızca soldaki menünün altında, içerik zemini düz kalır */
+@media (min-width:861px){.ambient::before{content:"";position:absolute;inset:0 auto 0 0;width:300px;background:radial-gradient(150px 220px at 60px 90px,rgba(46,99,196,.34),transparent),radial-gradient(130px 220px at 150px 46%,rgba(127,168,234,.42),transparent),radial-gradient(150px 200px at 90px 92%,rgba(233,181,60,.22),transparent)}
+:root[data-theme="dark"] .ambient::before{background:radial-gradient(150px 240px at 60px 90px,rgba(70,118,210,.5),transparent),radial-gradient(130px 230px at 150px 48%,rgba(46,99,196,.34),transparent),radial-gradient(150px 200px at 90px 94%,rgba(233,181,60,.16),transparent)}}
+/* seçili satır: cam mercek; telefonda sekmeler arasında kayar */
+html:root .nav a[aria-current="page"]{background:var(--mercek);box-shadow:inset 3px 0 0 var(--gold),var(--mercek-g)}
+html:root .side :is(.nav a,.side-ofis,.side-foot,.brand small){color:var(--fg)}
+html:root .side .gs .inp{background:var(--surface)}
+@media (max-width:860px){
+  html:root .tabbar a{z-index:1;color:var(--fg)}
+  html:root .tabbar a[aria-current="page"]{background:none;box-shadow:none;color:var(--fg-strong)}
+  .tabbar::before{content:"";position:absolute;z-index:0;top:6px;bottom:6px;left:6px;width:calc((100% - 20px)/5);border-radius:22px;pointer-events:none;background:var(--mercek);box-shadow:var(--mercek-g);transform:translateX(calc(var(--sira,0)*(100% + 2px)));opacity:0}
+  .tabbar:has([aria-current])::before{opacity:1}
+  .tabbar:has(a:nth-child(2)[aria-current]){--sira:1}.tabbar:has(a:nth-child(3)[aria-current]){--sira:2}.tabbar:has(a:nth-child(4)[aria-current]){--sira:3}.tabbar:has(a:nth-child(5)[aria-current]){--sira:4}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){.tabbar::before{transition:transform .5s cubic-bezier(.32,1.25,.42,1)}}
+/* ayarlar: başlık ve alt çubuk aynı camın parçası; seçili bölüm mercek */
+html:root .set-nav .set-tabs button[aria-selected="true"]{background:var(--mercek)!important;box-shadow:var(--mercek-g)!important;border-radius:999px!important}
+@media (min-width:861px){html:root .set-nav{padding-bottom:8px}html:root .set-nav .set-tabs{padding:2px}html:root .set-nav .set-tabs button{padding-block:10px}}
+html:root .dialog:has(#ofisfrm) :is(.muted,.hint),html:root .set-nav .set-tabs button{color:var(--fg)}
+html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{color:var(--fg-strong)}
+/* saydamlığı azalt açıksa ya da tarayıcı bulanıklığı bilmiyorsa: eski düz yüzey */
+@media (prefers-reduced-transparency:reduce){:root{--cam:#fff;--cam-p:#fff}:root[data-theme="dark"]{--cam:#16213A;--cam-p:#16213A}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--cam:#fff;--cam-p:#fff}:root[data-theme="dark"]{--cam:#16213A;--cam-p:#16213A}}
+@media (prefers-contrast:more){:is(.side,.tabbar,.dialog:has(#ofisfrm))::after{background:var(--fg)}}
+/* yeni ilan formunda fotoğraf */
+.ff{display:flex;flex-direction:column;gap:8px}
+.ff .sb-drop{min-height:56px}
+.ff-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.ff-i{position:relative;aspect-ratio:1/1;border-radius:var(--r-sm);overflow:hidden;background:#13233D}
+.ff-i>button:first-child{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.ff-i img{display:block;width:100%;height:100%;object-fit:cover}
+.ff-i>button:first-child:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.ff-k{position:absolute;left:6px;bottom:6px;padding:3px 8px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:.72rem;font-weight:800;pointer-events:none}
+.ff-x{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.ff-x span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(19,35,61,.88);color:#fff;font-size:.8rem;line-height:1}
 </style>
 </head>
 <body>
@@ -1845,10 +1888,10 @@ function openModal(html,narrow,state){const m=$('#modal');
   const bt=$('#toast'),ba=toastAcik();if(m.contains(bt))document.body.append(bt);
   m.innerHTML='<div class="dialog'+(narrow==='wide'?' wide':narrow?' narrow':'')+'">'+html+'</div>';if(!m.open)m.showModal();if(ba)toastShow(bt);nameDialog();modalState=state||null;
   modalSnap=null;setTimeout(()=>{if(m.open)modalSnap=snapModal()},0);
-  const f=m.querySelector('[autofocus]')||m.querySelector('.dlg-b input:not([type=hidden]),.dlg-b select,.dlg-b textarea')||m.querySelector('button');if(f)f.focus()}
+  const f=m.querySelector('[autofocus]')||m.querySelector('.dlg-b input:not([type=hidden]):not([type=file]),.dlg-b select,.dlg-b textarea')||m.querySelector('button');if(f)f.focus()}
 function closeModal(){
   if(STG){const r=STG.res;STG=null;r(null)}
-  if(modalState&&modalState.kind==='form')yarimSil();
+  if(modalState&&modalState.kind==='form')yarimSil();ffBos();
   const m=$('#modal');if(m.open)m.close();const bt=$('#toast');if(m.contains(bt)){if(toastAcik())toastShow(bt);else document.body.append(bt)}m.innerHTML='';modalState=null;modalSnap=null;
   const o=modalOpener;modalOpener=null;
   if(o){let el=o.el&&o.el.isConnected?o.el:null;
@@ -1935,15 +1978,44 @@ function openForm(col,rec,preset){
   const r=Object.assign({},DEFAULTS[col],pre,rec||{});
   if(col==='clients')TP=talepsOf(r).map(t=>Object.assign({},t));
   const html='<form id="frm" novalidate><div class="dlg-h"><div class="grow"><span class="label">'+NAMES[col]+'</span><h2>'+(isNew?'Yeni '+NAMES[col].toLocaleLowerCase('tr'):esc(r.baslik||r.ad))+'</h2></div><button type="button" class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b">'+(kilit?lockNote(r):'')+formBody(col,r,isNew)+'<p class="hint" id="ferr" role="alert"></p></div>'+
+    '<div class="dlg-b">'+(kilit?lockNote(r):'')+(isNew&&col==='listings'?ffHtml():'')+formBody(col,r,isNew)+'<p class="hint" id="ferr" role="alert"></p></div>'+
     '<div class="dlg-f">'+(!isNew&&!kilit?'<div class="left" id="delzone"><button type="button" class="btn danger" data-act="delask">Sil</button></div>':'')+(col==='tasks'&&dl?'<button type="button" class="btn" data-act="ics-form">Takvime ekle (.ics)</button>':'')+'<button type="button" class="btn" data-act="close">'+(kilit?'Kapat':'Vazgeç')+'</button>'+(kilit?'':'<button type="submit" class="btn pri">'+(isNew?'Ekle':'Kaydet')+'</button>')+'</div></form>';
   openModal(html,col==='tasks',{kind:'form',col,rec:r,isNew});
-  if(col==='listings'){applyGrp();applyTur()}
+  if(col==='listings'){applyGrp();applyTur();ffCiz(true)}
   if(col==='deals'){applyStageSecs();applyIslem();updCalc()}
   if(!isNew&&!yetkim().devret&&r.danismanId&&col!=='tasks'){const e=$('#fld-danismanId');if(e){e.disabled=true;e.title='Sorumluyu yalnızca yönetici değiştirebilir'}}
   if(!isNew)modalState.base=formRec(col);
   if(kilit)$('#frm').querySelectorAll('.dlg-b input,.dlg-b select,.dlg-b textarea,.dlg-b button').forEach(e=>{e.disabled=true});
 }
+/* ---------- yeni ilan formunda fotoğraf: dosyalar bu listede bekler, ilan kaydedilince uploadFiles ile yüklenir ---------- */
+let FF=[];
+function ffBos(){FF.forEach(f=>URL.revokeObjectURL(f.url));FF=[]}
+function ffHtml(){ffBos();return !ASSETS?'':'<section class="ff" id="ff"><span class="label" id="ff-b">Fotoğraflar</span><div class="ff-l" id="ff-l" role="group" aria-labelledby="ff-b" hidden></div><label class="sb-drop" id="ff-drop"><input type="file" id="ff-file" accept="image/*" multiple hidden><span>'+ic('plus',14)+' <i style="font-style:normal" id="ff-t"></i></span><b id="ff-say" role="status"></b></label><p class="hint" id="ff-h"></p><input type="hidden" id="ff-n" value="0"></section>'}
+function ffCiz(ilk){const l=$('#ff-l');if(!l)return;const n=FF.length;l.hidden=!n;
+  l.innerHTML=FF.map((f,i)=>'<div class="ff-i"><button type="button" data-act="ff-kapak" data-i="'+i+'" aria-label="Fotoğraf '+(i+1)+(i?', kapak yap':', kapak')+'"><img src="'+f.url+'" alt=""></button>'+(i?'':'<span class="ff-k" aria-hidden="true">Kapak</span>')+'<button type="button" class="ff-x" data-act="ff-sil" data-i="'+i+'" aria-label="Fotoğraf '+(i+1)+', kaldır"><span aria-hidden="true">✕</span></button></div>').join('');
+  $('#ff-t').textContent=n?'Fotoğraf ekle':'Fotoğraf seç';$('#ff-drop').hidden=n>=12;$('#ff-say').textContent=n?n+' / 12':'';
+  $('#ff-h').textContent=n>1?'İlk fotoğraf kapak olur. Başka birini kapak yapmak için üzerine basın.':n?'Fotoğraflar kare kırpılır ve ilan eklenince yüklenir.':'En çok 12 fotoğraf. İsterseniz ilanı ekledikten sonra da yükleyebilirsiniz.';
+  if(!ilk){const h=$('#ff-n');h.value=FF.map(f=>f.no).join();h.dispatchEvent(new Event('change',{bubbles:true}))}}
+let ffNo=0,ffIs=null; /* ffIs: seçilenler açılırken Ekle'ye basılırsa kayıt bunu bekler */
+const ffEkle=files=>ffIs=(ffIs||Promise.resolve()).then(()=>ffAl(files));
+async function ffAl(files){const st=modalState,bozuk=[];let fazla=0;
+  for(const f of files){if(FF.length>=12){fazla++;continue}
+    if(f.size>20*1048576){bozuk.push(f.name+' (20 MB üstü)');continue}
+    const url=URL.createObjectURL(f);const im=new Image();im.src=url;let ok=true;try{await im.decode()}catch(e){ok=false}
+    if(modalState!==st||!$('#ff')){URL.revokeObjectURL(url);return}
+    if(!ok||FF.length>=12){URL.revokeObjectURL(url);if(ok)fazla++;else bozuk.push(f.name||'adsız');continue}
+    FF.push({file:f,url,no:++ffNo});ffCiz()}
+  const m=[bozuk.length?bozuk.length+' dosya açılamadı: '+bozuk.slice(0,3).join(', ')+(bozuk.length>3?'…':''):'',fazla?'En çok 12 fotoğraf eklenebilir; '+fazla+' fotoğraf atlandı':''].filter(Boolean).join('. ');if(m)toast(m,'bad')}
+/* İlan kaydedildikten sonra: önceki yükleme sürüyorsa sırasını bekler. İlan her durumda kayıtlı kalır */
+async function ffYukle(id,files){
+  await new Promise(r=>setTimeout(r,80)); /* afterSave'in gecikmeli mesajı yükleme sonucunun üstüne yazmasın */
+  for(let i=0;i<20&&!byId('listings',id);i++)await new Promise(r=>setTimeout(r,250));
+  while(FOTO_YUK)await new Promise(r=>setTimeout(r,300));
+  const l=byId('listings',id);if(!l||!canEdit(l)){toast('İlan eklendi, fotoğraflar yüklenemedi. İlanı açıp Fotoğraf ekle’ye basın.','bad');return}
+  await uploadFiles(files,'foto',id)}
+addEventListener('beforeunload',e=>{if(FOTO_YUK)e.preventDefault()});
+['dragover','dragleave','drop'].forEach(o=>document.addEventListener(o,e=>{const m=e.target.closest&&e.target.closest('#ff');if(!m||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;
+  e.preventDefault();$('#ff-drop').classList.toggle('over',o==='dragover');if(o==='drop')ffEkle([...e.dataTransfer.files])}));
 function collect(col){
   const fm=$('#frm');const out=Object.assign({},modalState.rec);
   SCHEMA[col].forEach(f=>{if(!f.k||f.t==='blank')return;if(f.t==='multi'){if(fm.querySelector('[name="'+f.k+'"]'))out[f.k]=[...fm.querySelectorAll('[name="'+f.k+'"]:checked')].map(x=>x.value);return}const el=fm.elements[f.k];if(!el)return;if(f.t==='check'){out[f.k]=!!el.checked;return}if(f.t==='tags'){out[f.k]=[...new Set(el.value.split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))];return}if(f.t==='url'){const u=el.value.trim();out[f.k]=u&&!/^https?:\/\//i.test(u)?'https://'+u:u;return}let v=el.value.trim();if(f.t==='number'){const pn=parseNum(v,{});v=v===''?'':(pn.err?num(v):pn.v)}if(f.t==='tel'&&v){const tn=telNorm(v);if(tn.disp)v=tn.disp}out[f.k]=v});
@@ -1972,7 +2044,7 @@ const YK='pm-yarim';let yarimZ=null,yarimBakildi=false;
 const yarimKim=()=>BULUT.acik&&BULUT.kisi?BULUT.kisi.uid:'';
 function yarimSil(){clearTimeout(yarimZ);try{localStorage.removeItem(YK)}catch(e){}}
 function yarimYaz(){clearTimeout(yarimZ);yarimZ=setTimeout(()=>{const s=modalState;if(!s||s.kind!=='form'||!$('#frm')||!modalDirty())return;
-  try{localStorage.setItem(YK,JSON.stringify({kim:yarimKim(),col:s.col,yeni:s.isNew,rec:formRec(s.col),base:s.base,sahip:[($('#own-ad')||{}).value||'',($('#own-tel')||{}).value||''],t:Date.now()}))}catch(e){}},300)}
+  try{localStorage.setItem(YK,JSON.stringify({kim:yarimKim(),col:s.col,yeni:s.isNew,rec:formRec(s.col),base:s.base,foto:FF.length,sahip:[($('#own-ad')||{}).value||'',($('#own-tel')||{}).value||''],t:Date.now()}))}catch(e){}},300)}
 ['input','change'].forEach(o=>document.addEventListener(o,e=>{if(e.target.closest&&e.target.closest('#frm'))yarimYaz()}));
 function yarimSor(){
   if(yarimBakildi||$('#modal').open||!canWrite)return;yarimBakildi=true;let y=null;try{y=JSON.parse(localStorage.getItem(YK)||'null')}catch(e){}
@@ -1980,7 +2052,7 @@ function yarimSor(){
   const ad=y.rec.baslik||y.rec.ad||y.rec.ozet||'';
   actionToast('Yarım kalan '+NAMES[y.col].toLocaleLowerCase('tr')+' formunuz duruyor'+(ad?': '+ad:'')+'.',[{label:'Devam et',fn:()=>yarimAc(y)},{label:'Sil',fn:yarimSil}],60000)}
 function yarimAc(y){
-  if(y.yeni)openForm(y.col,null,y.rec);
+  if(y.yeni){openForm(y.col,null,y.rec);if(y.foto&&$('#ff-h'))$('#ff-h').textContent='Seçtiğiniz '+y.foto+' fotoğraf saklanamadı; yeniden seçin.'}
   else{const live=byId(y.col,y.rec.id);if(!live||!canEdit(live)){yarimSil();toast('Bu kayıt silinmiş ya da başka danışmana geçmiş.','bad');return}
     openForm(y.col,live);modalState.base=y.base;const x=birlestir(y.col,y.rec);cakGoster(y.col,x.live,x.m,x.cak);if(!x.cak.length)$('#ferr').textContent=''}
   if(y.sahip&&y.sahip[0]&&$('#own-new')){$('#own-new').hidden=false;$('#own-ad').value=y.sahip[0];$('#own-tel').value=y.sahip[1]}
@@ -1999,6 +2071,7 @@ async function submitForm(){
     if(modalState!==st)return;
     if(var_){btn.disabled=false;const fe=$('#ferr');fe.style.color='var(--bad)';fe.innerHTML='<span class="dup-w"><b>Bu kişi ofiste başka bir danışmana kayıtlı.</b> Yöneticinize danışın. <button type="button" class="btn sm" data-act="dup-ok">Yine de '+(st.isNew?'ekle':'kaydet')+'</button></span>';fe.scrollIntoView({block:'nearest'});return}}
   if(col==='listings'){const na=$('#own-ad'),nt=$('#own-tel');if(na&&!$('#own-new').hidden&&na.value.trim()){const nid=await saveRec('clients',{ad:na.value.trim(),tel:nt.value.trim(),tip:rec.tur==='Kiralık'?'Ev sahibi':'Satıcı',sicaklik:'Ilık',kaynak:'',danismanId:rec.danismanId||''},{quiet:true});if(nid&&nid!==true)rec.sahipId=nid}}
+  if(modalState.isNew&&col==='listings')await ffIs;
   const ilk=modalState.rec,yeni=rec.danismanId,dv=rec.id&&yeni&&ilk.danismanId&&yeni!==ilk.danismanId?devirBagli(col,[ilk],yeni):[];
   let ok=await saveRec(col,rec,{birles:true}),kim='';
   for(let i=0;ok==='cakisma';i++){const x=birlestir(col,rec);
@@ -2006,7 +2079,7 @@ async function submitForm(){
     if(!canEdit(x.live)){writeErr({code:'yetki_yok'});ok=false;break}
     if(x.cak.length){cakGoster(col,x.live,x.m,x.cak);return}
     kim=tagName(x.live.guncelleyen)||'başka biri';ok=await saveRec(col,x.m,i<3?{birles:true}:undefined)}
-  if(ok){const wasNew=modalState.isNew;closeModal();toast(NAMES[col]+(wasNew?' eklendi':' kaydedildi')+(kim?'. '+kim+' aynı anda başka alanları değiştirmişti; ikisi de korundu.':''));devirSor(dv,yeni)}else btn.disabled=false;
+  if(ok){const wasNew=modalState.isNew,ff=wasNew&&col==='listings'?FF.map(f=>f.file):[];closeModal();toast(NAMES[col]+(wasNew?' eklendi':' kaydedildi')+(kim?'. '+kim+' aynı anda başka alanları değiştirmişti; ikisi de korundu.':''));devirSor(dv,yeni);if(ff.length)await ffYukle(ok,ff)}else btn.disabled=false;
 }
 
 
@@ -4033,6 +4106,7 @@ document.addEventListener('click',async e=>{
   else if(a==='of-save'){const box=t.closest('.of-add');const d=byId('deals',box.dataset.id);if(!d)return;const ofEl=box.querySelector('.of-tutar');const ofp=parseNum(ofEl.value,NUM_RULES.deals.tutar);if(ofp.err||ofp.v===''){setErr(ofEl,ofp.err||'Teklif tutarını girin.');ofEl.focus();return}clearErr(ofEl);const tutar=ofp.v;
     const of={tarih:box.querySelector('.of-tarih').value||isoToday(),tutar,taraf:box.querySelector('.of-taraf').value,durum:box.querySelector('.of-dur').value,not:box.querySelector('.of-n').value.trim()};
     t.disabled=true;if(await saveRec('deals',Object.assign({},d,{teklifler:(Array.isArray(d.teklifler)?d.teklifler:[]).concat([of])}))){toast('Teklif eklendi');snapYenile()}else t.disabled=false}
+  else if(a==='ff-sil'||a==='ff-kapak'){const i=+t.dataset.i,f=FF[i];if(!f)return;FF.splice(i,1);if(a==='ff-sil')URL.revokeObjectURL(f.url);else FF.unshift(f);ffCiz();const y=a==='ff-sil'?$('#ff-l [data-act="ff-sil"][data-i="'+Math.min(i,FF.length-1)+'"]'):$('#ff-l button');if(y)y.focus()}
   else if(a==='ph-add'){const f=$('#ph-file');if(f)f.click()}
   else if(a==='dc-add'){const f=$('#dc-file');if(f)f.click()}
   else if(a==='ph-cover'){const l=byId('listings',id);if(!l)return;const fs=fotos(l).slice();const [x]=fs.splice(+t.dataset.i,1);fs.unshift(x);if(await saveRec('listings',Object.assign({},l,{fotolar:fs})))toast('Kapak fotoğrafı değişti')}
@@ -4143,6 +4217,7 @@ document.addEventListener('change',async e=>{
   if(el.id==='sf-sel'){const x=savedFilters().find(y=>y.r===UI.route&&y.ad===el.value);if(x){UI.f=Object.assign({},UI.f,x.f);UI.q[UI.route]=x.q;render()}return}
   if(el.id==='rs-file'){if(el.files&&el.files[0]){if(!isAdmin()){toast('Geri yükleme yalnızca Yönetici rolündedir.','bad');return}await onRestoreFile(el.files[0])}return}
   if(el.id==='rp-a'||el.id==='rp-b'){UI[el.id==='rp-a'?'rpA':'rpB']=el.value;render();return}
+  if(el.id==='ff-file'){const fl=[...el.files];el.value='';await ffEkle(fl);return}
   if(el.id==='ph-file'){if(el.files&&el.files.length){const id=el.dataset.id;const fl=[...el.files];el.value='';await uploadFiles(fl,'foto',id)}return}
   if(el.id==='dc-file'){if(el.files&&el.files.length){const id=el.dataset.id;const fl=[...el.files];el.value='';await uploadFiles(fl,'belge',id)}return}
   if(el.classList.contains('of-durum')){const d=byId('deals',el.dataset.id);if(!d)return;const arr=(d.teklifler||[]).map(o=>Object.assign({},o));if(arr[+el.dataset.ofI]){arr[+el.dataset.ofI].durum=el.value;if(await saveRec('deals',Object.assign({},d,{teklifler:arr})))toast('Teklif durumu güncellendi')}return}
