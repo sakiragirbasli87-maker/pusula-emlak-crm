@@ -4,7 +4,10 @@
   "main": "sunucu/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "uygulama" },
+  "rules": [
+    { "type": "Data", "globs": ["**/*.png"], "fallthrough": true },
+    { "type": "Text", "globs": ["**/*.webmanifest", "**/uygulama/sw.js"], "fallthrough": true }
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },

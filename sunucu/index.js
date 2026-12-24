@@ -1,5 +1,11 @@
 // Pusula sunucusu: ortak kayıtlar (D1), dosyalar (R2), giriş (Better Auth), arayüz (index.html, koda gömülü).
 import ARAYUZ from '../index.html';
+import TANIM from '../uygulama/manifest.webmanifest';
+import SW from '../uygulama/sw.js';
+import S192 from '../uygulama/simge-192.png';
+import S512 from '../uygulama/simge-512.png';
+import SDOLU from '../uygulama/simge-dolu-512.png';
+import SAPPLE from '../uygulama/simge-apple-180.png';
 import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
 import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
@@ -504,9 +510,16 @@ async function musteri(req, env, url) {
   }
   return musteriSayfasi(sayfaYok(), 404);
 }
+/* Uygulama olarak yükleme dosyaları (uygulama/ klasörü); girişten önce de açıktır */
+const YUKLEME = {
+  '/manifest.webmanifest': [TANIM, 'application/manifest+json; charset=utf-8'], '/sw.js': [SW, 'text/javascript; charset=utf-8'],
+  '/simge-192.png': [S192, 'image/png'], '/simge-512.png': [S512, 'image/png'], '/simge-dolu-512.png': [SDOLU, 'image/png'], '/simge-apple-180.png': [SAPPLE, 'image/png'],
+};
 let etiket;
 async function arayuz(req, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
+  const y = Object.hasOwn(YUKLEME, url.pathname) && YUKLEME[url.pathname];
+  if (y) return new Response(req.method === 'HEAD' ? null : y[0], { headers: { 'content-type': y[1], 'cache-control': y[1] === 'image/png' ? 'public, max-age=86400' : 'no-cache', 'x-content-type-options': 'nosniff' } });
   if (url.pathname !== '/' && url.pathname !== '/index.html') return new Response('Sayfa bulunamadı', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (!etiket) {
     const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ARAYUZ));
