@@ -2987,10 +2987,13 @@ function fotoSec(r){
   const up=ASSETS&&!canEdit(r)?'':ASSETS?(fs.length<12?'<div><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button> <span class="hint">En çok 12; ilki kapak olur.</span></div>':'<p class="hint">12 fotoğraf sınırına ulaşıldı.</p>'):'<p class="hint">'+assetsNote()+'</p>';
   return '<section class="d-box span-all"><h3>Fotoğraflar <span class="muted">'+fs.length+'/12</span></h3>'+grid+up+'</section>';
 }
+/* Belgeyi yalnızca ilanın sorumlusu ve yönetici görür (sunucudaki ILAN_OZEL ile aynı kural); sorumlusu olmayan ilanda herkes görür */
+const belgeGor=r=>!BULUT.acik||isAdmin()||!r.danismanId||[r.danismanId,r.ikinciDanismanId].includes(meTag());
 function belgeSec(r){
+  if(!belgeGor(r))return '';
   const bs=Array.isArray(r.belgeler)?r.belgeler.filter(b=>b&&b.id):[];
   const list=bs.length?'<div class="rows">'+bs.map((b,i)=>'<div class="row"><span class="chip">'+esc(b.tur||'Diğer')+'</span><a class="grow lnk" href="'+esc(blobUrl(b.id))+'" target="_blank" rel="noopener">'+esc(b.ad||'Belge')+'</a>'+(ASSETS&&canEdit(r)?'<button type="button" class="btn sm danger" data-act="dc-del" data-id="'+esc(r.id)+'" data-i="'+i+'">Kaldır</button>':'')+'</div>').join('')+'</div>':'<p class="muted">Henüz belge yok.</p>';
-  const up=ASSETS&&!canEdit(r)?'':ASSETS?'<div class="qa"><select class="inp" id="dc-tur" aria-label="Belge türü">'+BELGE_TUR.map(x=>'<option>'+x+'</option>').join('')+'</select><button type="button" class="btn sm" data-act="dc-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Belge yükle</button><input type="file" id="dc-file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden data-id="'+esc(r.id)+'"></div><p class="hint">'+(BULUT.acik?'Belgeleri giriş yapmış bütün ekip üyeleri açabilir; kimlik gibi hassas belgeleri buna göre yükleyin.':'Belgeler bu tarayıcıda saklanır; bu cihazı kullanan herkes açabilir.')+'</p>':'<p class="hint">'+assetsNote()+'</p>';
+  const up=ASSETS&&!canEdit(r)?'':ASSETS?'<div class="qa"><select class="inp" id="dc-tur" aria-label="Belge türü">'+BELGE_TUR.map(x=>'<option>'+x+'</option>').join('')+'</select><button type="button" class="btn sm" data-act="dc-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Belge yükle</button><input type="file" id="dc-file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden data-id="'+esc(r.id)+'"></div><p class="hint">'+(BULUT.acik?(r.danismanId?'Belgeleri yalnızca ilanın sorumlusu ve yönetici görür.':'Bu ilanın sorumlusu yok; belgelerini bütün ekip görür. Gizlemek için sorumlu danışman seçin.'):'Belgeler bu tarayıcıda saklanır; bu cihazı kullanan herkes açabilir.')+'</p>':'<p class="hint">'+assetsNote()+'</p>';
   return '<section class="d-box span-all"><h3>Belgeler <span class="muted">'+bs.length+'</span></h3>'+list+up+'</section>';
 }
 let FOTO_YUK=false,GX_GIT=null; /* GX_GIT: yükleme bitince gösterilecek ilk yeni fotoğraf */

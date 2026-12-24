@@ -99,7 +99,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -182,7 +182,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   2. Komisyon iki danışman arasında `kisiKom` ile bölünür (rapor ve hedef). Ekipten çıkanın adı `SET.ayrilanlar` içinde durur (`kisiAd`).
   3. Geri dönüşü olmayan düğmeler `eminMi` ile ikinci basış ister.
   4. İlanı ya da müşteriyi açmış olmak yetki vermez; yalnızca sorumlu, ikinci danışman ve yönetici değiştirir. Görev ve etkileşimde açan kişi değiştirebilir.
-  5. İlanda `not` = Ekip notu (herkes), `ozelNot` = yalnızca sorumlu ve yönetici; sunucu `ILAN_GIZLI` ile çıkarır.
+  5. İlanda `not` = Ekip notu (herkes), `ozelNot` ve `belgeler` = yalnızca sorumlu ve yönetici; sunucu `ILAN_GIZLI` ve `ILAN_OZEL` ile çıkarır. Belge dosyasının adresi de denetlenir (`belgeDenetle`); fotoğraflar herkese açıktır (`testler/belge.e2e.cjs`).
   6. Kapora, Kazanıldı ve Kaybedildi'de `askSold` ilan durumunu (satışta açık görevleri de) sorar; kendiliğinden değiştirmez.
   7. Yarım form `pm-yarim` anahtarında cihazda durur; kaydedince, vazgeçince, çıkışta ve 7 gün sonra silinir.
   8. `/api/mukerrer`: numara göremediği bir müşteride kayıtlıysa danışmana yalnızca "var" döner.

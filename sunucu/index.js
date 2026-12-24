@@ -66,9 +66,9 @@ function duzenleyebilir(k, kol, eski, yeni) {
 // Görev ve etkileşimi ayrıca açan kişi ile bağlı müşterinin/fırsatın sorumlusu görür. Yönetici hepsini görür.
 const benim = (k, v) => !v.danismanId || v.danismanId === k.danismanId || v.ikinciDanismanId === k.danismanId;
 const BAGLI = ['tasks', 'activities'];
-const ILAN_GIZLI = ['sahipAd', 'sahipTel', 'ozelNot'], KOM_GIZLI = ['komisyon', 'taraf', 'ikinciPay', 'kapanisOran'];
+const ILAN_OZEL = ['ozelNot', 'belgeler'], ILAN_GIZLI = ['sahipAd', 'sahipTel', ...ILAN_OZEL], KOM_GIZLI = ['komisyon', 'taraf', 'ikinciPay', 'kapanisOran'];
 /** Görebildiği kaydın bu kişiye gönderilmeyen alanları */
-const gizliAlan = (k, kol, v) => (k.yonetici ? [] : kol === 'listings' && !benim(k, v) ? (k.y.sahip ? ['ozelNot'] : ILAN_GIZLI) : kol === 'deals' && !k.y.komisyon ? KOM_GIZLI : []);
+const gizliAlan = (k, kol, v) => (k.yonetici ? [] : kol === 'listings' && !benim(k, v) ? (k.y.sahip ? ILAN_OZEL : ILAN_GIZLI) : kol === 'deals' && !k.y.komisyon ? KOM_GIZLI : []);
 const ofisGorur = (k, kol) => (kol === 'clients' && k.y.musteri === 'ofis') || (kol === 'deals' && k.y.firsat === 'ofis');
 /** Satırları kişinin görebileceği hâle getirir: göremeyeceği kaydın içeriği (veri) null olur. */
 async function suz(env, k, satirlar) {
@@ -161,7 +161,7 @@ async function kayitYaz(env, k, kol, id, b) {
   if (ev) for (const a of gizliAlan(k, kol, ev)) {
     // Kapanış oranını satışı kapatan yazar; sonradan görmeyen kişi değiştiremez
     if (a === 'kapanisOran' && (veri.asama !== 'Kazanıldı' || ev.asama !== 'Kazanıldı')) { if (veri.asama !== 'Kazanıldı') delete veri[a]; continue; }
-    if (a in ev) veri[a] = ev[a]; else if (kol === 'deals') delete veri[a];
+    if (a in ev) veri[a] = ev[a]; else if (kol === 'deals' || a === 'belgeler') delete veri[a];
   }
   if (b.surum != null && b.surum !== eski.surum) throw new Hata(409, 'cakisma', { guncel: gor || satir(eski) });
   if (b.surum == null && ev) throw new Hata(409, 'cakisma', { guncel: gor });
@@ -240,6 +240,13 @@ async function ilanDosyalariniSil(env, veri) {
       await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(id).run();
     } catch (e) { console.error('dosya silinemedi', id, e && e.message); }
   }
+}
+/** Dosya bir ilanın belgesiyse yalnızca o ilanın sorumlusu ve yönetici ulaşır; fotoğraflar herkese açıktır. Belge mi, döner. */
+async function belgeDenetle(env, k, id) {
+  if (k.yonetici) return false;
+  const { results } = await env.DB.prepare("SELECT veri FROM kayit WHERE kol='listings' AND veri IS NOT NULL AND instr(json_extract(veri,'$.belgeler'),?1)>0").bind(id).all();
+  if (results.length && !results.some(r => benim(k, JSON.parse(r.veri)))) throw new Hata(403, 'yetki_yok');
+  return results.length > 0;
 }
 const hesapSil = (env, id) => env.DB.batch([...['session', 'account'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
 async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
@@ -443,11 +450,13 @@ async function api(req, env, url) {
   if (m) {
     const d = depo(env);
     if (y === 'GET') {
-      const o = await d.get(m[1]);
+      const belge = await belgeDenetle(env, k, m[1]), o = await d.get(m[1]);
       if (!o) throw new Hata(404, 'yok');
+      const ct = o.httpMetadata?.contentType || 'application/octet-stream';
       return new Response(o.body, { headers: {
-        'content-type': o.httpMetadata?.contentType || 'application/octet-stream',
-        'cache-control': 'private, max-age=31536000, immutable',
+        'content-type': ct,
+        // Belge tarayıcıda saklanmaz: ilan devredilince eski sorumlu açamasın
+        'cache-control': belge || ct === 'application/pdf' ? 'no-store' : 'private, max-age=31536000, immutable',
         'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", etag: o.httpEtag,
       } });
     }
@@ -455,6 +464,7 @@ async function api(req, env, url) {
       const r = await env.DB.prepare('SELECT yukleyen FROM dosya WHERE id=?1').bind(m[1]).first();
       if (!r) throw new Hata(404, 'yok');
       if (!k.yonetici && r.yukleyen !== k.etiket) throw new Hata(403, 'yetki_yok');
+      await belgeDenetle(env, k, m[1]);
       await d.delete(m[1]);
       await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(m[1]).run();
       return json({ tamam: true });
