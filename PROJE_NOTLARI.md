@@ -33,6 +33,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 **Genel**
 - Düz yüzeyler. Cam efekti yalnızca iki yerde var (24 Aralık 2026'da istendi): sabit menüler (`.side`, `.tabbar`) ve Ayarlar penceresi. Malzeme Akış'taki "Cam" ayarından, tonlar Pusula lacivertinden; değerler `--cam`, `--cam-p`, `--cam-kenar`, `--mercek` değişkenlerinde. Kart, liste, form ve diğer pencereler düz kalır.
+- Cam dolgusu bilgisayarda en az %88, telefonda en az %95 olmalı; parlak kenar katmanı simgelerin arkasında durur; alt menüde seçimi yalnızca `.tabbar::before` gösterir, sekmeye ayrıca zemin verilmez, bulanıklık 10-12 px: daha saydam ve daha bulanık denendi, telefon çözünürlüğünde bulanıklık çubuğun alt kısmında çizilmedi ve sayfadaki yazı simgelerin üstüne bindi. Görüntüler 3x çözünürlükte kontrol edilmeli.
 - Camda yazı `--fg` rengindedir; menü yazısı bembeyaz ve simsiyah zemin üstünde en az 4,5 karşıtlık vermeli (`testler/foto-cam.e2e.cjs` ölçer). Saydamlığı azalt açıksa ya da tarayıcı bulanıklığı bilmiyorsa yüzey düz renge döner.
 - Yazı tipi: yalnızca sistem yazı tipi yığını (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …`). Hiçbir yazı tipi indirilmez, açılışta yerleşim kaymaz.
 - Açık ve koyu tema. Tema, sayfa çizilmeden önce `<html data-theme>` ile uygulanır; tercih `localStorage` içinde `pm-theme` anahtarında.
