@@ -14,7 +14,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 1. Değişiklik `index.html` üzerinde yapılır.
 2. Masaüstü ve telefonda, açık ve koyu temada test edilir (bkz. bölüm 7).
 3. `npx wrangler deploy` ile Cloudflare'e yayınlanır (bkz. bölüm 4a).
-4. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi artık güncellenmez. Ortak site, kullanıcı onaylayınca `npx wrangler deploy` ile yayınlanır.
+4. Değişiklik bu depoda `main` dalına kaydedilir; GitHub Pages sitesi artık güncellenmez. Ortak site, testler geçince ayrıca onay beklenmeden `npx wrangler deploy` ile yayınlanır; kayıtları silen ya da veri yapısını geri dönülmez değiştiren işlerde önce kullanıcıya sorulur.
 
 ---
 
