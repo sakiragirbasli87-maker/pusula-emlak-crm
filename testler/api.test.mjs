@@ -61,7 +61,14 @@ else {
   r = await yab.i('GET', '/api/dosya/' + D); ok('dosya girişsiz okunamaz', r.s === 401, r);
   r = await dan.i('POST', '/api/dosya', new TextEncoder().encode('<script>alert(1)</script>')); ok('html yüklenemez', r.s === 415, r);
   r = await yon.i('POST', '/api/dosya', png); r = await dan.i('DELETE', '/api/dosya/' + r.d.id); ok('başkasının dosyasını silemez', r.s === 403, r);
+  { const jpg = new Uint8Array(200); jpg.set([0xff, 0xd8, 0xff, 0xe0]); const u = '/api/dosya/' + D + '/kucuk';
+    r = await yon.i('GET', u); ok('küçük kopya yoksa aslı gelir, saklanmaz', r.s === 200 && r.d.byteLength === png.length && r.h.get('cache-control') === 'no-store', r.s);
+    r = await yab.i('PUT', u, jpg); ok('küçük kopya girişsiz yazılamaz', r.s === 401, r); r = await dan.i('PUT', u, png); ok('küçük kopya yalnızca jpeg', r.s === 415, r);
+    r = await dan.i('PUT', u, jpg); ok('küçük kopya yazılır', r.s === 200, r); r = await yon.i('GET', u); ok('küçük kopya okunur', r.s === 200 && r.d.byteLength === 200, r.s);
+    r = await yab.i('GET', u); ok('küçük kopya girişsiz okunamaz', r.s === 401, r); r = await yon.i('GET', '/api/dosya/' + D); ok('aslı değişmez', r.d.byteLength === png.length, r.s);
+    r = await yon.i('POST', '/api/dosya', png); const Y = r.d.id; r = await dan.i('PUT', '/api/dosya/' + Y + '/kucuk', jpg); ok('başkasının fotoğrafına küçük kopya yazamaz', r.s === 403, r); }
   r = await dan.i('DELETE', '/api/dosya/' + D); ok('kendi dosyasını siler', r.s === 200, r);
+  r = await yon.i('GET', '/api/dosya/' + D + '/kucuk'); ok('silinince küçük kopya da gider', r.s === 404, r);
 }
 // İlanın mal sahibi: müşteri başka danışmanda olsa da ilanın sorumlusu görür
 r = await yon.i('PUT', '/api/kayit/clients/ms1', { veri: { ad: 'Sahip', tel: '0555', danismanId: Y } });

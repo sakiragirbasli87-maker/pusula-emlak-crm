@@ -67,7 +67,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.sm{padding:5px 9px;font-size:.82rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .field{display:flex;flex-direction:column;min-width:0}
-.field>span{font-size:.78rem;font-weight:600;color:var(--muted)}
+.field>:is(span:not(.sifre-k),label){font-size:.78rem;font-weight:600;color:var(--muted)}
 .field>span em{color:var(--bad);font-style:normal}
 .inp,select.inp,textarea.inp{width:100%;padding:8px 10px;min-width:0}
 textarea.inp{min-height:80px;resize:vertical}
@@ -367,7 +367,7 @@ html:not(.pm-ready) .tabbar{visibility:hidden}
 .when{background:rgba(15,35,70,.05)}
 .overlay{background:transparent}
 .dialog{color:var(--fg)}
-.dialog h2,.dialog h3,.dialog .label,.dialog .field>span,.dialog .dl dt,.dialog th,.dialog .big-price{color:var(--fg-strong)}
+.dialog h2,.dialog h3,.dialog .label,.dialog .field>span,.dialog .field>label,.dialog .dl dt,.dialog th,.dialog .big-price{color:var(--fg-strong)}
 .dialog .field>span.hint{color:var(--muted);font-weight:500}
 .toast{color:var(--fg)}
 .toast.bad{background:var(--bad);color:#fff}
@@ -1265,6 +1265,9 @@ html:root .set-nav .set-tabs button[aria-selected="true"]{background:var(--merce
 html:root .dialog{--muted:#3B4A63}html:root[data-theme="dark"] .dialog{--muted:#C0CBDD} /* cam üstünde ikincil yazı daha güçlü */
 html:root .dialog :is(.muted,.hint),html:root .set-nav .set-tabs button{color:var(--fg)}
 html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{color:var(--fg-strong)}
+/* iPhone, yazısı 16 pikselden küçük kutuya dokununca sayfayı büyütür */
+@media (max-width:860px),(hover:none) and (pointer:coarse){html:root :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"]),select,textarea){font-size:max(1rem,16px)}}
+.sifre-k{position:relative;display:block}.sifre-k .inp{padding-right:50px}.sifre-k .sifre-g{position:absolute;inset:0 0 0 auto;width:46px;min-height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--fg);cursor:pointer}.sifre-g .ck{display:none}.sifre-g[aria-pressed="true"] .ck{display:block}
 /* parlak kenar (::after) simgelerin arkasında çizilir */
 /* saydamlığı azalt açıksa ya da tarayıcı bulanıklığı bilmiyorsa: eski düz yüzey */
 @media (prefers-reduced-transparency:reduce){html:root{--cam:#fff;--cam-p:#fff}html:root[data-theme="dark"]{--cam:#16213A;--cam-p:#16213A}}
@@ -1769,7 +1772,7 @@ function filtBtn(vals){const n=vals.filter(Boolean).length;return '<button class
   '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Filtrele'+(n?'<span class="fcount" aria-label="'+n+' etkin filtre">'+n+'</span>':'')+'</button>'}
 const NIL='<i class="nil" aria-label="Girilmedi">—</i>';
 function lcard(l){
-  const yd=daysFrom(l.yetki);const mc=matchesForListing(l).length;const cv=coverOf(l);const ek=eksikOf(l);const g=grupOf(l);
+  const yd=daysFrom(l.yetki);const mc=matchesForListing(l).length;const f0=fotos(l)[0],cv=f0?kucukUrl(f0.id):'';const ek=eksikOf(l);const g=grupOf(l);
   const st=l.taslak?['warn','Taslak']:DUR_ST[l.durum||'Aktif']||DUR_ST.Aktif;const sp=specsOf(l).filter(([k,v])=>v).map(([k,v])=>k==='Oda'||k==='Net'?v:k==='Kat'?'Kat '+v:k==='Yaş'?v+' yaş':k+' '+v);
   const warn=[(yd!==null&&yd<=15&&(l.durum||'Aktif')==='Aktif')?'<span class="chip '+(yd<0?'bad':'warn')+'">Yetki '+(yd<0?'bitti':yd+' gün')+'</span>':'',ek.length?'<span class="chip warn" title="'+esc('Eksik: '+ek.join(', '))+'">⚠ Eksik bilgi</span>':'',l.ornek?'<span class="chip ex">Örnek</span>':''].join('');
   return '<button class="lcard lc2" data-act="det" data-col="listings" data-id="'+esc(l.id)+'">'+
@@ -1869,7 +1872,7 @@ function render(){brandSub();
     requestAnimationFrame(()=>document.documentElement.classList.add('pm-ready'));
   }
   D=scoped();
-  if(UI.route==='raporlar'&&allLoaded()&&!yetkim().rapor){UI.route='panel';history.replaceState(null,'','#panel')}
+  if(UI.route==='raporlar'&&allLoaded()&&!yetkim().rapor){UI.route='panel';history.replaceState(history.state,'','#panel')}
   renderNav();
   const ae=document.activeElement,fid=ae&&ae.id&&ae.closest&&ae.closest('#main')?ae.id:null,ss=ae&&ae.selectionStart;
   const fn={panel:vPanel,portfoy:vPortfoy,taslak:vTaslak,musteriler:vMusteriler,firsatlar:vFirsatlar,ajanda:vAjanda,raporlar:vRaporlar}[UI.route];
@@ -1889,6 +1892,17 @@ function route(){const h=location.hash.slice(1);const r=ROUTES[h]?h:'panel';if(r
 
 /* ---------- modallar ---------- */
 let modalState=null;
+/* Geri hareketi (iPhone'da kenardan kaydırma, tarayıcıda geri) önce açık pencereyi kapatır.
+   Pencere açılırken geçmişe bir adım eklenir; pencere düğmeyle kapanırsa o adım boşta kalır ve geri gidilirken atlanır. */
+let gcNo=0,gcBos=false;
+const gcYaz=(f,o)=>{try{history[f](o,'')}catch(e){}};
+{const d=history.state;if(d&&d.i!=null){gcNo=d.i;gcBos=!!d.p}else gcYaz('replaceState',{i:0})}
+function gcPencere(){const d=history.state;if(d&&d.p)return;gcBos=true;gcYaz('pushState',{i:++gcNo,p:1})}
+window.addEventListener('popstate',()=>{const d=history.state;
+  if(!d||d.i==null){gcBos=false;gcYaz('replaceState',{i:++gcNo});return}
+  const geri=d.i<gcNo,bos=gcBos;gcNo=d.i;gcBos=!!d.p;if(!geri)return;const m=$('#modal');
+  if(m.open){if($('#pop'))closePop();else requestClose();if(m.open)gcPencere();return}
+  if(bos)history.back()});
 /* Diyalog: açan öğeyi hatırla, odağı içeride tut, kaydedilmemiş değişiklikte onay iste */
 let modalOpener=null,modalSnap=null;
 function openerKey(el){if(!el||!el.dataset)return null;const d=el.dataset;return d.act?{act:d.act,col:d.col||'',id:d.id||''}:(el.id?{elId:el.id}:null)}
@@ -1900,7 +1914,7 @@ function modalDirty(){return !(modalState&&modalState.kind==='hesap')&&modalSnap
 function openModal(html,narrow,state){const m=$('#modal');
   if(!m.open){const ae=document.activeElement;modalOpener={el:ae,key:openerKey(ae)}}
   const bt=$('#toast'),ba=toastAcik();if(m.contains(bt))document.body.append(bt);
-  m.innerHTML='<div class="dialog'+(narrow==='wide'?' wide':narrow?' narrow':'')+'">'+html+'</div>';if(!m.open)m.showModal();if(ba)toastShow(bt);nameDialog();modalState=state||null;
+  m.innerHTML='<div class="dialog'+(narrow==='wide'?' wide':narrow?' narrow':'')+'">'+html+'</div>';if(!m.open){m.showModal();gcPencere()}if(ba)toastShow(bt);nameDialog();modalState=state||null;
   modalSnap=null;setTimeout(()=>{if(m.open)modalSnap=snapModal()},0);
   const f=m.querySelector('[autofocus]')||m.querySelector('.dlg-b input:not([type=hidden]):not([type=file]),.dlg-b select,.dlg-b textarea')||m.querySelector('button');if(f)f.focus()}
 function closeModal(){
@@ -2399,7 +2413,7 @@ async function exEkle(){
   const foto=exFoto(),V=exVeri(exOnEk()),top=V.k.length+1,yaz=()=>tercih('ornek',JSON.stringify(foto)),var_=(c,id)=>byId(c,id)||TRASH[c].some(x=>x.id===id);let n=1;
   yaz();exDurum('Ekleniyor… 1 / '+top);let ok=await exEkip(l=>l.concat(V.ekip.filter(a=>!l.some(x=>x.id===a.id))));
   for(const [col,id,r,ciz] of V.k){if(!ok)break;exDurum('Ekleniyor… '+(++n)+' / '+top);if(var_(col,id))continue;
-    if(ciz&&ASSETS){const f=foto[id]=foto[id]||[];try{while(f.length<ciz.length){f.push((await ASSETS.upload(await exCiz(...ciz[f.length]))).id);yaz()}}catch(e){ok=false;break}r.fotolar=f.map(i=>({id:i}))}
+    if(ciz&&ASSETS){const f=foto[id]=foto[id]||[];try{while(f.length<ciz.length){f.push((await fotoYolla(await exCiz(...ciz[f.length]))).id);yaz()}}catch(e){ok=false;break}r.fotolar=f.map(i=>({id:i}))}
     ok=await saveRec(col,Object.assign({id,ornek:true},r),{quiet:true,keep:true,birles:true});if(ok==='cakisma')ok=!!var_(col,id);else if(ok){delete foto[id];yaz()}}
   if(ok)await exArtik();exDurum('');toast(ok?'Örnekler eklendi':'Örneklerin bir bölümü eklenemedi. Bağlantınızı kontrol edip “Eklemeyi tamamla”ya basın.',ok?'':'bad');
 }
@@ -3065,6 +3079,13 @@ let ASSETS=null;
 const BELGE_TUR=['Yetki sözleşmesi','Tapu fotokopisi','Kimlik','Diğer'];
 const LOCAL_URL=new Map();
 const blobUrl=id=>LOCAL_URL.get(id)||'/api/dosya/'+id;
+/* Kartlarda ve küçük resimlerde küçük kopya kullanılır. Kopyası olmayan eski fotoğrafta sunucu aslını verir; yönetici görünce kopya hazırlanır. */
+const KUCUK=800,kucukUrl=id=>LOCAL_URL.get(id)||(BULUT.acik?'/api/dosya/'+id+'/kucuk':'/api/dosya/'+id);
+async function kucukYolla(id,kaynak){if(!BULUT.acik)return;try{const b=await createImageBitmap(kaynak),o=Math.min(1,KUCUK/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*o);c.height=Math.round(b.height*o);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);b.close();const f=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(f)await bApi('PUT','dosya/'+id+'/kucuk',null,f)}catch(e){}}
+async function fotoYolla(f,op){const r=await ASSETS.upload(f,op);kucukYolla(r.id,f);return r}
+const kucukBak=new Set();let kucukSira=Promise.resolve();
+document.addEventListener('load',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!BULUT.acik||t.naturalWidth<=KUCUK||!isAdmin())return;const m=/\/api\/dosya\/([a-f0-9]{32})\/kucuk$/.exec(t.src);if(!m||kucukBak.has(m[1]))return;kucukBak.add(m[1]);kucukSira=kucukSira.then(()=>kucukYolla(m[1],t))},true);
 /* Bağımsız site: fotoğraf ve belgeler tarayıcının IndexedDB deposunda tutulur */
 const FDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const r=indexedDB.open('pusula-dosyalar',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
   async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f',mode);const st=t.objectStore('f');let out;Promise.resolve(fn(st)).then(v=>{out=v});t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
@@ -3085,7 +3106,7 @@ const coverOf=l=>{const f=fotos(l);return f.length?blobUrl(f[0].id):''};
 function assetsNote(){return mode==='local'?'Bu tarayıcı fotoğraf ve belge saklamayı desteklemiyor.':'Fotoğraf ve belge deposu henüz açılmadı.'}
 function fotoSec(r){
   const fs=fotos(r);if(!fs.length&&ASSETS&&canEdit(r))return ''; /* ekleme alanı üstte */
-  const grid=fs.length?'<div class="gal">'+fs.map((f,i)=>'<figure class="gal-i'+(i===0?' cover':'')+'"><img src="'+esc(blobUrl(f.id))+'" alt="'+esc(r.baslik)+' fotoğraf '+(i+1)+'" loading="lazy" onerror="this.parentNode.classList.add(\'miss\')">'+(i===0?'<span class="chip">Kapak</span>':'')+(ASSETS&&canEdit(r)?'<div class="gal-a">'+(i?'<button type="button" class="btn sm" data-act="ph-cover" data-id="'+esc(r.id)+'" data-i="'+i+'">Kapak yap</button>':'')+'<button type="button" class="btn sm danger" data-act="ph-del" data-id="'+esc(r.id)+'" data-i="'+i+'">Kaldır</button></div>':'')+'</figure>').join('')+'</div>':'<p class="muted">Henüz fotoğraf yok.</p>';
+  const grid=fs.length?'<div class="gal">'+fs.map((f,i)=>'<figure class="gal-i'+(i===0?' cover':'')+'"><img src="'+esc(kucukUrl(f.id))+'" alt="'+esc(r.baslik)+' fotoğraf '+(i+1)+'" loading="lazy" onerror="this.parentNode.classList.add(\'miss\')">'+(i===0?'<span class="chip">Kapak</span>':'')+(ASSETS&&canEdit(r)?'<div class="gal-a">'+(i?'<button type="button" class="btn sm" data-act="ph-cover" data-id="'+esc(r.id)+'" data-i="'+i+'">Kapak yap</button>':'')+'<button type="button" class="btn sm danger" data-act="ph-del" data-id="'+esc(r.id)+'" data-i="'+i+'">Kaldır</button></div>':'')+'</figure>').join('')+'</div>':'<p class="muted">Henüz fotoğraf yok.</p>';
   const up=ASSETS&&!canEdit(r)?'':ASSETS?(fs.length<12?'<div><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button> <span class="hint">En çok 12; ilki kapak olur.</span></div>':'<p class="hint">12 fotoğraf sınırına ulaşıldı.</p>'):'<p class="hint">'+assetsNote()+'</p>';
   return '<section class="d-box span-all"><h3>Fotoğraflar <span class="muted">'+fs.length+'/12</span></h3>'+grid+up+'</section>';
 }
@@ -3105,7 +3126,7 @@ async function uploadFiles(files,kind,lid){
     if(FOTO_YUK){toast('Önceki fotoğraflar yükleniyor; bitince yeniden deneyin.','bad');return}
     const room=12-fotos(l).length;const arr=[...files].slice(0,room),fazla=files.length-arr.length;
     const yeni=[],acilmayan=[];let dur='',sira=0;FOTO_YUK=true;
-    try{for(const f0 of arr){toast('Fotoğraf yükleniyor: '+(++sira)+' / '+arr.length);try{const f=await cropSquare(f0);if(f===f0)throw {code:'unsupported_type'};yeni.push({id:(await ASSETS.upload(f,f.type?undefined:{type:'image/jpeg'})).id})}
+    try{for(const f0 of arr){toast('Fotoğraf yükleniyor: '+(++sira)+' / '+arr.length);try{const f=await cropSquare(f0);if(f===f0)throw {code:'unsupported_type'};yeni.push({id:(await fotoYolla(f,f.type?undefined:{type:'image/jpeg'})).id})}
       catch(e){if(['unsupported_type','too_large'].includes(e&&e.code))acilmayan.push(f0.name||'adsız');else{dur=assetErr(e);break}}}}finally{FOTO_YUK=false}
     const g=byId('listings',lid)||l;
     if(yeni.length)GX_GIT={id:lid,i:fotos(g).length};
@@ -4008,7 +4029,7 @@ function galHtml(r){const fs=fotos(r),n=fs.length,ekle=ASSETS&&canEdit(r)&&n<12;
   return '<div class="gx" data-gx="'+esc(r.id)+'" role="region" aria-roledescription="galeri" aria-label="'+esc(r.baslik)+' fotoğrafları">'+
     '<div class="gx-track" tabindex="0" aria-label="Fotoğraflar; sola ve sağa kaydırın ya da ok tuşlarını kullanın">'+fs.map((f,i)=>'<figure class="gx-slide" aria-label="'+(i+1)+' / '+n+'"><img src="'+esc(blobUrl(f.id))+'" alt="'+esc(r.baslik)+' – fotoğraf '+(i+1)+'" loading="'+(i<2?'eager':'lazy')+'" draggable="false" onerror="this.parentNode.classList.add(\'miss\')"></figure>').join('')+'</div>'+
     (n>1?'<button type="button" class="gx-nav prev" data-act="gx" data-v="-1" aria-label="Önceki fotoğraf"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="gx-nav next" data-act="gx" data-v="1" aria-label="Sonraki fotoğraf"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="gx-count" aria-live="polite">1 / '+n+'</span>':'')+
-    '</div>'+(n>1?'<div class="gx-thumbs" role="tablist" aria-label="Fotoğraf seç">'+fs.map((f,i)=>'<button type="button" class="gx-th'+(i===0?' on':'')+'" data-act="gx-go" data-i="'+i+'" role="tab" aria-selected="'+(i===0)+'" aria-label="Fotoğraf '+(i+1)+'"><img src="'+esc(blobUrl(f.id))+'" alt="" loading="lazy" draggable="false"></button>').join('')+'</div>':'')+(ekle?'<div class="gx-ekle"><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button><span class="hint">'+n+' / 12</span></div>'+inp:'')}
+    '</div>'+(n>1?'<div class="gx-thumbs" role="tablist" aria-label="Fotoğraf seç">'+fs.map((f,i)=>'<button type="button" class="gx-th'+(i===0?' on':'')+'" data-act="gx-go" data-i="'+i+'" role="tab" aria-selected="'+(i===0)+'" aria-label="Fotoğraf '+(i+1)+'"><img src="'+esc(kucukUrl(f.id))+'" alt="" loading="lazy" draggable="false"></button>').join('')+'</div>':'')+(ekle?'<div class="gx-ekle"><button type="button" class="btn sm" data-act="ph-add" data-id="'+esc(r.id)+'">'+ic('plus',12)+'Fotoğraf ekle</button><span class="hint">'+n+' / 12</span></div>'+inp:'')}
 /* Bilgisayardan sürüklenen fotoğraflar galerinin üzerine bırakılabilir */
 ['dragover','dragleave','drop'].forEach(o=>document.addEventListener(o,e=>{const m=e.target.closest&&e.target.closest('.d-media'),f=m&&m.querySelector('#ph-file');if(!f||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;
   e.preventDefault();m.classList.toggle('over',o==='dragover');if(o==='drop'&&e.dataTransfer.files.length)uploadFiles([...e.dataTransfer.files],'foto',f.dataset.id)}));
@@ -4486,8 +4507,8 @@ function sbPhotoUi(){const urls=(SBP&&SBP._imgs)||[];
 
 async function sbUploadPhotos(id,imgs,files){const l=byId('listings',id);if(!l||!ASSETS)return {ok:0,fail:imgs.length};
   const cur=fotos(l).slice();let ok=0,fail=0;
-  for(const u of imgs){if(cur.length>=12)break;const f=await sbFetchImg(u);if(!f){fail++;continue}try{const r=await ASSETS.upload(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){fail++}}
-  for(const f of files){if(cur.length>=12)break;try{const r=await ASSETS.upload(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){toast(assetErr(e),'bad');break}}
+  for(const u of imgs){if(cur.length>=12)break;const f=await sbFetchImg(u);if(!f){fail++;continue}try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){fail++}}
+  for(const f of files){if(cur.length>=12)break;try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){toast(assetErr(e),'bad');break}}
   if(ok)await saveRec('listings',Object.assign({},byId('listings',id)||l,{fotolar:cur}),{quiet:true});
   return {ok,fail}}
 
@@ -4538,12 +4559,17 @@ async function bApi(yontem,yol,veri,ham){
 }
 const bHata=e=>HATA_TR[e.code]||(e.code==='cok_deneme'?'Çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.':e.code==='baglanti'?'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.':'İşlem tamamlanamadı. Biraz sonra tekrar deneyin.');
 /* Tam ekran kapı: kurulum, giriş, ilk şifre */
+/* şifre kutusu: yazılanı gösteren düğmeyle; form gönderilirken yeniden gizlenir */
+const sifreAlan=(id,ad,ac,ek)=>'<div class="field"><label for="'+id+'">'+ad+'</label><span class="sifre-k"><input class="inp" id="'+id+'" type="password" autocomplete="'+ac+'" autocapitalize="none" spellcheck="false" '+(ek||'')+'><button type="button" class="sifre-g" data-sifre="'+id+'" aria-label="Şifreyi göster" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 10s3-5.500 8-5.500S18 10 18 10s-3 5.500-8 5.500S2 10 2 10Z"/><circle cx="10" cy="10" r="2.400"/><path class="ck" d="m4 16.500 12-13"/></svg></button></span></div>';
+function sifreGor(b,ac){const i=$('#'+b.dataset.sifre);if(!i)return;i.type=ac?'text':'password';b.setAttribute('aria-pressed',ac)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sifre-g');if(b)sifreGor(b,b.getAttribute('aria-pressed')!=='true')});
+document.addEventListener('submit',e=>e.target.querySelectorAll('.sifre-g').forEach(b=>sifreGor(b,false)),true);
 function bKapi(tur,not){return new Promise(coz=>{
   document.querySelectorAll('.app,#tabbar').forEach(x=>{x.inert=true});
   let k=$('#kapi');if(!k){k=document.createElement('div');k.id='kapi';document.body.appendChild(k)}
   const T={giris:['Giriş yapın','E-posta ve şifrenizle ofisinizin kayıtlarına ulaşın.','Giriş yap'],kurulum:['İlk kurulum','Bu hesap ofisin yöneticisi olur. Diğer çalışanların hesaplarını içeriden siz açarsınız.','Hesabı oluştur'],sifre:['Yeni şifre belirleyin','Size verilen geçici şifreyi yalnızca sizin bileceğiniz bir şifreyle değiştirin.','Şifreyi kaydet'],kurtar:['Şifrenizi yenileyin','Kurucu hesabının kurtarma kodunu ve yeni şifrenizi yazın. Danışmansanız ofis yöneticiniz Ayarlar › Ekip bölümünden yeni şifre verebilir.','Şifreyi yenile']}[tur];
   const kod=tur==='kurulum'?new URLSearchParams(location.search).get('kurulum')||'':'';
-  const alan=(id,ad,t,ac,ek)=>'<label class="field"><span>'+ad+'</span><input class="inp" id="'+id+'" type="'+t+'" autocomplete="'+ac+'" required '+(ek||'')+'></label>';
+  const alan=(id,ad,t,ac,ek)=>t==='password'?sifreAlan(id,ad,ac,'required'):'<label class="field"><span>'+ad+'</span><input class="inp" id="'+id+'" type="'+t+'" autocomplete="'+ac+'" required '+(ek||'')+'></label>';
   k.innerHTML='<form class="kapi-k" novalidate><div class="kapi-l">'+document.querySelector('.brand .logo').outerHTML.replace(/lg-/g,'kg-')+'<b>Pusula</b></div><h1>'+T[0]+'</h1><p class="muted">'+T[1]+'</p>'+
     (tur==='kurulum'?(kod?'':alan('kp-kod','Kurulum kodu','text','off'))+alan('kp-ad','Ad soyad','text','name'):'')+
     (tur==='sifre'?alan('kp-eski','Geçici şifre','password','current-password'):alan('kp-ep','E-posta','email','username','inputmode="email" autocapitalize="none"'))+
@@ -4558,7 +4584,7 @@ function bKapi(tur,not){return new Promise(coz=>{
     if(tur!=='giris'){if(v('kp-s').length<10){h.textContent=HATA_TR.sifre_kisa;return}if(v('kp-s')!==v('kp-s2')){h.textContent='Şifreler aynı değil.';return}}
     b.disabled=true;
     try{
-      if(tur==='kurulum'){await bApi('POST','kurulum',{kod:kod||v('kp-kod').trim(),ad:v('kp-ad'),eposta:v('kp-ep'),sifre:v('kp-s')});history.replaceState(null,'',location.pathname+location.hash)}
+      if(tur==='kurulum'){await bApi('POST','kurulum',{kod:kod||v('kp-kod').trim(),ad:v('kp-ad'),eposta:v('kp-ep'),sifre:v('kp-s')});history.replaceState(history.state,'',location.pathname+location.hash)}
       if(tur==='kurtar'){await bApi('POST','kurtarma',{eposta:v('kp-ep'),kod:v('kp-kk'),yeni:v('kp-s')});BULUT.kurtarildi=true;await bApi('POST','auth/sign-in/email',{email:v('kp-ep').trim(),password:v('kp-s')}).catch(()=>{})}
       else if(tur==='sifre')await bApi('POST','sifre',{eski:v('kp-eski'),yeni:v('kp-s')});
       else await bApi('POST','auth/sign-in/email',{email:v('kp-ep').trim(),password:v('kp-s')}).catch(x=>{if(x.durum===401||x.durum===400){x=new Error();x.code='giris'}throw x});
@@ -4631,15 +4657,15 @@ function openHesabim(){const k=BULUT.kisi;if(!k)return;const a=myAgent(),y=yetki
     '<div class="vstack"><h3>Tercihler</h3><p class="hint">Bu cihazda saklanır, seçtiğiniz anda geçerli olur.</p><div class="seg" role="group" aria-label="Görünüm">'+[['light','Açık'],['dark','Koyu']].map(([v,l])=>'<button type="button" data-act="theme" data-v="'+v+'" aria-pressed="'+(themeGet()===v)+'">'+l+'</button>').join('')+'</div><div class="fgrid two"><label class="field"><span>Açılış ekranı</span><select class="inp" data-nosnap data-tercih="acilis">'+op(Object.keys(ROUTES).filter(r=>r!=='taslak'&&(r!=='raporlar'||y.rapor)).map(r=>[r==='panel'?'':r,ROUTES[r]]),tercih('acilis'))+'</select></label>'+
       (yon?'':'<label class="field"><span>Listeler açılınca</span><select class="inp" data-nosnap data-tercih="kapsam">'+op([['','Benim kayıtlarım'],['ekip','Görebildiğim bütün kayıtlar']],tercih('kapsam'))+'</select></label>')+'</div></div>'+yukleHtml()+
     (yon?'':'<div class="vstack"><h3>Yetkilerim</h3><p class="hint">Yetkilerinizi yönetici belirler.</p><ul class="hs-yl">'+YETKI_F.map(([f,l,o])=>'<li>'+(o?'<span>'+l+'</span><b>'+o.find(x=>x[0]===y[f])[1]+'</b>':'<span>'+l+'</span><b class="'+(y[f]?'var':'yok')+'">'+(y[f]?'Var':'Yok')+'</b>')+'</li>').join('')+'</ul></div>')+
-    '<form id="hs-f" class="vstack" novalidate><h3>Şifre değiştir</h3><input type="email" value="'+esc(k.eposta)+'" autocomplete="username" hidden><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-e" type="password" autocomplete="current-password"></label><label class="field"><span>Yeni şifre (en az 10 karakter)</span><input class="inp" id="hs-y" type="password" autocomplete="new-password"></label><p class="f-err" id="hs-h" role="alert"></p><div><button class="btn" type="submit">Şifreyi değiştir</button></div></form>'+
+    '<form id="hs-f" class="vstack" novalidate><h3>Şifre değiştir</h3><input type="email" value="'+esc(k.eposta)+'" autocomplete="username" hidden>'+sifreAlan('hs-e','Mevcut şifre','current-password')+''+sifreAlan('hs-y','Yeni şifre (en az 10 karakter)','new-password')+'<p class="f-err" id="hs-h" role="alert"></p><div><button class="btn" type="submit">Şifreyi değiştir</button></div></form>'+
     '<div class="vstack"><h3>Diğer cihazlar</h3><p class="hint">Telefonunuzu kaybettiyseniz ya da başka bir bilgisayarda açık bıraktıysanız oradaki oturumları kapatın. Bu cihazda açık kalırsınız.</p><div><button type="button" class="btn" data-act="hs-diger">Diğer cihazlardan çıkış yap</button></div></div>'+
-    (k.sahip?'<form id="hs-k" class="vstack hs-kurtar" novalidate><h3>Kurtarma kodu</h3><p class="hint" id="hs-kd">Şifrenizi unutursanız bu kodla yenilersiniz.</p><label class="field"><span>Mevcut şifre</span><input class="inp" id="hs-ks" data-nosnap type="password" autocomplete="current-password"></label><p class="f-err" id="hs-kh" role="alert"></p><div><button class="btn" type="submit">Kod oluştur</button></div></form>':'')+'</div>'+
+    (k.sahip?'<form id="hs-k" class="vstack hs-kurtar" novalidate><h3>Kurtarma kodu</h3><p class="hint" id="hs-kd">Şifrenizi unutursanız bu kodla yenilersiniz.</p>'+sifreAlan('hs-ks','Mevcut şifre','current-password')+'<p class="f-err" id="hs-kh" role="alert"></p><div><button class="btn" type="submit">Kod oluştur</button></div></form>':'')+'</div>'+
     '<div class="dlg-f"><button class="btn danger" data-act="cikis">Çıkış yap</button><button class="btn" data-act="close">Kapat</button></div>',true,{kind:'hesap'});
   if(k.sahip)bApi('GET','kurtarma/kod').then(r=>{const d=$('#hs-kd');if(d)d.textContent=r.tarih?'Kodunuz '+fmtDate(r.tarih)+' tarihinde oluşturuldu. Yenisini oluşturursanız eskisi geçersiz olur.':'Henüz kodunuz yok. Şifrenizi unutursanız uygulamaya ancak bu kodla dönebilirsiniz.'}).catch(()=>{})}
 document.addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.tercih;if(!t)return;tercih(t,e.target.value);if(t==='kapsam'){UI.mine=e.target.value!=='ekip';render()}toast('Tercihiniz kaydedildi')});
-document.addEventListener('submit',async e=>{if(e.target.id!=='hs-p')return;e.preventDefault();const h=$('#hs-ph'),tel=$('#hs-tel').value.trim(),t=telNorm(tel),b=e.target.querySelector('button');h.textContent='';if(t.err){h.textContent=t.err;return}
+document.addEventListener('submit',async e=>{if(e.target.id!=='hs-p')return;e.preventDefault();const h=$('#hs-ph'),tel=$('#hs-tel').value.trim(),t=telNorm(tel),b=e.target.querySelector('button[type=submit]');h.textContent='';if(t.err){h.textContent=t.err;return}
   b.disabled=true;try{BULUT.al(await bApi('PUT','profil',{tel:t.disp||'',unvan:$('#hs-unvan').value.trim(),renk:(document.querySelector('[name="hs-renk"]:checked')||{}).value||''}));closeModal();toast('Bilgileriniz kaydedildi')}catch(x){h.textContent=bHata(x);b.disabled=false}},true);
-document.addEventListener('submit',async e=>{if(e.target.id!=='hs-k')return;e.preventDefault();const f=e.target,h=$('#hs-kh'),s=$('#hs-ks').value,b=f.querySelector('button');h.textContent='';if(!s){h.textContent='Mevcut şifrenizi yazın.';return}
+document.addEventListener('submit',async e=>{if(e.target.id!=='hs-k')return;e.preventDefault();const f=e.target,h=$('#hs-kh'),s=$('#hs-ks').value,b=f.querySelector('button[type=submit]');h.textContent='';if(!s){h.textContent='Mevcut şifrenizi yazın.';return}
   b.disabled=true;try{const r=await bApi('POST','kurtarma/kod',{sifre:s});f.innerHTML='<h3>Kurtarma kodu</h3><div class="hs-y"><b><code id="hs-kod">'+esc(r.kod)+'</code></b><span class="hint">Bir yere yazın ya da şifre kasanıza kaydedin. Bir daha gösterilmez ve bir kez kullanılır.</span><button type="button" class="btn sm" data-act="hs-kkop">Kodu kopyala</button></div>'}catch(x){h.textContent=bHata(x);b.disabled=false}},true);
 document.addEventListener('submit',async e=>{if(e.target.id!=='hs-f')return;e.preventDefault();const h=$('#hs-h'),y=$('#hs-y').value,es=$('#hs-e').value;h.textContent='';if(!es||y.length<10){h.textContent=es?HATA_TR.sifre_kisa:'Mevcut şifrenizi yazın.';return}
   try{await bApi('POST','sifre',{eski:es,yeni:y});closeModal();toast('Şifreniz değişti; diğer cihazlardaki oturumlarınız kapatıldı.')}catch(x){h.textContent=bHata(x)}},true);

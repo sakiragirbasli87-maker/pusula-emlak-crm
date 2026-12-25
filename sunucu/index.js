@@ -13,6 +13,7 @@ const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
 const ID = /^[A-Za-z0-9_.:~@+-]{1,200}$/;
 const EN_BUYUK_KAYIT = 512 * 1024;
 const EN_BUYUK_DOSYA = 20 * 1024 * 1024;
+const EN_BUYUK_KUCUK = 1024 * 1024;
 
 class Hata extends Error {
   constructor(durum, kod, ek) { super(kod); this.durum = durum; this.kod = kod; this.ek = ek; }
@@ -242,7 +243,7 @@ async function ilanDosyalariniSil(env, veri) {
   for (const id of new Set(liste.filter(x => /^[a-f0-9]{32}$/.test(x)))) {
     try {
       if (await env.DB.prepare('SELECT 1 FROM kayit WHERE instr(veri,?1)>0 LIMIT 1').bind(id).first()) continue;
-      await env.DOSYALAR.delete(id);
+      await env.DOSYALAR.delete([id, id + '-k']);
       await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(id).run();
     } catch (e) { console.error('dosya silinemedi', id, e && e.message); }
   }
@@ -452,6 +453,30 @@ async function api(req, env, url) {
     const r = await env.DB.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(boyut),0) AS b FROM dosya').first();
     return json({ adet: r.n, boyut: r.b });
   }
+  // Fotoğrafın kartlarda kullanılan küçük kopyası: aslının yanında '-k' ekiyle durur, kayıtlara yazılmaz.
+  m = yol.match(/^\/api\/dosya\/([a-f0-9]{32})\/kucuk$/);
+  if (m) {
+    const d = depo(env), id = m[1], belge = await belgeDenetle(env, k, id);
+    if (y === 'GET') {
+      const kopya = belge ? null : await d.get(id + '-k'), o = kopya || await d.get(id);
+      if (!o) throw new Hata(404, 'yok');
+      return new Response(o.body, { headers: {
+        'content-type': o.httpMetadata?.contentType || 'application/octet-stream', 'cache-control': kopya ? 'private, max-age=31536000, immutable' : 'no-store',
+        'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", etag: o.httpEtag,
+      } });
+    }
+    if (y === 'PUT') {
+      const r = await env.DB.prepare('SELECT yukleyen,tur FROM dosya WHERE id=?1').bind(id).first();
+      if (!r || !/^image\//.test(r.tur)) throw new Hata(404, 'yok');
+      if (belge || (!k.yonetici && r.yukleyen !== k.etiket)) throw new Hata(403, 'yetki_yok');
+      if (Number(req.headers.get('content-length')) > EN_BUYUK_KUCUK) throw new Hata(413, 'too_large');
+      const b = await req.arrayBuffer();
+      if (b.byteLength > EN_BUYUK_KUCUK) throw new Hata(413, 'too_large');
+      if (tur(new Uint8Array(b)) !== 'image/jpeg') throw new Hata(415, 'unsupported_type');
+      await d.put(id + '-k', b, { httpMetadata: { contentType: 'image/jpeg' } });
+      return json({ tamam: true });
+    }
+  }
   m = yol.match(/^\/api\/dosya\/([a-f0-9]{32})$/);
   if (m) {
     const d = depo(env);
@@ -471,7 +496,7 @@ async function api(req, env, url) {
       if (!r) throw new Hata(404, 'yok');
       if (!k.yonetici && r.yukleyen !== k.etiket) throw new Hata(403, 'yetki_yok');
       await belgeDenetle(env, k, m[1]);
-      await d.delete(m[1]);
+      await d.delete([m[1], m[1] + '-k']);
       await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(m[1]).run();
       return json({ tamam: true });
     }

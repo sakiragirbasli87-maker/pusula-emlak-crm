@@ -9,7 +9,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   const y = await ac({ viewport: { width: 1366, height: 900 } });
   await y.goto(K + '/?kurulum=yerel-kod'); await y.waitForSelector('#kp-ad');
   await y.screenshot({ path: CIK + '/1-kurulum.png' });
-  await y.fill('#kp-ad', 'Ayşe Yılmaz'); await y.fill('#kp-ep', 'ayse@ornek.com'); await y.fill('#kp-s', 'ayse-sifre-1'); await y.fill('#kp-s2', 'ayse-sifre-1'); await y.click('#kapi button');
+  await y.fill('#kp-ad', 'Ayşe Yılmaz'); await y.fill('#kp-ep', 'ayse@ornek.com'); await y.fill('#kp-s', 'ayse-sifre-1'); await y.fill('#kp-s2', 'ayse-sifre-1'); await y.click('#kapi button[type=submit]');
   await y.waitForSelector('#hesabim:not([hidden])'); await y.waitForTimeout(800);
   ok('kurulum sonrası giriş', !(await y.$('#kapi'))); ok('kod adresten silindi', !y.url().includes('kurulum'));
   ok('eşitleme durumu', /eşitlendi/.test(await y.textContent('#sync')), await y.textContent('#sync'));
@@ -21,9 +21,9 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   const gecici = await y.textContent('.hs-y code'); await y.screenshot({ path: CIK + '/2-ekip.png' }); ok('geçici şifre', gecici.length === 14); await kapat(y);
   const d = await ac({ ...devices['iPhone 13'], colorScheme: 'dark' });
   await d.goto(K); await d.waitForSelector('#kp-ep'); await d.screenshot({ path: CIK + '/3-giris.png' });
-  await d.fill('#kp-ep', 'burak@ornek.com'); await d.fill('#kp-s', 'yanlis-sifre'); await d.click('#kapi button'); await d.waitForFunction(() => document.querySelector('#kp-h').textContent); ok('yanlış şifre iletisi', /yanlış/.test(await d.textContent('#kp-h')));
-  await d.fill('#kp-s', gecici); await d.click('#kapi button'); await d.waitForSelector('#kp-eski');
-  await d.fill('#kp-eski', gecici); await d.fill('#kp-s', 'burak-sifre-1'); await d.fill('#kp-s2', 'burak-sifre-1'); await d.click('#kapi button');
+  await d.fill('#kp-ep', 'burak@ornek.com'); await d.fill('#kp-s', 'yanlis-sifre'); await d.click('#kapi button[type=submit]'); await d.waitForFunction(() => document.querySelector('#kp-h').textContent); ok('yanlış şifre iletisi', /yanlış/.test(await d.textContent('#kp-h')));
+  await d.fill('#kp-s', gecici); await d.click('#kapi button[type=submit]'); await d.waitForSelector('#kp-eski');
+  await d.fill('#kp-eski', gecici); await d.fill('#kp-s', 'burak-sifre-1'); await d.fill('#kp-s2', 'burak-sifre-1'); await d.click('#kapi button[type=submit]');
   await d.waitForSelector('#hesabim:not([hidden])'); await d.waitForTimeout(800); await d.screenshot({ path: CIK + '/4-telefon.png' });
   ok('danışman yönetici değil', await d.evaluate(() => document.documentElement.classList.contains('not-admin'))); ok('kim olduğunuz sorulmaz', !(await d.evaluate(() => document.querySelector('#modal').open)));
   ok('telefonda taşma yok', await d.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -58,7 +58,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   }
   await y.evaluate(() => { location.hash = 'portfoy'; }); await y.reload(); await y.waitForSelector('#hesabim:not([hidden])'); await y.waitForTimeout(700); ok('yenileyince oturum ve veri duruyor', await y.evaluate(() => /Akhisar 2\+1/.test(document.querySelector('#main').textContent)));
   await d.click('#hesabim'); await d.waitForSelector('#hs-f'); ok('danışmanda kurtarma kodu bölümü yok', !(await d.$('#hs-k'))); await kapat(d);
-  await y.click('#hesabim'); await y.waitForFunction(() => /Henüz kodunuz yok/.test(document.querySelector('#hs-kd').textContent)); await y.fill('#hs-ks', 'ayse-sifre-1'); await y.screenshot({ path: CIK + '/k-hesap.png' }); await y.click('#hs-k button'); await y.waitForSelector('#hs-kod'); const kod = await y.textContent('#hs-kod'); await y.screenshot({ path: CIK + '/k-kod.png' });
+  await y.click('#hesabim'); await y.waitForFunction(() => /Henüz kodunuz yok/.test(document.querySelector('#hs-kd').textContent)); await y.fill('#hs-ks', 'ayse-sifre-1'); await y.screenshot({ path: CIK + '/k-hesap.png' }); await y.click('#hs-k button[type=submit]'); await y.waitForSelector('#hs-kod'); const kod = await y.textContent('#hs-kod'); await y.screenshot({ path: CIK + '/k-kod.png' });
   for (const yol of ['.dlg-h [data-act="close"]', '.dlg-f [data-act="close"]', 'Escape']) { await y.fill('#hs-e', 'tarayici-doldurdu'); if (yol === 'Escape') await y.keyboard.press(yol); else await y.click('#modal ' + yol); await y.waitForTimeout(300); ok('Hesabım sormadan kapanır: ' + yol, await y.evaluate(() => !document.querySelector('#modal').open)); await y.click('#hesabim'); await y.waitForSelector('#hs-f'); await y.waitForTimeout(200); }
   await y.click('[data-act="cikis"]'); await y.waitForSelector('#kp-ep'); ok('çıkış', true);
   await y.setViewportSize({ width: 390, height: 844 }); await y.fill('#kp-ep', 'ayse@ornek.com'); await y.screenshot({ path: CIK + '/k-giris.png' }); await y.click('#kp-gec'); await y.waitForSelector('#kp-kk'); ok('e-posta taşınır', await y.inputValue('#kp-ep') === 'ayse@ornek.com');
