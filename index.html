@@ -1974,7 +1974,7 @@ function fieldHtml(f,rec){
   const grp=f.grp?' data-grp="'+f.grp.join(' ')+'"'+(f.grp.includes(grupOf(rec))?'':' hidden'):'';
   if(f.t==='multi'){const arr=Array.isArray(v)?v:[];return '<div'+grp+' class="field'+cls+'"><span>'+esc(f.l)+'</span><div class="chk-grid">'+f.o.map(o=>'<label class="chk"><input type="checkbox" class="check" name="'+f.k+'" value="'+esc(o)+'"'+(arr.includes(o)?' checked':'')+'> '+esc(o)+'</label>').join('')+'</div></div>'}
   let inp,hint=f.hint;
-  if(f.t==='select')inp='<select class="inp" id="'+id+'" name="'+f.k+'">'+f.o.map(o=>'<option value="'+esc(o)+'"'+(String(v)===o?' selected':'')+'>'+(o===''?'Seçilmedi':esc(o))+'</option>').join('')+'</select>';
+  if(f.t==='select')inp='<select class="inp" id="'+id+'" name="'+f.k+'">'+(v&&!f.o.includes(String(v))?f.o.concat(String(v)):f.o).map(o=>'<option value="'+esc(o)+'"'+(String(v)===o?' selected':'')+'>'+(o===''?'Seçilmedi':esc(o))+'</option>').join('')+'</select>';
   else if(f.t==='ref'){const items=S[f.col].slice().sort((a,b)=>lower(a.ad||a.baslik).localeCompare(lower(b.ad||b.baslik),'tr'));inp='<select class="inp" id="'+id+'" name="'+f.k+'"><option value="">Seçilmedi</option>'+items.map(o=>'<option value="'+esc(o.id)+'"'+(v===o.id?' selected':'')+'>'+esc(o.ad||o.baslik)+'</option>').join('')+(v&&!items.some(o=>o.id===v)?'<option value="'+esc(v)+'" selected>'+esc(relName(f.col,v))+'</option>':'')+'</select>'}
   else if(f.t==='agent'){const known=TEAM.some(a=>a.id===v);inp='<select class="inp" id="'+id+'" name="'+f.k+'"><option value="">Atanmadı</option>'+TEAM.map(a=>'<option value="'+esc(a.id)+'"'+(v===a.id?' selected':'')+'>'+esc(a.ad)+'</option>').join('')+(v&&!known?'<option value="'+esc(v)+'" selected>'+esc(kisiAd(v))+'</option>':'')+'</select>';if(!TEAM.length)hint='Danışman eklemek için: Ayarlar → Ekip ve erişim'}
   else if(f.t==='tags')inp='<input class="inp" id="'+id+'" name="'+f.k+'" value="'+esc(Array.isArray(v)?v.join(', '):v)+'" placeholder="etiket1, etiket2">';
@@ -3852,7 +3852,7 @@ function listingDetail(r){
   const id=esc(r.id),g=grupOf(r),taslakEksik=r.taslak?draftMissing(r):[];
   const m=mapUrl(r);const links=(m?'<a class="lnk" href="'+esc(m)+'" target="_blank" rel="noopener">Haritada aç</a>':'')+PORTALS.filter(([k])=>safeUrl(r[k])).map(([k,l])=>'<a class="lnk" href="'+esc(safeUrl(r[k]))+'" target="_blank" rel="noopener">'+l+'</a>').join('');
   /* Sahibinden taslağı: konumu eksikse saklanan metinden, metin yoksa ilandan yeniden */
-  const sb=r.kaynakPortal!=='Sahibinden'||!canEdit(r)?'':!r.sbMetin?'<button type="button" class="btn sm" data-act="sb-open" data-id="'+id+'">Sahibinden’den yeniden aktar</button>':!r.il||!r.ilce||!r.mahalle?'<button type="button" class="btn sm" data-act="sb-reread" data-id="'+id+'">Sahibinden metnini yeniden oku</button>':'';
+  const sb=r.kaynakPortal!=='Sahibinden'||!canEdit(r)?'':!r.sbMetin?'<button type="button" class="btn sm" data-act="sb-open" data-id="'+id+'">Sahibinden’den yeniden aktar</button>':!r.il||!r.ilce||!r.mahalle||Object.keys(sbFill(r,sbParse(r.portalSahibinden||'',r.sbMetin,''))).length?'<button type="button" class="btn sm" data-act="sb-reread" data-id="'+id+'">Sahibinden metnini yeniden oku</button>':'';
   const tools='<div class="d-tools">'+sb+(canWrite?'<button class="btn sm" data-act="newtask" data-l="'+id+'">Görev ekle</button>':'')+'<button class="btn sm" data-act="cma" data-id="'+id+'">Pazar analizi</button><button class="btn sm" data-act="gorsel" data-id="'+id+'">Paylaşım görseli</button>'+(canShare(r)?'<button class="btn sm" data-act="paylas" data-id="'+id+'">Müşteriye link gönder</button><button class="btn sm" data-act="sunum-ac" data-id="'+id+'">Sunum görünümü</button>':'')+'</div>';
   const ozet='<div class="d-hero"><div class="d-main"><div class="big-price">'+moneyU(num(r.fiyat),r.paraBirimi)+(r.tur==='Kiralık'?' <small class="muted">/ ay</small>':'')+'</div><p class="muted">'+loc(r)+(m2Fiyat(r)?' · '+m2Fiyat(r)+' / '+(g==='arazi'?'m²':'net m²'):'')+'</p>'+(links?'<div class="d-links">'+links+'</div>':'')+'</div>'+tools+'</div>'+factsHtml(specsOf(r));
   const gal=galHtml(r);
@@ -4292,10 +4292,12 @@ async function cropSquare(file){
 }
 
 /* ---------- Sahibinden metin ayrıştırıcı ---------- */
-const SB_LBL=[['İlan No','portalNo'],['İlan Tarihi','ilanTarihi'],['Emlak Tipi','_tip'],['m² (Brüt)','brut'],['m² (Net)','net'],['Oda Sayısı','oda'],['Bina Yaşı','binaYasi'],['Bulunduğu Kat','kat'],['Kat Sayısı','katSayisi'],['Isıtma','isitma'],['Banyo Sayısı','banyo'],['Mutfak','mutfak'],['Balkon','_balkon'],['Asansör','_asansor'],['Otopark','otopark'],['Eşyalı','_esyali'],['Kullanım Durumu','kullanim'],['Site İçerisinde','_site'],['Site Adı','siteAdi'],['Aidat (TL)','aidat'],['Krediye Uygun','krediye'],['Tapu Durumu','tapu'],['Kimden','kimden'],['Takas','takas'],['Depozito (TL)','depozito'],['Ada No','_ada'],['Parsel No','_parsel'],['İmar Durumu','imar'],['Kaks (Emsal)','kaks'],['m²','_m2']];
+const SB_LBL=[['İlan No','portalNo'],['İlan Tarihi','ilanTarihi'],['Emlak Tipi','_tip'],['m² (Brüt)','brut'],['m² (Net)','net'],['Oda Sayısı','oda'],['Bina Yaşı','binaYasi'],['Bulunduğu Kat','kat'],['Kat Sayısı','katSayisi'],['Isıtma','isitma'],['Banyo Sayısı','banyo'],['Mutfak','mutfak'],['Balkon','_balkon'],['Asansör','_asansor'],['Otopark','otopark'],['Eşyalı','_esyali'],['Kullanım Durumu','kullanim'],['Site İçerisinde','_site'],['Site Adı','siteAdi'],['Aidat (TL)','aidat'],['Krediye Uygun','krediye'],['Tapu Durumu','tapu'],['Kimden','kimden'],['Takas','takas'],['Depozito (TL)','depozito'],['Ada No','_ada'],['Parsel No','_parsel'],['İmar Durumu','imar'],['Kaks (Emsal)','kaks'],['Krediye Uygunluk','krediye'],['m² (Brüt / Net)','_bn'],['m²','_m2']];
+/* bu etiketlerin değeri rakamla başlamalı; başlamıyorsa satır etiket değildir */
+const SB_SAYI=new Set(['brut','net','_bn','_m2','kaks','_ada','_parsel']);
 const SB_STOP=['özellikler','konumu','konum','cephe','iç özellikler','dış özellikler','muhit','ulaşım','manzara','konut tipi','engelliye uygun','ilan sahibi','benzer ilanlar','ilan bilgileri','güvenlik ipuçları'];
 const TR_AY={ocak:1,'şubat':2,mart:3,nisan:4,'mayıs':5,haziran:6,temmuz:7,'ağustos':8,'eylül':9,ekim:10,'kasım':11,'aralık':12};
-const sbNum=v=>{const m=String(v||'').replace(/\./g,'').match(/\d+(?:,\d+)?/);return m?Number(m[0].replace(',','.')):''};
+const sbNum=v=>{const m=String(v||'').replace(/\.(?=\d{3}(?:\D|$))/g,'').match(/\d+(?:[.,]\d+)?/);return m?Number(m[0].replace(',','.')):''};
 function sbOpt(k,v){const f=SCHEMA.listings.find(x=>x.k===k);if(!f||!v)return v||'';const o=f.o.find(x=>lower(x)===lower(v));return o||v}
 /* sayfa metnindeki etiketli satırlardan ilan alanları */
 function sbFields(url,text){
@@ -4303,9 +4305,9 @@ function sbFields(url,text){
   const lines=String(text||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   const lbls=SB_LBL.slice().sort((a,b)=>b[0].length-a[0].length);
   lines.forEach((ln,i)=>{const l=lower(ln);for(const [lab,k] of lbls){const ll=lower(lab);if(raw[k]!==undefined)continue;
-    if(l===ll||l.startsWith(ll+' ')||l.startsWith(ll+':')||l.startsWith(ll+'\t')){let v=ln.slice(lab.length).replace(/^[\s:]+/,'');if(!v){const nx=lines[i+1]||'';if(!lbls.some(([x])=>lower(nx)===lower(x)))v=nx}if(v)raw[k]=v;break}}});
+    if(l===ll||l.startsWith(ll+' ')||l.startsWith(ll+':')||l.startsWith(ll+'\t')){let v=ln.slice(lab.length).replace(/^[\s:]+/,'');if(!v){const nx=lines[i+1]||'';if(!lbls.some(([x])=>lower(nx)===lower(x)))v=nx}if(v&&(!SB_SAYI.has(k)||/^\d/.test(v)))raw[k]=v;break}}});
   /* fiyat ve konum */
-  const pm=String(text||'').match(/(\d{1,3}(?:\.\d{3})+|\d{4,})\s*(TL|₺|USD|\$|EUR|€)/);if(pm){out.fiyat=Number(pm[1].replace(/\./g,''));out.paraBirimi=/USD|\$/.test(pm[2])?'USD':/EUR|€/.test(pm[2])?'EUR':'TL'}
+  const pm=String(text||'').match(/(\d{1,3}(?:\.\d{3})+|\d{4,})(?:,\d{1,2})?\s*(TL|₺|USD|\$|EUR|€)/);if(pm){out.fiyat=Number(pm[1].replace(/\./g,''));out.paraBirimi=/USD|\$/.test(pm[2])?'USD':/EUR|€/.test(pm[2])?'EUR':'TL'}
   const lm=lines.find(x=>/^[A-ZÇĞİÖŞÜ][^/]{1,30}\s\/\s[^/]{2,40}\s\/\s[^/]{2,60}$/.test(x));
   if(lm){const p=lm.split(' / ').map(x=>x.trim());out.il=p[0];out.ilce=p[1];out.mahalle=p[2].replace(/\s(Mah\.?|Mh\.?|Mahallesi)$/i,'')}
   /* başlık: ilk etiketten önceki en uygun satır */
@@ -4319,24 +4321,26 @@ function sbFields(url,text){
   const yes=v=>/^(var|evet)/i.test(String(v||''));
   if(raw.portalNo)out.portalNo=String(sbNum(raw.portalNo)||raw.portalNo);
   if(raw.ilanTarihi){const m=lower(raw.ilanTarihi).match(/(\d{1,2})\s+([a-zçğıöşü]+)\s+(\d{4})/);if(m&&TR_AY[m[2]])out.ilanTarihi=m[3]+'-'+String(TR_AY[m[2]]).padStart(2,'0')+'-'+m[1].padStart(2,'0')}
-  if(raw._tip){const t=raw._tip;if(/kiral/i.test(t))out.tur='Kiralık';else if(/sat/i.test(t))out.tur='Satılık';const k=KAT.find(x=>lower(t).includes(lower(x)));if(k)out.kategori=k}
-  ['brut','net','katSayisi','aidat','depozito','kaks'].forEach(k=>{if(raw[k]!==undefined&&sbNum(raw[k])!=='')out[k]=sbNum(raw[k])});
+  if(raw._tip){const t=raw._tip;if(/kiral/i.test(t))out.tur='Kiralık';else if(/sat/i.test(t))out.tur='Satılık';const k=KAT.find(x=>lower(t).includes(lower(x)))||(/residence/i.test(t)?'Rezidans':/bağ|bahçe|zeytinlik|arazi/i.test(t)?'Tarla':/mağaza/i.test(t)?'Dükkan':/büro/i.test(t)?'Ofis':/antrepo/i.test(t)?'Depo':'');if(k)out.kategori=k}
+  if(raw._bn){const n=raw._bn.split('/').map(sbNum);if(n[0]&&n[1]){raw.brut=Math.max(...n.slice(0,2));raw.net=Math.min(...n.slice(0,2))}}
+  if(raw.kaks){const m=raw.kaks.match(/\d+(?:[.,]\d+)?/);out.kaks=Number(m[0].replace(',','.'))}
+  ['brut','net','katSayisi','aidat','depozito'].forEach(k=>{if(raw[k]!==undefined&&sbNum(raw[k])!=='')out[k]=sbNum(raw[k])});
   if(raw.binaYasi!==undefined){const n=sbNum(raw.binaYasi);out.binaYasi=n===''?(/^0|sıfır|yeni/i.test(raw.binaYasi)?0:''):n}
-  if(raw.oda)out.oda=sbOpt('oda',raw.oda.replace(/\s/g,''));
+  if(raw.oda){const d=v=>lower(v).replace(/[\s()]|ve(?=üz)/g,'').replace(',','.'),o=d(raw.oda);out.oda=ODA.find(x=>x&&d(x)===o)||(/^(stüdyo|1\+0)/.test(o)?ODA.find(x=>/^(stüdyo|1\+0)/.test(d(x))):'')||(parseFloat(o)>=6?'6+1 ve üzeri':raw.oda)}
   if(raw.kat)out.kat=raw.kat;
-  if(raw.isitma)out.isitma=sbOpt('isitma',raw.isitma);
+  if(raw.isitma)out.isitma=/^(doğalgaz|kombi) \((kombi|doğalgaz)\)$/i.test(raw.isitma)?'Kombi (doğalgaz)':sbOpt('isitma',raw.isitma);
   if(raw.banyo)out.banyo=sbNum(raw.banyo)>=6?'6 ve üzeri':String(sbNum(raw.banyo)||'');
   if(raw.mutfak)out.mutfak=/açık|amerikan/i.test(raw.mutfak)?'Açık (Amerikan)':/kapal/i.test(raw.mutfak)?'Kapalı':raw.mutfak;
   if(raw.otopark)out.otopark=/açık\s*&|açık ve kapal/i.test(raw.otopark)?'Açık ve kapalı otopark':/kapal/i.test(raw.otopark)?'Kapalı otopark':/açık/i.test(raw.otopark)?'Açık otopark':/yok/i.test(raw.otopark)?'Yok':raw.otopark;
   if(raw.kullanim)out.kullanim=/kirac/i.test(raw.kullanim)?'Kiracılı':/mülk|sahib/i.test(raw.kullanim)?'Mal sahibi oturuyor':/boş/i.test(raw.kullanim)?'Boş':raw.kullanim;
   if(raw.siteAdi&&!/belirtilmemi/i.test(raw.siteAdi))out.siteAdi=raw.siteAdi;
   if(raw.krediye)out.krediye=yes(raw.krediye)?'Evet':/hay/i.test(raw.krediye)?'Hayır':'';
-  if(raw.tapu){const T={'kat mülkiyetli':'Kat mülkiyeti','kat irtifaklı':'Kat irtifakı','hisseli tapu':'Hisseli tapu','müstakil tapulu':'Müstakil tapu','arsa tapulu':'Arsa tapusu','kooperatif hisseli tapu':'Kooperatif hisseli tapu','yabancıdan':'Yabancıdan','tapu kaydı yok':'Tapu kaydı yok'};out.tapu=T[lower(raw.tapu)]||sbOpt('tapu',raw.tapu)}
+  if(raw.tapu){const T={'kat mülkiyetli':'Kat mülkiyeti','kat irtifaklı':'Kat irtifakı','hisseli tapu':'Hisseli tapu','müstakil tapulu':'Müstakil tapu','müstakil parsel':'Müstakil tapu','arsa tapulu':'Arsa tapusu','kooperatif hisseli tapu':'Kooperatif hisseli tapu','yabancıdan':'Yabancıdan','tapu kaydı yok':'Tapu kaydı yok'};out.tapu=T[lower(raw.tapu)]||sbOpt('tapu',raw.tapu)}
   if(raw.kimden)out.kimden=/sahib/i.test(raw.kimden)?'Sahibinden':/emlak|ofis/i.test(raw.kimden)?'Emlak ofisinden':/inşaat/i.test(raw.kimden)?'İnşaat firmasından':/banka/i.test(raw.kimden)?'Bankadan':'';
   if(raw.takas)out.takas=yes(raw.takas)?'Evet':'Hayır';
-  if(raw.imar)out.imar=sbOpt('imar',raw.imar);
+  if(raw.imar){const v=raw.imar,o=sbOpt('imar',v);out.imar=o!==v?o:/ticar/i.test(v)&&/konut/i.test(v)?'Konut + ticari':/konut|villa/i.test(v)?'Konut imarlı':/ticar/i.test(v)?'Ticari imarlı':/sanayi/i.test(v)?'Sanayi imarlı':/turizm/i.test(v)?'Turizm imarlı':/tarla|tarım|bağ|bahçe|zeytin/i.test(v)?'Tarım arazisi (imarsız)':'Diğer'}
   if(raw._ada||raw._parsel)out.adaParsel=[raw._ada,raw._parsel].filter(Boolean).join(' / ');
-  if(raw._m2&&!out.net&&!out.brut){const n=sbNum(raw._m2);if(n)out.yuzolcum=n}
+  if(raw._m2)out._m2=sbNum(raw._m2)||'';
   const oz=[];if(yes(raw._balkon))oz.push('Balkon');if(yes(raw._asansor))oz.push('Asansör');if(yes(raw._esyali))oz.push('Eşyalı');if(yes(raw._site))oz.push('Site içinde');
   if(out.otopark&&out.otopark!=='Yok')oz.push('Otopark');
   /* URL'den yedek bilgiler */
@@ -4373,9 +4377,44 @@ function sbParse(url,text,html){
     const c=lines.filter(x=>x.length>=12&&x.length<=120&&!isJunkTitle(x)&&!isLocLine(x)&&!/\s\/\s/.test(x)&&!/[>›»]/.test(x)&&!/(TL|₺)\s*$/.test(x)&&!/sahibinden|giriş yap|üye ol|favori|ilan ver|şikayet|paylaş/i.test(x)&&!SB_LBL.some(([lab])=>lower(x).startsWith(lower(lab))));
     out.baslik=c.find(x=>/(satılık|kiralık|daire|villa|ev|ofis|dükkan|arsa|rezidans|\d\+\d)/i.test(x))||sbSlugTitle(sbSlug(url))||c[0];
     if(!out.baslik)delete out.baslik}
+  sbMetrekare(out,out.baslik,out.aciklama||t);
+  if(!out.oda&&!['arazi','ticari'].includes(grupOf(out))){const o=[...new Set((String(out.baslik||'')+'\n'+(out.aciklama||'')).match(/(?<![\d+.,])\d(?:[.,]5)?\s?\+\s?[0-3](?![\d+])/g)||[])].map(x=>x.replace(/\s/g,'').replace(',','.'));
+    if(new Set(o).size===1&&ODA.includes(o[0])){out.oda=o[0];out._tahmin.push('oda')}}
   out._imgs=H.imgs;return out;
 }
-const SB_SHOW=[['baslik','Başlık'],['fiyat','Fiyat'],['tur','İşlem'],['kategori','Kategori'],['il','İl'],['ilce','İlçe'],['mahalle','Mahalle'],['portalNo','Sahibinden ilan no'],['ilanTarihi','İlan tarihi'],['oda','Oda'],['brut','Brüt m²'],['net','Net m²'],['binaYasi','Bina yaşı'],['kat','Bulunduğu kat'],['katSayisi','Kat sayısı'],['isitma','Isıtma'],['banyo','Banyo'],['mutfak','Mutfak'],['otopark','Otopark'],['kullanim','Kullanım'],['siteAdi','Site adı'],['aidat','Aidat'],['depozito','Depozito'],['krediye','Krediye uygun'],['tapu','Tapu'],['kimden','Kimden'],['takas','Takas'],['ozellikler','Özellikler'],['aciklama','Açıklama']];
+/* Metrekare: etiketli alan yoksa başlıktan ve açıklamadan. Balkon, bahçe gibi parça alanlar atlanır; birden çok aday varsa yazılmaz, önizlemede gösterilir. */
+function sbMetrekare(out,baslik,aciklama){
+  const g=grupOf(out),tek=out._m2;delete out._m2;out._tahmin=[];out._m2ler=[];
+  if(g==='arazi'){if(tek)out.yuzolcum=tek;else if(out.brut||out.net)out.yuzolcum=out.brut||out.net;delete out.brut;delete out.net}
+  else if(tek&&!out.brut&&!out.net)out.brut=tek;
+  if(g==='arazi'?out.yuzolcum:out.brut&&out.net)return;
+  const S='(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d+))?',B='(?:m²|m2|m\\^2|mt²|mt2|metre\\s?kare)(?=[’\']?(?:l[iı]k|d[iı]r|olup)|[^a-zçğıöşü0-9]|$)';
+  const say=(a,b)=>Number(a.replace(/\./g,'')+(b?'.'+b:''));
+  const tara=metin=>{const t=lower(metin||'').replace(/\u00a0/g,' '),r=[];let m;
+    /* “140/120 m²”: büyüğü brüt, küçüğü net */
+    if(g!=='arazi'&&(m=new RegExp('(?<![\\d.,/])'+S+'\\s*(?:'+B+')?\\s*/\\s*'+S+'\\s*'+B).exec(t))){const a=say(m[1],m[2]),b=say(m[3],m[4]);if(a!==b&&Math.min(a,b)>=15&&Math.max(a,b)<Math.min(a,b)*2)return [{n:Math.max(a,b),e:'brut'},{n:Math.min(a,b),e:'net'}]}
+    const re=new RegExp('(?<![\\d.,+])'+S+'\\s*('+B+')?','g');
+    while((m=re.exec(t))){const once=t.slice(Math.max(0,m.index-32),m.index),son=t.slice(re.lastIndex,re.lastIndex+28);
+      const o=/(?<![a-zçğıöşü])(brüt|net)\s*(?:kullanım\s*)?(?:alan[ıi]?\s*)?(?:m²|m2|metrekare)?\s*[:=(\-–]?\s*$/.exec(once),s=/^\s*[(\-–]?\s*(brüt|net)(?![a-zçğıöşü])/.exec(son);
+      if(!m[3]&&(!(o||s)||/^\s*(?:tl|₺|bin|milyon|usd|eur|\$|€|dk|km|\+|%|kat|oda|yıl)/.test(son)))continue;
+      if(/^\s*(?:fiyat|birim)/.test(son)||/(?:tl|₺)\s*\/\s*$/.test(once))continue;
+      const P='(?:balkon|teras|bahçe|salon|oda(?!lı)|mutfak|banyo|depo|garaj|kiler|bodrum|sığınak|hol|veranda|avlu|havuz|müştemilat|çatı|asma kat'+(g==='arazi'?'|ev|bina|yapı':'|arsa|arazi|parsel|tarla')+')';
+      const parca=new RegExp('^\\s*(?:\\(?(?:brüt|net)\\)?\\s*)?(?:lik|lık|luk|lük|’?lik|büyüklüğünde)?\\s*(?:özel |açık |kapalı |ön |arka )?'+P).test(son)&&!/^\s*(?:lik|lık)?\s*(?:depo|bahçeli|balkonlu|teraslı)/.test(g==='ticari'?son:son.replace('depo',''))||new RegExp(P+'(?!l[iıuü])[a-zçğıöşü]*\\s*(?:alanı\\s*)?[:=(\\-–]?\\s*$').test(once);
+      const n=say(m[1],m[2]);if(parca||n<(g==='arazi'?30:15)||n>(g==='arazi'?1e8:1e5))continue;
+      r.push({n,o:o&&o[1],s:s&&s[1]})}
+    /* yazım biçimi ilk sayıdan anlaşılır: “brüt 145” ya da “145 brüt” */
+    const onde=r.find(x=>x.o||x.s),k=onde&&onde.o?'o':'s';r.forEach(x=>x.e=x[k]==='brüt'?'brut':x[k]||'');
+    if(g==='arazi'&&!r.length)for(m of t.matchAll(new RegExp('(?<![\\d.,])'+S+'\\s*dönüm','g')))r.push({n:Math.round(say(m[1],m[2])*1000),e:''});
+    return r};
+  const koy=(k,n)=>{if(!out[k]&&n){out[k]=n;out._tahmin.push(k)}};
+  for(const metin of [baslik,aciklama]){const r=tara(metin);if(!r.length)continue;
+    const ayri=a=>[...new Set(a.map(x=>x.n))];out._m2ler=[...new Set(out._m2ler.concat(ayri(r)))];
+    if(g==='arazi'){const a=ayri(r);if(a.length===1)koy('yuzolcum',a[0]);continue}
+    for(const e of ['brut','net']){const a=ayri(r.filter(x=>x.e===e));if(a.length===1)koy(e,a[0])}
+    const b=ayri(r.filter(x=>!x.e));if(b.length===1&&!out.brut&&!out.net)koy('brut',b[0])}
+  if(out._tahmin.includes('net')&&out.brut&&out.net>out.brut){delete out.net;out._tahmin=out._tahmin.filter(x=>x!=='net')}
+}
+const SB_SHOW=[['baslik','Başlık'],['fiyat','Fiyat'],['tur','İşlem'],['kategori','Kategori'],['il','İl'],['ilce','İlçe'],['mahalle','Mahalle'],['portalNo','Sahibinden ilan no'],['ilanTarihi','İlan tarihi'],['oda','Oda'],['brut','Brüt m²'],['net','Net m²'],['yuzolcum','Yüzölçümü'],['imar','İmar durumu'],['kaks','Emsal (KAKS)'],['adaParsel','Ada / parsel'],['binaYasi','Bina yaşı'],['kat','Bulunduğu kat'],['katSayisi','Kat sayısı'],['isitma','Isıtma'],['banyo','Banyo'],['mutfak','Mutfak'],['otopark','Otopark'],['kullanim','Kullanım'],['siteAdi','Site adı'],['aidat','Aidat'],['depozito','Depozito'],['krediye','Krediye uygun'],['tapu','Tapu'],['kimden','Kimden'],['takas','Takas'],['ozellikler','Özellikler'],['aciklama','Açıklama']];
 let SBP=null,SBTARGET=null,SBHTML='',SBFILES=[];
 /* ---------- “Pusula’ya aktar” yer imi düğmesi ----------
    sbTopla Pusula'da değil, kullanıcının açtığı Sahibinden ilan sayfasında çalışır (kendi başına yeterli olmalı, dışarıdan bir şey kullanamaz).
@@ -4421,14 +4460,14 @@ function sbPreview(){const url=($('#sb-url')||{}).value||'',text=($('#sb-text')|
   if(!url.trim()&&!text.trim()){box.innerHTML='<p class="f-err">İlan adresini ya da sayfa metnini girin.</p>';if(add)add.disabled=true;return}
   SBP=sbParse(url,text,SBHTML);
   const got=SB_SHOW.filter(([k])=>SBP[k]!==undefined&&SBP[k]!==''&&!(Array.isArray(SBP[k])&&!SBP[k].length));
-  const show=(k,v)=>k==='fiyat'?moneyU(num(v),SBP.paraBirimi):k==='ozellikler'?v.join(', '):k==='aciklama'?esc(String(v).slice(0,160))+(String(v).length>160?'…':''):k==='ilanTarihi'?fmtDate(v):(k==='brut'||k==='net')?m2(v):(k==='aidat'||k==='depozito')?money(num(v)):esc(v);
-  const miss=['baslik','fiyat','il','ilce','mahalle'].filter(k=>!SBP[k]).map(k=>SB_SHOW.find(x=>x[0]===k)[1]);
-  box.innerHTML='<section class="d-box sb-box"><h3>Bulunan bilgiler <span class="muted">'+got.length+'</span></h3>'+(got.length?'<dl class="kv">'+got.map(([k,l])=>kv(l,show(k,SBP[k]))).join('')+'</dl>':'<p class="muted">Bilgi bulunamadı. Sayfa metninin tamamını kopyaladığınızdan emin olun.</p>')+(miss.length?'<p class="hint">Eksik: '+miss.join(', ')+'. Taslakta tamamlayabilirsiniz.</p>':'')+'</section>'+sbPhotoUi();
+  const show=(k,v)=>k==='fiyat'?moneyU(num(v),SBP.paraBirimi):k==='ozellikler'?v.join(', '):k==='aciklama'?esc(String(v).slice(0,160))+(String(v).length>160?'…':''):k==='ilanTarihi'?fmtDate(v):(k==='brut'||k==='net'||k==='yuzolcum')?m2(v):(k==='aidat'||k==='depozito')?money(num(v)):esc(v);
+  const g=grupOf(SBP),miss=['baslik','fiyat','kategori','il','ilce','mahalle'].concat(g==='arazi'?['yuzolcum']:['brut','net'],g==='konut'?['oda']:[]).filter(k=>!SBP[k]).map(k=>SB_SHOW.find(x=>x[0]===k)[1]);
+  box.innerHTML='<section class="d-box sb-box"><h3>Bulunan bilgiler <span class="muted">'+got.length+'</span></h3>'+(got.length?'<dl class="kv">'+got.map(([k,l])=>kv(l,show(k,SBP[k])+(SBP._tahmin.includes(k)?' <span class="chip warn">Metinden alındı, kontrol edin</span>':''))).join('')+'</dl>':'<p class="muted">Bilgi bulunamadı. Sayfa metninin tamamını kopyaladığınızdan emin olun.</p>')+(miss.length?'<p class="hint">Eksik: '+miss.join(', ')+'. Taslakta tamamlayabilirsiniz.'+(SBP._m2ler.length>1&&miss.some(x=>/m²|Yüzölçümü/.test(x))?' Metinde geçen metrekareler: '+SBP._m2ler.map(m2).join(', ')+'.':'')+'</p>':'')+(SBP.net&&SBP.brut&&SBP.net>SBP.brut?'<p class="f-err">Net m², brüt m²’den büyük görünüyor; ilanla karşılaştırın.</p>':'')+'</section>'+sbPhotoUi();
   if(!text.trim())box.insertAdjacentHTML('afterbegin','<div class="sb-warn" role="alert"><b>Yalnızca ilan adresi girildi.</b> Uygulama Sahibinden sayfasını kendisi açamaz (Sahibinden buna izin vermiyor); bu yüzden il, ilçe, mahalle, fiyat ve diğer bilgiler gelmez. İlan sayfasında Ctrl+A → Ctrl+C yapıp metni yukarıdaki kutuya yapıştırın, sonra yeniden “Bilgileri oku”ya basın.</div>');
   if(add)add.disabled=!got.length}
 async function sbAdd(){
   if(!SBP)sbPreview();if(!SBP)return;
-  const {_imgs:imgs=[],...alan}=SBP;const files=SBFILES;const metin=(($('#sb-text')||{}).value||'').slice(0,20000);
+  const {_imgs:imgs=[],_tahmin,_m2ler,...alan}=SBP;const files=SBFILES;const metin=(($('#sb-text')||{}).value||'').slice(0,20000);
   const hedef=SBTARGET?byId('listings',SBTARGET):null;const btn=$('#sb-add'),yazi=btn.textContent;
   const mesgul=m=>{btn.disabled=!!m;btn.textContent=m||yazi};
   let id,n=0;
@@ -4454,7 +4493,7 @@ async function sbAdd(){
   toast((r.ok?r.ok+' fotoğraf eklendi. ':'')+(r.fail?r.fail+' fotoğrafı Sahibinden indirmeye izin vermedi; fotoğrafları bilgisayarınıza kaydedip taslakta “Fotoğraf ekle” ile yükleyin.':''),r.fail&&!r.ok?'bad':undefined);
 }
 /* kayıttaki boş alanlar için aktarımdan gelen değerler */
-function sbFill(l,p){const dolu={};Object.keys(p).forEach(k=>{if(k==='taslak'||k==='sbMetin'||k==='_imgs'||p[k]===''||p[k]==null)return;const c=l[k];
+function sbFill(l,p){const dolu={};Object.keys(p).forEach(k=>{if(k==='taslak'||k==='sbMetin'||k[0]==='_'||p[k]===''||p[k]==null)return;const c=l[k];
   if(c===undefined||c===''||c===null||(Array.isArray(c)&&!c.length)||(k==='baslik'&&isJunkTitle(String(c))))dolu[k]=p[k]});return dolu}
 /* ---------- Taslak Portföy ---------- */
 function draftMissing(l){const m=[];if(!String(l.baslik||'').trim())m.push('Başlık');if(!num(l.fiyat))m.push('Fiyat');if(!l.ilce&&!l.il)m.push('Konum');return m}
@@ -4550,9 +4589,13 @@ document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.clo
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#sb-drop');if(!d)return;e.preventDefault();d.classList.remove('over');SBFILES=SBFILES.concat([...e.dataTransfer.files].filter(f=>/^image\//.test(f.type))).slice(0,12);const c=$('#sb-fc');if(c)c.textContent=SBFILES.length+' dosya seçildi'},true);
 
 /* ---------- Sahibinden: dağınık yapıştırılmış metin ---------- */
+/* metrekare etiketinin değişik yazılışları tek biçime çevrilir: “Brüt m²”, “m2 ( Brüt )”, “Metrekare (Net)”, “Yüzölçümü” … */
+function sbM2Etiket(t){const U='(?:m²|m2|m\\^2|mt²|mt2|metre\\s?kare)',A='(?:\\s*\\(?'+U+'\\)?|\\s*alan[ıi]?(?:\\s*\\(?'+U+'\\)?)?)',D='\\s*:?\\s*(?=$|\\d)';
+  for(const [r,e] of [['(?:'+U+'\\s*\\(?\\s*brüt\\s*/\\s*net\\s*\\)?|brüt\\s*/\\s*net'+A+')','m² (Brüt / Net)'],['(?:'+U+'\\s*\\(?\\s*brüt\\s*\\)?|brüt'+A+')','m² (Brüt)'],['(?:'+U+'\\s*\\(?\\s*net\\s*\\)?|net'+A+')','m² (Net)'],['(?:toplam\\s+)?(?:'+U+'|yüzölçümü|arsa alanı)(?:\\s*\\('+U+'\\))?','m²']]){const m=new RegExp('^'+r+D,'i').exec(t);if(m)return e+'\t'+t.slice(m[0].length)}
+  return t}
 function sbNormText(text){
   const labs=SB_LBL.map(x=>x[0]).sort((a,b)=>b.length-a.length);
-  return String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/).map(ln=>{const t=ln.trim();const l=lower(t);
+  return String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/).map(ln=>{const t=sbM2Etiket(ln.trim()).trim();const l=lower(t);
     for(const lab of labs){const ll=lower(lab);if(l.startsWith(ll)&&t.length>lab.length){const nx=t.charAt(lab.length);if(!/[\s:\t]/.test(nx)&&!/[a-zçğıöşü]/.test(nx))return lab+'\t'+t.slice(lab.length)}if(l.startsWith(ll))break}
     return t}).join('\n')}
 /* tek satırda “İstanbul Kadıköy Göztepe Mh.” ya da sekmeyle ayrılmış konum */
@@ -4572,9 +4615,9 @@ function sbLocFromLinks(src){const t=String(src||'');const re=/\[([^\]]+)\]\((?:
   const k=names.findIndex(ilOf);if(k>=0&&names[k+1])return {il:ilOf(names[k]),ilce:names[k+1],mahalle:mahClean(names[k+2]||'')};return null}
 
 async function sbReread(id){const l=byId('listings',id);if(!l||!l.sbMetin)return;
-  const dolu=sbFill(l,sbParse(l.portalSahibinden||'',l.sbMetin,'')),ks=Object.keys(dolu);
+  const p=sbParse(l.portalSahibinden||'',l.sbMetin,''),dolu=sbFill(l,p),ks=Object.keys(dolu);
   if(!ks.length){toast('Metinden yeni bilgi bulunamadı.');return}
-  if(await saveRec('listings',Object.assign({},l,dolu),{quiet:true}))toast(ks.length+' alan dolduruldu: '+ks.map(k=>(SB_SHOW.find(x=>x[0]===k)||[0,k])[1]).join(', '))}
+  if(await saveRec('listings',Object.assign({},l,dolu),{quiet:true}))toast(ks.length+' alan dolduruldu: '+ks.map(k=>(SB_SHOW.find(x=>x[0]===k)||[0,k])[1]).join(', ')+(ks.some(k=>p._tahmin.includes(k))?'. Açıklamadan alınan değerleri ilanla karşılaştırın.':''))}
 
 /* ================= BULUT: ORTAK VERİTABANI, GİRİŞ VE HESAPLAR ================= */
 /* Cloudflare sunucusuna (sunucu/index.js) bağlanır. Sunucu yoksa (GitHub Pages, dosya) null döner ve uygulama yerel çalışır. */
