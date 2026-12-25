@@ -132,6 +132,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 | Konu | Karar | Neden |
 |---|---|---|
 | Sahibinden aktarımı | Kullanıcı ilan sayfasında Ctrl+A / Ctrl+C yapıp metni yapıştırır; uygulama metni ve panodaki HTML'i ayrıştırır | Sahibinden otomatik okumaya izin vermiyor; tarayıcıdaki uygulama sayfayı açamaz. Yalnızca adres girilirse konum ve fiyat gelmez (uyarı gösterilir) |
+| “Pusula’ya aktar” düğmesi | Yer imi düğmesi (`sbTopla`), kullanıcının açtığı ilan sayfasını okuyup Pusula'yı `#sb=` adresiyle yeni sekmede açar; önizleme gelir, onaylanınca Taslak Portföy'e eklenir | Sunucudan ya da ajanla otomatik okuma yapılmaz: Sahibinden engelliyor, hesap kısıtlanabilir. Düğme yer imine kopyalandığı için `sbTopla` değişirse kullanıcı düğmeyi yeniden sürüklemeli |
 | Sahibinden fotoğrafları | Panodaki HTML'den adresler bulunur, indirme denenir; olmazsa kullanıcı dosya olarak yükler | Sahibinden fotoğraflarının başka sitelerce indirilmesine büyük olasılıkla izin vermiyor |
 | Konum okuma | "İl / İlçe / Mahalle" tek satır, alt alta, bağlantılı (markdown) ve sekmeli biçimler; il adı 81 ille karşılaştırılır; "Mh./Mah./Mahallesi" temizlenir | Kopyalama biçimi tarayıcıya göre değişiyor |
 | Fotoğraflar | Yüklemeden önce ortadan 1:1 kırpılır (en çok 1600 × 1600, JPEG) | Kullanıcı isteği |

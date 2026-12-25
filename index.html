@@ -1154,6 +1154,7 @@ select.inp:disabled{opacity:.55;cursor:not-allowed}
 .dr-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:var(--r-md);background:var(--warn-soft);font-size:.88rem}
 .dr-banner>span{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sb-steps{margin:0 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--fg)}
+.sb-dg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0}.sb-dg>.hint{flex:1 1 260px}.sb-dg a.btn{cursor:grab;text-decoration:none}@media (max-width:860px){.dialog .d-box.sb-box.sb-tek{display:none}}
 .sb-box{margin-top:4px;padding:14px 16px;border-radius:var(--r-md);background:var(--surface-2)}
 .sb-box h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
 .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -1879,6 +1880,7 @@ function render(){brandSub();
   document.documentElement.classList.toggle('not-admin',!isAdmin());
   {const y=yetkim();Object.keys(YETKI).forEach(k=>document.documentElement.classList.toggle('yok-'+k,y[k]===false))}
   $('#main').dataset.route=UI.route;
+  if(SBTAK&&allLoaded())setTimeout(sbTakAc);
   const html=banners()+fn();
   if(html!==lastMain){
     $('#main').innerHTML=html;lastMain=html;
@@ -4375,15 +4377,43 @@ function sbParse(url,text,html){
 }
 const SB_SHOW=[['baslik','Başlık'],['fiyat','Fiyat'],['tur','İşlem'],['kategori','Kategori'],['il','İl'],['ilce','İlçe'],['mahalle','Mahalle'],['portalNo','Sahibinden ilan no'],['ilanTarihi','İlan tarihi'],['oda','Oda'],['brut','Brüt m²'],['net','Net m²'],['binaYasi','Bina yaşı'],['kat','Bulunduğu kat'],['katSayisi','Kat sayısı'],['isitma','Isıtma'],['banyo','Banyo'],['mutfak','Mutfak'],['otopark','Otopark'],['kullanim','Kullanım'],['siteAdi','Site adı'],['aidat','Aidat'],['depozito','Depozito'],['krediye','Krediye uygun'],['tapu','Tapu'],['kimden','Kimden'],['takas','Takas'],['ozellikler','Özellikler'],['aciklama','Açıklama']];
 let SBP=null,SBTARGET=null,SBHTML='',SBFILES=[];
+/* ---------- “Pusula’ya aktar” yer imi düğmesi ----------
+   sbTopla Pusula'da değil, kullanıcının açtığı Sahibinden ilan sayfasında çalışır (kendi başına yeterli olmalı, dışarıdan bir şey kullanamaz).
+   Yalnızca açık sayfayı okur, başka sayfa istemez. Bilgi adresin # bölümünde gelir; bu bölüm sunucuya gönderilmez. */
+function sbTopla(pusula){
+  if(!/(^|\.)sahibinden\.com$/.test(location.hostname)||!/^\/ilan\/./.test(location.pathname)){alert('Önce Sahibinden’de bir ilanın sayfasını açın, sonra bu düğmeye basın.');return}
+  const al=q=>document.querySelector(q),duz=e=>e?e.innerText.trim():'',kod=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const b=al('.classifiedDetailTitle h1')||al('h1'),k=al('.classifiedInfo'),a=al('#classifiedDescription')||al('.classifiedDescription');
+  let m,h='';
+  if(k){const c=k.cloneNode(true);c.querySelectorAll('script,style,svg,img,form,input,iframe').forEach(n=>n.remove());
+    h=(b?'<h1>'+kod(duz(b))+'</h1>':'')+'<div class="classifiedInfo">'+c.innerHTML.slice(0,40000)+'</div>';
+    m=duz(b)+'\n'+duz(k)+(a?'\nAçıklama\n'+duz(a):'')}
+  else m=document.body.innerText;
+  const f=new Set();document.querySelectorAll('img,[data-src],[data-source]').forEach(n=>['src','data-src','data-source'].forEach(o=>{const u=n.getAttribute(o);if(u&&f.size<20&&/shbdn\.com\/photos\//.test(u))f.add(u)}));
+  h+=[...f].map(u=>'<img src="'+kod(u)+'">').join('');
+  const u=pusula+'/#sb='+encodeURIComponent(JSON.stringify({u:location.origin+location.pathname,m:m.slice(0,20000),h}));
+  const w=window.open(u,'_blank');if(w)w.opener=null;else location.href=u}
+const sbDugme=()=>'javascript:'+encodeURIComponent('void('+sbTopla+')('+JSON.stringify(location.origin)+')');
+/* Düğmeyle gelen ilan: giriş yapılana kadar yalnızca bu sekmede bekler, kullanıcı onaylamadan kayıt oluşmaz */
+let SBTAK=(()=>{const A='pusula-sb';try{
+  if(location.hash.startsWith('#sb=')){const v=location.hash.slice(4);history.replaceState(history.state,'',location.pathname+'#taslak');if(v.length<1e6)sessionStorage.setItem(A,decodeURIComponent(v))}
+  const d=JSON.parse(sessionStorage.getItem(A)||'null');
+  return d&&/^https:\/\/([a-z0-9-]+\.)?sahibinden\.com\/ilan\//.test(d.u)&&typeof d.m==='string'?{u:d.u,m:d.m.slice(0,20000),h:String(d.h||'')}:null}catch(e){return null}})();
+function sbTakAc(){const d=SBTAK;if(!d||$('#modal').open)return;SBTAK=null;try{sessionStorage.removeItem('pusula-sb')}catch(e){}
+  if(!canWrite||!yetkim().ilanEkle){toast('İlan ekleme yetkiniz yok.','bad');return}
+  openSahibinden(null,d)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sb-dugme')){e.preventDefault();toast('Bu düğmeye burada basılmaz: tutup yer imleri çubuğuna sürükleyin.')}});
 /* id verilirse yeni taslak açılmaz, o kaydın boş alanları doldurulur */
-function openSahibinden(id){
+function openSahibinden(id,gelen){
   const l=id?byId('listings',id):null;SBTARGET=l?l.id:null;SBP=null;SBHTML='';SBFILES=[];
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Taslak Portföy</span><h2>'+(l?'Sahibinden’den güncelle':'Sahibinden’den ilan aktar')+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b"><ol class="sb-steps"><li>Sahibinden.com’daki ilanı açın ve adresini aşağıya yapıştırın.</li><li>İlan sayfasında <b>Ctrl+A</b>, ardından <b>Ctrl+C</b> ile tüm metni kopyalayın (telefonda: Tümünü seç → Kopyala) ve metin kutusuna yapıştırın.</li><li>“Bilgileri oku”ya basın; bulunan alanları kontrol edip taslağa ekleyin.</li></ol>'+
+    '<div class="dlg-b">'+(gelen?'<p class="hint">Bilgiler ilan sayfasından alındı. Kontrol edip taslağa ekleyin; siz onaylamadan kayıt oluşmaz.</p><details class="more-info"><summary>İlan adresi ve alınan metin</summary>':
+      (l?'':'<section class="d-box sb-box sb-tek"><h3>Tek tıkla aktarma</h3><div class="sb-dg"><a class="btn" id="sb-dugme" href="'+esc(sbDugme())+'">Pusula’ya aktar</a><span class="hint">Bu düğmeyi bir kez tarayıcınızın yer imleri çubuğuna sürükleyin (çubuk görünmüyorsa Ctrl+Shift+B). Sonra Sahibinden’de bir ilanı açıp düğmeye basın; bilgiler burada açılır.</span></div></section>')+'<ol class="sb-steps"><li>Sahibinden.com’daki ilanı açın ve adresini aşağıya yapıştırın.</li><li>İlan sayfasında <b>Ctrl+A</b>, ardından <b>Ctrl+C</b> ile tüm metni kopyalayın (telefonda: Tümünü seç → Kopyala) ve metin kutusuna yapıştırın.</li><li>“Bilgileri oku”ya basın; bulunan alanları kontrol edip taslağa ekleyin.</li></ol>')+
     '<label class="field"><span>İlan adresi</span><input class="inp" id="sb-url" type="url" inputmode="url" placeholder="https://www.sahibinden.com/ilan/…" autocomplete="off" value="'+esc(l&&l.portalSahibinden||'')+'"></label>'+
     '<label class="field"><span>İlan sayfasının metni</span><textarea class="inp" id="sb-text" rows="7" placeholder="İlan sayfasında Ctrl+A ve Ctrl+C yapıp buraya yapıştırın (Ctrl+V). Konum ve fotoğraf adresleri de alınır."></textarea><span class="hint">Tarayıcı güvenliği nedeniyle uygulama Sahibinden sayfasını kendisi açamaz; bu yüzden metni yapıştırmanız gerekir. Yalnızca adres girerseniz adresteki bilgiler (ilan no, işlem, oda, kategori) alınır.</span></label>'+
-    '<div id="sb-prev"></div><p class="hint">Fotoğraflar aktarılmaz; taslağı açıp “Fotoğraf ekle” ile yükleyebilirsiniz.</p></div>'+
+    (gelen?'</details>':'')+'<div id="sb-prev"></div><p class="hint">Fotoğraflar aktarılmaz; taslağı açıp “Fotoğraf ekle” ile yükleyebilirsiniz.</p></div>'+
     '<div class="dlg-f"><button class="btn" data-act="close">Vazgeç</button><button class="btn" data-act="sb-read">Bilgileri oku</button><button class="btn pri" data-act="sb-add" id="sb-add" disabled>'+(l?'Taslağı güncelle':'Taslağa ekle')+'</button></div>',false,{kind:'sahibinden'});
+  if(gelen){$('#sb-url').value=gelen.u;$('#sb-text').value=gelen.m;SBHTML=gelen.h;sbPreview();$('#sb-add').focus()}
 }
 function sbPreview(){const url=($('#sb-url')||{}).value||'',text=($('#sb-text')||{}).value||'';const box=$('#sb-prev');if(!box)return;const add=$('#sb-add');
   if(!text.trim())SBHTML='';
