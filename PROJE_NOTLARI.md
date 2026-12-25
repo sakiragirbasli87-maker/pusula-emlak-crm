@@ -100,12 +100,13 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 | Parça | Yer |
 |---|---|
-| Sunucu | `sunucu/index.js` (API + arayüz), `sunucu/kimlik.js` (Better Auth ayarı) |
+| Sunucu | `sunucu/index.js` (API + arayüz), `sunucu/kimlik.js` (Better Auth ayarı), `sunucu/bildirim.js` (telefona hatırlatma), `sunucu/hata.js` (hata takibi), `sunucu/paylasim.js` (müşteri linkleri) |
+| Zamanlı işler | `wrangler.jsonc` › `triggers`: her dakika hatırlatmalar, her sabah 05.30 UTC (08.30 TSİ) sabah özeti |
 | Veritabanı | D1 `pusula`; tablolar `migrations/` içinde |
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
 | Telefona yükleme | `uygulama/`: tanım dosyası, simgeler, `sw.js` (hiçbir sayfa ya da kayıt saklamaz, yalnızca bağlantı yokken açıklama gösterir). Yükleme adımları Hesabım penceresinde. Test: `testler/yukleme.e2e.cjs` |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/foto-cam.e2e.cjs` (yeni ilanda fotoğraf, cam menü), `testler/kullanim.e2e.cjs` (Panel sırası, fırsattan arama, telefonda ilan penceresi, durum adları, taslak yazısı, menüler), `testler/telefon.e2e.cjs` (telefonda kutu yazısı, geri hareketi, küçük fotoğraf, şifreyi göster), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/foto-cam.e2e.cjs` (yeni ilanda fotoğraf, cam menü), `testler/bildirim.e2e.cjs` (telefona hatırlatma), `testler/guvenlik.e2e.cjs` (iki adımlı giriş, hata takibi), `testler/kucuk.e2e.cjs` (küçük düzeltmeler), `testler/hiz.cjs` (hız ölçümü), `testler/kullanim.e2e.cjs` (Panel sırası, fırsattan arama, telefonda ilan penceresi, durum adları, taslak yazısı, menüler), `testler/telefon.e2e.cjs` (telefonda kutu yazısı, geri hareketi, küçük fotoğraf, şifreyi göster), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -223,8 +224,21 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   4. Durum ekrana yalnızca `durAd` ile yazılır. “Aktif portföy/ilan” sayısı Yayında ve Rezerve ilanların toplamıdır. CSV yeni adla iner; içe aktarma eski ve yeni adı tanır.
   5. Taslakta “Yayınlanabilir · eksik: …” yayını engellemeyen eksikleri söyler (`eksikOf`); yayını engelleyenler `draftMissing`.
   6. CSV ve .ics “Diğer işlemler” menüsündedir; menüde yapılacak iş yoksa menü çizilmez.
-- Açık yorumlar (Claude'a gönderilmemiş):
-  - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
+- ✔ **Telefona hatırlatma** (25 Aralık; `testler/bildirim.e2e.cjs`). Geçerli kurallar:
+  1. Görev yazılınca `gorevYazildi` hatırlatma vaktini `hatirlatma` tablosuna koyar; zamanlı iş vakti geleni gönderir ve satırı siler (iki kez gitmez). `DAKIKA` ile `index.html`'deki `REM_MIN` aynı olmalı.
+  2. Bildirim görevin sorumlusuna, yoksa açana gider. Cihaz kaydı (`abone`) oturuma bağlıdır: çıkış, şifre sıfırlama, girişi durdurma ve 14 gün girmeme bildirimi keser. Uygulama her açılışta kaydı tazeler (`bdTazele`).
+  3. Gönderen anahtarı `BETTER_AUTH_SECRET`'tan türetilir; o değer değişirse cihazlar ilk açılışta kendiliğinden yenilenir. İstek yalnızca bilinen aktarma adreslerine atılır (`ADRES`).
+  4. iPhone'da yalnızca ana ekrana eklenmiş Pusula bildirim alabilir (Apple kuralı).
+- ✔ **Hata takibi** (25 Aralık; `testler/guvenlik.e2e.cjs`). Ekrandaki (`hataYolla`) ve sunucudaki beklenmedik hatalar `hata` tablosunda toplanır; aynı hata tek satırda sayılır, 30 gün ve 200 satırla sınırlıdır. E-posta ve uzun sayılar silinir, kişi yazılmaz. Liste: Ayarlar › Yedek ve veri (yönetici).
+- ✔ **İki adımlı giriş** (25 Aralık; `testler/guvenlik.e2e.cjs`). İsteyen Hesabım'dan açar (Better Auth `twoFactor`). Telefonunu kaybeden danışmanın adımını yöneticinin şifre sıfırlaması, kurucununkini kurtarma kodu kapatır (`ikiAdimKapat`). Karekod `kareKod` ile tarayıcıda çizilir; anahtar dışarı gönderilmez.
+- ✔ **Sekiz küçük düzeltme** (25 Aralık; `testler/kucuk.e2e.cjs`). Geçerli kurallar:
+  1. Kategori değişince yeni kategoride yeri olmayan alanlar ilandan çıkar, `eskiAlan` içinde durur; kategori geri alınınca döner (`grupAyir`, `grupGeri`).
+  2. İçe aktarmada dosyanın içinde yinelenen kişi ya da ilan no da eklenmez (`_dup` = 2). Portföy CSV'si taslakları “Taslak” durumuyla içerir ve taslak olarak geri okur.
+  3. Kesilen fotoğraf yüklemesi bağlantıyı bekler; olmazsa kalan dosyalar `KALAN` içinde durur, ilan penceresinden sürdürülür. Sayfa kapanırsa yeniden seçilir.
+  4. Yarım form bildirimi pencereyi örtmez; sayfa başında şerittir (`YARIM`, `yarimBanner`).
+  5. Yazı boyutu telefonun ayarını izler: Chrome'da `text-scale`, iPhone'da `yaziOlcek`. Ölçüler `rem` olmalı; alt menü yazısı bilerek sabittir. Sığmayan tablo klavyeyle kayar (`kaydirma`).
+  6. `.dialog` `overflow:clip` kullanır; `hidden` yapılırsa cam katmanı pencereyi 31 px kaydırıp başlığı keser.
+- ✔ **Hız testi** (25 Aralık; `testler/hiz.cjs`). 11.500 kayıtta (500 ilan, 2.000 müşteri) telefonda açılış yaklaşık 3 sn, ekran geçişleri 0,35 sn'nin altında. Kurallar: `mcFresh` yalnızca `matchesFor…` başında çağrılır, çift başına değil; `byId` dizinden okur, bu yüzden `S[col]` yalnızca `setCol` ile değişir; ilk eşitleme 1.200'lük sayfalarla gelir.
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
 
 ---
@@ -244,4 +258,4 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
    - 4.7 Fotoğraf sınırı 12 (Mülkiva'da 50); video yok. Depolama maliyetine bakılarak karar verilir.
    - 4.8 Portföy haritası. İlanlarda koordinat yok; dışarıdan harita hizmeti gerekir.
    - Alınmayacaklar: beş adımlı ilan formu, süresi geçen görevi kendiliğinden silme, IP ve cihaz kaydı, WhatsApp hattı ve yapay zekâyla mesaj çözümleme (ücretli dış hizmet gerekir).
-5. Performans ve hız testi yap, öneriler çıkar.
+5. ✔ Performans ve hız testi yapıldı (25 Aralık; bölüm 8 › Hız testi).

@@ -346,7 +346,7 @@ async function api(req, env, url) {
   }
 
   if (yol === '/api/senkron' && y === 'GET') {
-    const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 500;
+    const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 1200; // ilk açılışta art arda istek sayısını düşük tutar
     const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE sira>?1 AND kol<>'paylasim' ORDER BY sira LIMIT ?2").bind(s, N).all();
     return json({ yonetici: k.yonetici, gorunum: gorunum(k), satirlar: await suz(env, k, results.map(satir)), sira: results.length ? results[results.length - 1].sira : s, devam: results.length === N });
   }

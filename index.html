@@ -1643,15 +1643,18 @@ async function delRec(col,id){
   if(!yetkim().sil){toast('Kayıt silme yetkiniz yok.','bad');return false}
   return saveRec(col,Object.assign({},r,{silindi:true,silinmeTarihi:new Date().toISOString(),silen:meTag()}),{quiet:true});
 }
-const byId=(col,id)=>S[col].find(x=>x.id===id)||(col==='listings'?DRAFT.find(x=>x.id===id):undefined);
+/* kimlikten kayda dizin; liste her yenilendiğinde (setCol) baştan kurulur */
+const _dizin={};
+const byId=(col,id)=>{const a=S[col];let x=_dizin[col];if(!x||x.a!==a)x=_dizin[col]={a,m:new Map(a.map(r=>[r.id,r]))};return x.m.get(id)||(col==='listings'?DRAFT.find(x=>x.id===id):undefined)};
 const allLoaded=()=>COLS.every(c=>loaded[c]);
 
 /* ---------- eşleştirme ---------- */
 /* Çoklu talep: her aktif talep ayrı puanlanır; en iyi uyan talep gösterilir */
 /* eşleşmeler önbellekte tutulur; ilan ya da müşteri listesi veya kurlar değişince yenilenir */
-const MC={L:null,C:null,k:'',fc:new WeakMap(),fl:new WeakMap()};
-function mcFresh(){const k=JSON.stringify(SET.kur||{});if(MC.L!==S.listings||MC.C!==S.clients||MC.k!==k){MC.L=S.listings;MC.C=S.clients;MC.k=k;MC.fc=new WeakMap();MC.fl=new WeakMap()}}
-const matchesForClient=c=>{mcFresh();let r=MC.fc.get(c);if(!r){r=S.listings.map(l=>{const b=bestTalep(c,l);return b?{l,s:b.s,t:b.t}:null}).filter(Boolean).sort((a,b)=>b.s-a.s);MC.fc.set(c,r)}return r};
+const MC={L:null,A:[],C:null,k:'',fc:new WeakMap(),fl:new WeakMap()};
+function mcFresh(){const k=JSON.stringify(SET.kur||{});if(MC.L!==S.listings||MC.C!==S.clients||MC.k!==k){MC.L=S.listings;MC.C=S.clients;MC.k=k;MC.fc=new WeakMap();MC.fl=new WeakMap();
+  /* yalnızca satılabilir ilanlar taranır, ön hesapları yanlarında durur */MC.A=S.listings.filter(l=>num(l.fiyat)>0&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif')).map(l=>({l,LP:lPre(l)}))}}
+const matchesForClient=c=>{mcFresh();let r=MC.fc.get(c);if(!r){r=[];if(activeTC(c).length)for(const {l,LP} of MC.A){const b=bestTalep(c,l,LP);if(b)r.push({l,s:b.s,t:b.t})}r.sort((a,b)=>b.s-a.s);MC.fc.set(c,r)}return r};
 const matchesForListing=l=>{mcFresh();let r=MC.fl.get(l);if(!r){r=S.clients.map(c=>{const b=bestTalep(c,l);return b?{c,s:b.s,t:b.t}:null}).filter(Boolean).sort((a,b)=>b.s-a.s);MC.fl.set(l,r)}return r};
 
 /* ---------- UI durumu ---------- */
@@ -2957,10 +2960,10 @@ function bolgeler(b){
 /* Yazılan bölgenin bütün sözcükleri il, ilçe, mahallede geçmeli; ilanda mahalle yazmıyorsa ilçenin tutması yeter */
 const bolgeUyar=(P,L)=>P.some(w=>w.every(x=>L.lc.includes(' '+x))||L.ilce&&w.join(' ').includes(L.ilce));
 const _lpre=new WeakMap(),_tpre=new WeakMap(),_atc=new WeakMap();
-function lPre(l){let x=_lpre.get(l);if(!x||x.k!==MC.k){x={k:MC.k,lc:' '+sade([l.il,l.ilce,l.mahalle].join(' ')),ilce:l.mahalle?'':sade(l.ilce),p:toTL(num(l.fiyat),l.paraBirimi)};_lpre.set(l,x)}return x}
+function lPre(l){let x=_lpre.get(l);if(!x||x.k!==MC.k){x={k:MC.k,lc:' '+sade([l.il,l.ilce,l.mahalle].join(' ')),g:grupOf(l),ilce:l.mahalle?'':sade(l.ilce),p:toTL(num(l.fiyat),l.paraBirimi)};_lpre.set(l,x)}return x}
 function tPre(t){let x=_tpre.get(t);if(!x||x.k!==MC.k){x={k:MC.k,parts:t.bolge?bolgeler(t.bolge):null,mn:toTL(num(t.butceMin),t.paraBirimi),mx:toTL(num(t.butceMax),t.paraBirimi)};_tpre.set(t,x)}return x}
 function activeTC(c){let a=_atc.get(c);if(!a){a=activeTaleps(c);_atc.set(c,a)}return a}
-function bestTalep(c,l){mcFresh();const LP=lPre(l);let best=null;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc<3)continue;const s=sc-butceAsim(t,LP);if(!best||s>best.s)best={s,t}}return best}
+function bestTalep(c,l,LP=lPre(l)){/* mcFresh çağırandadır: çift başına çağrılırsa büyük ofiste açılış saniyeler sürer */let best=null;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc<3)continue;const s=sc-butceAsim(t,LP);if(!best||s>best.s)best={s,t}}return best}
 /* Üst bütçeyi %10'a kadar aşan ilan listede kalır ama uyanların altına iner; ne kadar aşarsa o kadar aşağı */
 const butceAsim=(t,LP)=>{const m=tPre(t).mx;return m&&LP.p>m?1+(LP.p/m-1)*5:0};
 /* Hiç eşleşme yoksa: yalnızca bölgesi tutmadığı için dışarıda kalan ilan sayısı */
@@ -2968,7 +2971,7 @@ const bolgeDisi=c=>{const ts=activeTC(c).filter(t=>t.bolge).map(t=>Object.assign
 function scoreFast(t,l,LP){
   if(!(num(l.fiyat)>0))return 0;const ld=l.durum||'Aktif';if(ld!=='Aktif'&&ld!=='Opsiyonlu')return 0;
   if(!t.islem||(l.tur||'Satılık')!==t.islem)return 0;
-  if(t.oda&&grupOf(l)!=='konut')return 0;if(t.kategori&&KAT_GRUP[t.kategori]&&KAT_GRUP[t.kategori]!==grupOf(l))return 0;
+  if(t.oda&&LP.g!=='konut')return 0;if(t.kategori&&KAT_GRUP[t.kategori]&&KAT_GRUP[t.kategori]!==LP.g)return 0;
   const TP=tPre(t);let s=1;const p=LP.p;
   if(TP.mx){if(p>TP.mx*1.1)return 0;s+=2}
   if(TP.mn&&p<TP.mn*0.7)s-=1;
@@ -3376,7 +3379,7 @@ function tbl(head,rows){return '<div class="tablewrap flat"><table style="min-wi
 function stageIdx(name){return STAGES.findIndex(s=>s.k===name)}
 function reached(d){const h=(Array.isArray(d.asamaGecmisi)?d.asamaGecmisi.map(x=>x.asama):[]).concat([d.asama||'Yeni talep']);let mx=0;h.forEach(a=>{const i=stageIdx(a);if(i>=0&&i<=4)mx=Math.max(mx,i)});if(d.asama==='Kazanıldı')mx=5;return mx}
 /* Yapılan yer gösterimleri: etkileşim olarak yazılanlar ve etkileşimi olmayan tamamlanmış görevler */
-const gosterimler=P=>D.activities.filter(x=>x.tur==='Gösterim'&&inP(x.tarih,P)).concat(D.tasks.filter(t=>t.tur==='Gösterim'&&t.tamam&&inP(t.tarih,P)&&!D.activities.some(x=>x.gorevId===t.id)));
+const gosterimler=P=>{const yazili=new Set(D.activities.map(x=>x.gorevId));return D.activities.filter(x=>x.tur==='Gösterim'&&inP(x.tarih,P)).concat(D.tasks.filter(t=>t.tur==='Gösterim'&&t.tamam&&inP(t.tarih,P)&&!yazili.has(t.id)))};
 function vRaporlar(){
   const P=period();
   const ps=[['ay','Bu ay'],['3ay','Son 3 ay'],['yil','Bu yıl'],['ozel','Özel']];
