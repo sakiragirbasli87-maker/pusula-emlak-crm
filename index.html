@@ -1895,7 +1895,8 @@ function openerKey(el){if(!el||!el.dataset)return null;const d=el.dataset;return
 function modalFields(){const m=$('#modal');return m?[...m.querySelectorAll('input,select,textarea')].filter(el=>el.type!=='file'&&!el.closest('.dlg-f')&&!el.dataset.adim&&!el.dataset.devirG&&el.id!=='sold-g'&&!el.classList.contains('of-durum')):[]}
 function snapYenile(){modalSnap=null;setTimeout(()=>{if($('#modal').open)modalSnap=snapModal()},50)}
 function snapModal(){return JSON.stringify(modalFields().map(el=>el.type==='checkbox'||el.type==='radio'?el.checked:el.value))}
-function modalDirty(){return modalSnap!=null&&snapModal()!==modalSnap}
+/* Hesabım sormadan kapanır: tarayıcı kayıtlı şifreyi kendisi doldurunca pencere değişmiş sanılıyordu */
+function modalDirty(){return !(modalState&&modalState.kind==='hesap')&&modalSnap!=null&&snapModal()!==modalSnap}
 function openModal(html,narrow,state){const m=$('#modal');
   if(!m.open){const ae=document.activeElement;modalOpener={el:ae,key:openerKey(ae)}}
   const bt=$('#toast'),ba=toastAcik();if(m.contains(bt))document.body.append(bt);
