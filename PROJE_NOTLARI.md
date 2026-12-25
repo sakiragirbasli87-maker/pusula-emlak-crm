@@ -85,7 +85,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 - Silme yumuşaktır: `silindi: true` → çöp kutusu, 30 gün geri alınabilir.
 - Her kayıtta `olusturma`, `olusturan`, `guncelleme`, `guncelleyen`.
 - Taslak ilanlar: `listings` içinde `taslak: true`. Veri katmanında ayrı tutulur (`DRAFT`); Portföy, eşleştirme, Panel ve raporlarda görünmez.
-- İlan geçmişleri: `fiyatGecmisi` [{tarih, fiyat}], `durumGecmisi` [{tarih, durum, kim}] — durumlar: Taslak, Aktif, Opsiyonlu, Satıldı, Kiralandı, Pasif.
+- İlan geçmişleri: `fiyatGecmisi` [{tarih, fiyat}], `durumGecmisi` [{tarih, durum, kim}] — durumlar: Taslak, Aktif, Opsiyonlu, Satıldı, Kiralandı, Pasif. Ekranda Aktif “Yayında”, Opsiyonlu “Rezerve” yazılır (`durAd`); kayıttaki değer değişmez.
 - Fırsat aşama geçmişi: `asamaGecmisi` [{asama, tarih}].
 - Müşteri hareketleri: `hareketler` [{tarih, ne, kim}] — sıcaklık, tip, danışman, telefon, e-posta, KVKK, kaynak ve talep değişiklikleri.
 - Sahibinden'den gelen ilanlarda: `kaynakPortal: "Sahibinden"`, `portalSahibinden` (adres), `portalNo`, `sbMetin` (yapıştırılan metin, en çok 20 000 karakter).
@@ -105,7 +105,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 | Dosyalar | R2 `pusula-dosyalar` (dışarıya kapalı; dosyalar yalnızca giriş yapanlara sunucu üzerinden verilir) |
 | Arayüz bağlantısı | `index.html` → "BULUT" bölümü (`bulutBaglan`) |
 | Telefona yükleme | `uygulama/`: tanım dosyası, simgeler, `sw.js` (hiçbir sayfa ya da kayıt saklamaz, yalnızca bağlantı yokken açıklama gösterir). Yükleme adımları Hesabım penceresinde. Test: `testler/yukleme.e2e.cjs` |
-| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/foto-cam.e2e.cjs` (yeni ilanda fotoğraf, cam menü), `testler/telefon.e2e.cjs` (telefonda kutu yazısı, geri hareketi, küçük fotoğraf, şifreyi göster), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
+| Testler | `testler/api.test.mjs` (sunucu), `testler/ekip.e2e.cjs` (iki kullanıcı, tarayıcı), `testler/foto-cam.e2e.cjs` (yeni ilanda fotoğraf, cam menü), `testler/kullanim.e2e.cjs` (Panel sırası, fırsattan arama, telefonda ilan penceresi, durum adları, taslak yazısı, menüler), `testler/telefon.e2e.cjs` (telefonda kutu yazısı, geri hareketi, küçük fotoğraf, şifreyi göster), `testler/ornek.e2e.cjs` (örnek kayıtlar), `testler/is-akisi.e2e.cjs` (satış, birleştirme, ekipten çıkarma; tarayıcı), `testler/paylasim.e2e.cjs` (müşteri linki, sunum, görsel), `testler/devir.e2e.cjs` (rol, virgüllü sayı, eşzamanlı düzenleme, devir, para birimi, teklif), `testler/ofis.e2e.cjs` (komisyon payları, onaylar, özel not, aşama soruları, yarım form, mükerrer), `testler/yetki.e2e.cjs` (yetkiler, Hesabım, giriş durdurma, firma özeti, ekran düzeni), `testler/tasarim.e2e.cjs` (taşma, hizalama, dokunma alanı), `testler/duzelt.e2e.cjs` (görüşme ve teklifi düzeltme, silme, geri alma), `testler/belge.e2e.cjs` (belge gizliliği), `testler/eslesme.e2e.cjs` (müşteri–ilan eşleştirme). Her biri boş veritabanı ister |
 
 - **Kayıtlar:** `kayit(kol, id, veri JSON, surum, sira)`. `surum` çakışma denetimi içindir: eski sürümle gelen kayıt 409 alır. Formda (`submitForm`, `birlestir`) farklı alanlar kendiliğinden birleşir; ikisinin de değiştirdiği alan `cakGoster` ile sorulur. `sira` artan genel sayaçtır; istemci 10 saniyede bir `GET /api/senkron?sonra=N` ile yalnızca değişenleri alır.
 - **Giriş:** dışarıya kayıt kapalı. İlk yönetici `?kurulum=KOD` bağlantısıyla bir kez açılır; diğer hesapları yönetici Ayarlar › Ekip ve erişim › Ekip penceresinden açar. Geçici şifre ilk girişte değiştirilir.
@@ -216,9 +216,15 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   4. Pencere yeniden çizilirken `.qa` satırlarına yazılan korunur (`yaziAl`, `yaziVer`).
 - ✔ **Eşleştirme düzeltmesi** (24 Aralık; `testler/eslesme.e2e.cjs`; kaynak: EmlakCRMx karşılaştırma raporu). Geçerli kurallar: talepte bölge yazılıysa uymayan ilan eşleşmez (`bolgeUyar`); bölge yazımı `sade` ve `bolgeler` ile sadeleşir; üst bütçeyi %10'a kadar aşan ilan kalır ama sırası düşer (`butceAsim`). Panel başlığı Ayarlar'daki ofis adıdır (`ofisBaslik`).
 - İçe aktarmada hatalı satır atlanır ve söylenir; yedekten dönüşte alan kuralları uygulanmaz (eski kayıt kaybolmasın), kesilirse “Kalanları yükle” ile sürer.
+- ✔ **Kullanım düzeni turu** (25 Aralık; `testler/kullanim.e2e.cjs`). Geçerli kurallar:
+  1. Panel'de önce günün işi (Önümüzdeki 7 gün, Dikkat gerektirenler), sonra Firma özeti gelir.
+  2. Fırsat penceresinde müşterinin, ilan penceresinde mal sahibinin telefonu fiyatın hemen altındadır; telefon yalnızca yetkisi olana görünür.
+  3. İlan penceresinde az bakılan bölümler (`dKat`) telefonda kapalı başlar, bilgisayarda açıktır. Açılan bölüm pencere yeniden çizilince açık kalır (`KATA`).
+  4. Durum ekrana yalnızca `durAd` ile yazılır. “Aktif portföy/ilan” sayısı Yayında ve Rezerve ilanların toplamıdır. CSV yeni adla iner; içe aktarma eski ve yeni adı tanır.
+  5. Taslakta “Yayınlanabilir · eksik: …” yayını engellemeyen eksikleri söyler (`eksikOf`); yayını engelleyenler `draftMissing`.
+  6. CSV ve .ics “Diğer işlemler” menüsündedir; menüde yapılacak iş yoksa menü çizilmez.
 - Açık yorumlar (Claude'a gönderilmemiş):
   - Ayarlar › Bildirimler sekmesi: "görsel açıdan kötü ve kullanışsız".
-  - Fırsatlar › "Arşivi göster": "Yeni fırsat'ın en sağına hizala".
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
 
 ---
