@@ -5,8 +5,11 @@ import SW from '../uygulama/sw.js';
 import S192 from '../uygulama/simge-192.png';
 import S512 from '../uygulama/simge-512.png';
 import SDOLU from '../uygulama/simge-dolu-512.png';
+import SROZET from '../uygulama/simge-rozet-96.png';
 import SAPPLE from '../uygulama/simge-apple-180.png';
 import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
+import { aboneKaydet, aboneSil, acikAnahtar, deneme, gorevYazildi, hatirlat, sabahOzeti } from './bildirim.js';
+import { hataKaydet, hatalar, hataTemizle } from './hata.js';
 import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
 const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
@@ -50,7 +53,7 @@ async function kisi(env, auth, req, sifreSerbest) {
   if (!u.sahip && uye.durdu) throw new Hata(403, 'durduruldu');
   if (u.sifreDegismeli && !sifreSerbest) throw new Hata(403, 'sifre_degismeli');
   const yonetici = !!u.sahip || uye.rol !== 'Danışman';
-  return { uid: u.id, ad: u.name, eposta: u.email, sahip: !!u.sahip, yonetici, danismanId: u.danismanId || '', sifreDegismeli: !!u.sifreDegismeli, etiket: uye ? uye.id : 'u:' + u.id, y: yetkiOku(uye) };
+  return { uid: u.id, oturum: o.session.id, ad: u.name, eposta: u.email, sahip: !!u.sahip, yonetici, danismanId: u.danismanId || '', sifreDegismeli: !!u.sifreDegismeli, ikiAdim: !!u.twoFactorEnabled, etiket: uye ? uye.id : 'u:' + u.id, y: yetkiOku(uye) };
 }
 const yetkiIste = (k, a) => { if (!k.yonetici && !k.y[a]) throw new Hata(403, 'yetki_yok'); };
 // Kişinin neyi görebildiğini özetler; değişince istemci kayıtları baştan alır
@@ -159,6 +162,7 @@ async function kayitYaz(env, k, kol, id, b) {
     if (kol === 'listings') await sahipDenetle(env, k, {}, veri);
     const y = await yaz(env, kol, id, veri, null);
     if (kol === 'listings') await sahipTazele(env, {}, veri);
+    if (kol === 'tasks') await gorevYazildi(env, id, null, veri);
     return y;
   }
   const ev = once;
@@ -181,6 +185,7 @@ async function kayitYaz(env, k, kol, id, b) {
   if (kol === 'listings') await sahipDenetle(env, k, ev || {}, veri);
   const yeni = await yaz(env, kol, id, veri, eski.surum);
   if (kol === 'listings') await sahipTazele(env, ev || {}, veri);
+  if (kol === 'tasks') await gorevYazildi(env, id, ev, veri);
   if (ev && (kol === 'clients' || kol === 'deals') && ['danismanId', 'ikinciDanismanId'].some(a => (ev[a] || '') !== (veri[a] || ''))) await baglilariTazele(env, kol, id);
   return yeni;
 }
@@ -214,18 +219,25 @@ async function denemeSiniri(env, anahtar) {
     .bind(crypto.randomUUID(), anahtar, Date.now()).first();
   if (r.count > 6) throw new Hata(429, 'cok_deneme');
 }
+/** İki adımlı girişi ve “bu cihazda sorma” izinlerini kaldırır; kosul verilirse yalnızca o sağlanırsa. */
+const ikiAdimKapat = (env, uid, kosul = '1', ...d) => [
+  env.DB.prepare(`UPDATE user SET twoFactorEnabled=0 WHERE id=?1 AND ${kosul}`).bind(uid, ...d),
+  env.DB.prepare(`DELETE FROM twoFactor WHERE userId=?1 AND ${kosul}`).bind(uid, ...d),
+  env.DB.prepare(`DELETE FROM verification WHERE value=?1 AND identifier LIKE 'trust-device-%' AND ${kosul}`).bind(uid, ...d),
+];
 async function kurtar(env, req) {
   await denemeSiniri(env, 'kurtarma|' + (req.headers.get('cf-connecting-ip') || ''));
   const b = await govde(req), yeni = String(b.yeni || ''), kod = kurtarmaOku(b.kod);
   if (yeni.length < 10 || yeni.length > 128) throw new Hata(400, 'sifre_kisa');
   const r = await env.DB.prepare("SELECT u.id,v.value FROM user u JOIN verification v ON v.id='kurtarma:'||u.id WHERE u.email=?1 AND u.sahip=1").bind(String(b.eposta || '').trim().toLowerCase()).first();
   if (!r || !(await sifreDogrula({ hash: r.value, password: kod }))) throw new Hata(403, 'kurtarma_yanlis');
-  // Tek işlemde: kod hâlâ geçerliyse şifre değişir, bütün oturumlar kapanır, kod silinir
+  // Tek işlemde: kod hâlâ geçerliyse şifre değişir, bütün oturumlar ve iki adımlı giriş kapanır, kod silinir
   const VAR = 'EXISTS(SELECT 1 FROM verification WHERE id=?1 AND value=?2)', kid = kurtarmaId(r.id);
   const [s] = await env.DB.batch([
     env.DB.prepare(`UPDATE account SET password=?3 WHERE userId=?4 AND providerId='credential' AND ${VAR}`).bind(kid, r.value, await sifreOzeti(yeni), r.id),
     env.DB.prepare(`UPDATE user SET sifreDegismeli=0 WHERE id=?3 AND ${VAR}`).bind(kid, r.value, r.id),
     env.DB.prepare(`DELETE FROM session WHERE userId=?3 AND ${VAR}`).bind(kid, r.value, r.id),
+    ...ikiAdimKapat(env, r.id, 'EXISTS(SELECT 1 FROM verification v WHERE v.id=?2 AND v.value=?3)', kid, r.value),
     env.DB.prepare('DELETE FROM verification WHERE id=?1 AND value=?2').bind(kid, r.value),
   ]);
   if (!s.meta.changes) throw new Hata(403, 'kurtarma_yanlis');
@@ -255,7 +267,7 @@ async function belgeDenetle(env, k, id) {
   if (results.length && !results.some(r => benim(k, JSON.parse(r.veri)))) throw new Hata(403, 'yetki_yok');
   return results.length > 0;
 }
-const hesapSil = (env, id) => env.DB.batch([...['session', 'account'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
+const hesapSil = (env, id) => env.DB.batch([...['session', 'account', 'twoFactor'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM abone WHERE uid=?1').bind(id), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
 async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
   const c = await auth.$context;
   if (await c.internalAdapter.findUserByEmail(eposta)) throw new Hata(409, 'eposta_kayitli');
@@ -281,7 +293,7 @@ async function api(req, env, url) {
   const kullaniciVar = async () => !!(await env.DB.prepare('SELECT 1 FROM user LIMIT 1').first());
 
   if (yol === '/api/oturum' && y === 'GET') {
-    try { return json({ pusula: 1, kisi: await kisi(env, auth, req, true), depo: !!env.DOSYALAR }); }
+    try { const { oturum, ...ben } = await kisi(env, auth, req, true); return json({ pusula: 1, kisi: ben, depo: !!env.DOSYALAR, surum: (await surum()).slice(0, 8) }); }
     catch (e) {
       if (!(e instanceof Hata)) throw e;
       return json({ pusula: 1, kisi: null, neden: e.kod, kurulum: !(await kullaniciVar()) });
@@ -306,13 +318,32 @@ async function api(req, env, url) {
     if (String(b.yeni || '') === String(b.eski || '')) throw new Hata(400, 'sifre_ayni');
     const r = await auth.api.changePassword({ body: { currentPassword: String(b.eski || ''), newPassword: String(b.yeni || ''), revokeOtherSessions: true }, headers: req.headers, asResponse: true });
     if (!r.ok) throw new Hata(400, String(b.yeni || '').length < 10 ? 'sifre_kisa' : 'sifre_yanlis');
-    await env.DB.prepare('UPDATE user SET sifreDegismeli=0 WHERE id=?1').bind(k.uid).run();
+    await env.DB.batch([env.DB.prepare('UPDATE user SET sifreDegismeli=0 WHERE id=?1').bind(k.uid), env.DB.prepare("DELETE FROM verification WHERE value=?1 AND identifier LIKE 'trust-device-%'").bind(k.uid)]);
     const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
     for (const c of r.headers.getSetCookie()) h.append('set-cookie', c);
     return new Response('{"tamam":true}', { headers: h });
   }
 
   const k = await kisi(env, auth, req);
+
+  // Telefona hatırlatma: her kişi yalnızca kendi cihazlarını yönetir
+  if (yol === '/api/bildirim') {
+    if (y === 'GET') return json({ anahtar: await acikAnahtar(env) });
+    const b = await govde(req, 4000);
+    if (y === 'POST') { if (!(await aboneKaydet(env, k.uid, k.oturum, b, url.origin))) throw new Hata(400, 'gecersiz_istek'); return json({ tamam: true }); }
+    if (y === 'DELETE') { await aboneSil(env, k.uid, b.adres); return json({ tamam: true }); }
+  }
+  if (yol === '/api/bildirim/deneme' && y === 'POST') {
+    await denemeSiniri(env, 'bildirim|' + k.uid);
+    return json(await deneme(env, await ekip(env), k.uid, (await govde(req, 4000)).adres));
+  }
+  // Hata takibi: ekranda oluşan hatayı herkes gönderir, listeyi yalnızca yönetici görür
+  if (yol === '/api/hata') {
+    if (y === 'POST') { await denemeSiniri(env, 'hata|' + k.uid); await hataKaydet(env, 'Ekran', await govde(req, 20000)); return json({ tamam: true }); }
+    yoneticiOl(k);
+    if (y === 'GET') return json({ hatalar: await hatalar(env) });
+    if (y === 'DELETE') { await hataTemizle(env); return json({ tamam: true }); }
+  }
 
   if (yol === '/api/senkron' && y === 'GET') {
     const s = Math.max(0, Number(url.searchParams.get('sonra')) || 0), N = 500;
@@ -345,6 +376,7 @@ async function api(req, env, url) {
       const r = await env.DB.prepare(`UPDATE kayit SET veri=NULL,surum=surum+1,sira=${SIRA} WHERE kol=?1 AND id=?2 RETURNING *`).bind(kol, id).first();
       if (!r) throw new Hata(404, 'yok');
       if (kol === 'listings' && eski?.veri) await ilanDosyalariniSil(env, JSON.parse(eski.veri));
+      if (kol === 'tasks') await gorevYazildi(env, id, null, null);
       return json(satir(r));
     }
   }
@@ -402,8 +434,8 @@ async function api(req, env, url) {
   if (yol === '/api/hesaplar') {
     yoneticiOl(k);
     if (y === 'GET') {
-      const { results } = await env.DB.prepare('SELECT id,name AS ad,email AS eposta,danismanId,sahip,sifreDegismeli,(SELECT MAX(updatedAt) FROM session WHERE userId=user.id) AS son FROM user').all();
-      return json({ hesaplar: results.map(r => ({ ...r, sahip: !!r.sahip, sifreDegismeli: !!r.sifreDegismeli })) });
+      const { results } = await env.DB.prepare('SELECT id,name AS ad,email AS eposta,danismanId,sahip,sifreDegismeli,twoFactorEnabled AS ikiAdim,(SELECT MAX(updatedAt) FROM session WHERE userId=user.id) AS son FROM user').all();
+      return json({ hesaplar: results.map(r => ({ ...r, sahip: !!r.sahip, sifreDegismeli: !!r.sifreDegismeli, ikiAdim: !!r.ikiAdim })) });
     }
     if (y === 'POST') {
       const b = await govde(req), uyeler = await ekip(env), uye = uyeler.find(a => a.id === b.danismanId);
@@ -429,6 +461,7 @@ async function api(req, env, url) {
         env.DB.prepare("UPDATE account SET password=?1 WHERE userId=?2 AND providerId='credential'").bind(await sifreOzeti(sifre), h.id),
         env.DB.prepare('UPDATE user SET sifreDegismeli=1 WHERE id=?1').bind(h.id),
         env.DB.prepare('DELETE FROM session WHERE userId=?1').bind(h.id),
+        ...ikiAdimKapat(env, h.id),
       ]);
       return json({ eposta: h.email, sifre });
     }
@@ -538,37 +571,51 @@ async function musteri(req, env, url) {
 /* Uygulama olarak yükleme dosyaları (uygulama/ klasörü); girişten önce de açıktır */
 const YUKLEME = {
   '/manifest.webmanifest': [TANIM, 'application/manifest+json; charset=utf-8'], '/sw.js': [SW, 'text/javascript; charset=utf-8'],
-  '/simge-192.png': [S192, 'image/png'], '/simge-512.png': [S512, 'image/png'], '/simge-dolu-512.png': [SDOLU, 'image/png'], '/simge-apple-180.png': [SAPPLE, 'image/png'],
+  '/simge-192.png': [S192, 'image/png'], '/simge-512.png': [S512, 'image/png'], '/simge-dolu-512.png': [SDOLU, 'image/png'], '/simge-apple-180.png': [SAPPLE, 'image/png'], '/simge-rozet-96.png': [SROZET, 'image/png'],
 };
+// Arayüzün sürüm damgası: önbellek denetimi ve hata kayıtları için
 let etiket;
+async function surum() {
+  if (!etiket) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ARAYUZ));
+    etiket = [...new Uint8Array(h).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return etiket;
+}
 async function arayuz(req, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
   const y = Object.hasOwn(YUKLEME, url.pathname) && YUKLEME[url.pathname];
   if (y) return new Response(req.method === 'HEAD' ? null : y[0], { headers: { 'content-type': y[1], 'cache-control': y[1] === 'image/png' ? 'public, max-age=86400' : 'no-cache', 'x-content-type-options': 'nosniff' } });
   if (url.pathname !== '/' && url.pathname !== '/index.html') return new Response('Sayfa bulunamadı', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-  if (!etiket) {
-    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ARAYUZ));
-    etiket = 'W/"' + [...new Uint8Array(h).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('') + '"';
-  }
+  const es = 'W/"' + await surum() + '"';
   const h = {
-    'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', etag: etiket,
+    'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', etag: es,
     'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
     'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000',
   };
-  if (req.headers.get('if-none-match') === etiket) return new Response(null, { status: 304, headers: h });
+  if (req.headers.get('if-none-match') === es) return new Response(null, { status: 304, headers: h });
   return new Response(req.method === 'HEAD' ? null : ARAYUZ, { headers: h });
 }
 
+const hataYaz = async (env, e, yol) => {
+  console.error(e && e.stack || e);
+  try { await hataKaydet(env, 'Sunucu', { mesaj: (e && e.message) || String(e), ayrinti: e && e.stack, ekran: yol, surum: (await surum()).slice(0, 8) }); } catch (x) { /* kayıt tutulamadıysa yanıtı bozma */ }
+};
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const dis = url.pathname === '/sunum' || url.pathname.startsWith('/p/');
     if (!dis && !url.pathname.startsWith('/api/')) return arayuz(req, url);
     try { return await (dis ? musteri : api)(req, env, url); }
     catch (e) {
       if (e instanceof Hata) return json({ hata: e.kod, ...e.ek }, e.durum);
-      console.error(e && e.stack || e);
+      ctx.waitUntil(hataYaz(env, e, req.method + ' ' + url.pathname.replace(/\/[^/]*\d[^/]*/g, '/…')));
       return json({ hata: 'sunucu_hatasi' }, 500);
     }
+  },
+  // wrangler.jsonc'deki zamanlar: her dakika hatırlatmalar, her sabah 08.30'da (TSİ) günün özeti
+  async scheduled(olay, env) {
+    try { await (olay.cron === '30 5 * * *' ? sabahOzeti : hatirlat)(env, await ekip(env), olay.scheduledTime); }
+    catch (e) { await hataYaz(env, e, 'zamanlı iş ' + olay.cron); }
   },
 };

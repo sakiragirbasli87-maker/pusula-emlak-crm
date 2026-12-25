@@ -47,7 +47,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     await p.waitForTimeout(4000); const l = (await ilanlar()).filter(x => /^Hızlı/.test(x.baslik)); ok('ikisinde de üç fotoğraf', l.length === 2 && l.every(x => (x.fotolar || []).length === 3), l.map(x => [x.baslik, (x.fotolar || []).length]));
   });
   await bolum('yarım form', async () => {
-    await yeni(); await doldur('Yarım'); await p.setInputFiles('#ff-file', R); await p.waitForTimeout(900); p.once('dialog', d => d.accept()); await p.reload(); await p.waitForSelector('html.pm-ready'); await p.click('#toast button:has-text("Devam et")'); ok('fotoğrafların yeniden seçileceği söylenir', /3 fotoğraf saklanamadı/.test(await p.textContent('#ff-h')) && await p.inputValue('#fld-baslik') === 'Yarım');
+    await yeni(); await doldur('Yarım'); await p.setInputFiles('#ff-file', R); await p.waitForTimeout(900); p.once('dialog', d => d.accept()); await p.reload(); await p.waitForSelector('html.pm-ready'); await p.click('#main [data-act="yarim-ac"]'); ok('fotoğrafların yeniden seçileceği söylenir', /3 fotoğraf saklanamadı/.test(await p.textContent('#ff-h')) && await p.inputValue('#fld-baslik') === 'Yarım');
     await p.click('#frm .dlg-h [data-act="close"]'); await p.click('#modal [data-act="dirty-yes"]');
   });
 

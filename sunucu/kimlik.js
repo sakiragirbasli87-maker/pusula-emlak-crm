@@ -1,5 +1,6 @@
 // Giriş sistemi (Better Auth). Dışarıya kayıt kapalıdır; hesapları yalnızca yönetici açar.
 import { betterAuth } from 'better-auth';
+import { twoFactor } from 'better-auth/plugins/two-factor';
 
 const enc = new TextEncoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -52,12 +53,14 @@ export function kimlikAyar(env, kok) {
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
+    // İsteyen kişi Hesabım'dan açar. Telefonunu kaybedenin adımını yönetici (şifre sıfırlayarak), kurucununkini kurtarma kodu kapatır.
+    plugins: [twoFactor({ issuer: 'Pusula', trustDeviceMaxAge: 60 * 60 * 24 * 30 })],
     rateLimit: {
       enabled: true,
       storage: 'database',
       window: 60,
       max: 60,
-      customRules: { '/sign-in/email': { window: 60, max: 6 }, '/change-password': { window: 60, max: 6 }, '/get-session': false },
+      customRules: { '/sign-in/email': { window: 60, max: 6 }, '/change-password': { window: 60, max: 6 }, '/two-factor/*': { window: 60, max: 8 }, '/get-session': false },
     },
     advanced: {
       useSecureCookies: kok.startsWith('https://'),

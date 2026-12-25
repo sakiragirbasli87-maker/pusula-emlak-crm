@@ -9,3 +9,19 @@ self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;
   e.respondWith(fetch(e.request).catch(() => new Response(YOK, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })));
 });
+
+/* Telefona hatırlatma: site kapalıyken de sunucudan gelen bildirimi gösterir (sunucu/bildirim.js) */
+self.addEventListener('push', e => {
+  let v = {}; try { v = e.data.json(); } catch (x) { /* boş bildirim */ }
+  e.waitUntil(self.registration.showNotification(v.b || 'Pusula', { body: v.m || '', tag: v.e || 'pusula', renotify: true, lang: 'tr', icon: '/simge-192.png', badge: '/simge-rozet-96.png', data: { gorev: v.g || '' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const gorev = e.notification.data.gorev;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const c = l.find(x => new URL(x.url).pathname === '/');
+    if (!c) return self.clients.openWindow('/' + (gorev ? '?gorev=' + encodeURIComponent(gorev) : '') + '#ajanda');
+    c.postMessage({ bildirim: 1, gorev });
+    return c.focus();
+  }));
+});
