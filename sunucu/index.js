@@ -66,7 +66,7 @@ const gorunum = k => (k.yonetici ? 'yonetici' : ['musteri', 'firsat', 'sahip', '
 const yoneticiOl = k => { if (!k.yonetici) throw new Hata(403, 'yetki_yok'); };
 
 // Danışmanın, sorumlusu olmadığı kayıtta da kendiliğinden güncellenebilen alanlar
-const OTOMATIK = new Set(['guncelleme', 'guncelleyen', 'sonGorusme', 'yetkiGorevi']);
+const OTOMATIK = new Set(['guncelleme', 'guncelleyen', 'sonGorusme', 'yetkiGorevi', 'eidsGorevi']);
 function duzenleyebilir(k, kol, eski, yeni) {
   if (k.yonetici) return true;
   const ben = k.danismanId;

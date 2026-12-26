@@ -1,0 +1,30 @@
+/* İlanda EİDS yetki takibi. Boş veritabanlı yerel sunucu ister.  ADRES=http://localhost:8799 node testler/eids.e2e.cjs */
+const { chromium } = require('playwright');
+const K = process.env.ADRES || 'http://localhost:8799', CIK = process.env.CIKTI || '.';
+(async () => {
+  const b = await chromium.launch(); let kaldi = 0; const hata = [], ok = (ad, x, ek) => { console.log((x ? '✔ ' : '✘ ') + ad, x ? '' : JSON.stringify(ek ?? '')); if (!x) kaldi++; };
+  const c = await b.newContext({ viewport: { width: 1360, height: 900 }, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => hata.push(e.message));
+  const api = (m, u, v) => p.evaluate(async ([m, u, v]) => { const r = await fetch('/api/' + u, { method: m, headers: v ? { 'content-type': 'application/json' } : {}, body: v ? JSON.stringify(v) : undefined }); return { s: r.status, d: await r.json().catch(() => null) }; }, [m, u, v]);
+  const dur = ms => p.waitForTimeout(ms), G = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv', { timeZone: 'Europe/Istanbul' });
+  const sat = async () => (await api('GET', 'senkron')).d.satirlar.map(x => ({ ...x, veri: typeof x.veri === 'string' ? JSON.parse(x.veri) : x.veri }));
+  await p.goto(K); await api('POST', 'kurulum', { kod: 'yerel-kod', ad: 'Ada Kurucu', eposta: 'ada@ornek.com', sifre: 'ada-sifre-12' }); await api('POST', 'auth/sign-in/email', { email: 'ada@ornek.com', password: 'ada-sifre-12' });
+  const A = (await api('GET', 'oturum')).d.kisi.danismanId, koy = async (id, v) => { const r = await api('PUT', 'kayit/listings/' + id, { veri: { tur: 'Satılık', kategori: 'Daire', durum: 'Aktif', il: 'Manisa', ilce: 'Akhisar', mahalle: 'Paşa', oda: '3+1', net: 120, fiyat: 2000000, danismanId: A, ...v } }); if (r.s !== 200) throw new Error('koy ' + r.s); };
+  await koy('e1', { baslik: 'Yetkisiz ilan' }); await koy('e2', { baslik: 'Bekleyen ilan', eids: 'Bekleniyor' }); await koy('e3', { baslik: 'Biten ilan', eids: 'Alındı', eidsBitis: G(-3) });
+  await koy('e4', { baslik: 'Yaklaşan ilan', eids: 'Alındı', eidsBitis: G(10) }); await koy('e5', { baslik: 'Tamam ilan', eids: 'Alındı', eidsBitis: G(80) }); await koy('e6', { baslik: 'Satılmış ilan', durum: 'Satıldı' });
+  await koy('e7', { baslik: 'Ortak ilanı', isOrtagi: 'Deniz Emlak' }); await koy('e8', { baslik: 'Muaf ilan', eids: 'Gerekmiyor' }); await koy('e9', { baslik: 'Taslak ilan', taslak: true });
+  await p.goto(K + '/?x=1#panel'); await p.waitForSelector('html.pm-ready'); await dur(1500);
+  const panel = await p.textContent('#main, main'); ok('panel işaretsizleri tek satırda toplar', /2 ilanda EİDS yetkisi yok/.test(panel)); ok('panel biten ve yaklaşanı ayrı gösterir', /EİDS yetkisi 3 gün önce bitti/.test(panel) && /EİDS yetkisi 10 gün içinde bitiyor/.test(panel));
+  let g = (await sat()).filter(x => x.kol === 'tasks').map(x => x.veri.baslik); ok('bitişe 15 gün kala bir görev açılır', g.length === 1 && g[0] === 'EİDS süresini uzat: Yaklaşan ilan', g);
+  await p.reload(); await p.waitForSelector('html.pm-ready'); await dur(1200); g = (await sat()).filter(x => x.kol === 'tasks'); ok('görev ikinci kez açılmaz', g.length === 1, g.length);
+  await p.click('[data-act="eids-list"]'); await p.waitForSelector('.lcard'); await dur(300); const ad = () => p.$$eval('.lcard .lc-ttl', a => a.map(x => x.textContent).sort());
+  ok('satır, yetkisi olmayanları listeler', (await ad()).join() === ['Bekleyen ilan', 'Biten ilan', 'Yetkisiz ilan'].join(), await ad()); await p.screenshot({ path: CIK + '/eids-liste.png' });
+  await p.click('[data-act="fclr"][data-v="eids"]'); await dur(300); const chip = async t => p.evaluate(t => { const k = [...document.querySelectorAll('.lcard')].find(x => x.querySelector('.lc-ttl').textContent === t); return k && (k.querySelector('.lc-warn') || {}).textContent || ''; }, t);
+  ok('kartta uyarı çıkar', /EİDS yok/.test(await chip('Yetkisiz ilan')) && /EİDS bitti/.test(await chip('Biten ilan')) && /EİDS 10 gün/.test(await chip('Yaklaşan ilan')));
+  ok('gerekmeyende uyarı çıkmaz', !/EİDS/.test(await chip('Tamam ilan') + await chip('Ortak ilanı') + await chip('Muaf ilan') + await chip('Satılmış ilan')));
+  await p.click('.lcard:has-text("Yetkisiz ilan")'); await p.waitForSelector('[data-act="fix-eids"]'); await p.screenshot({ path: CIK + '/eids-detay.png' }); await p.click('[data-act="fix-eids"]'); await p.waitForSelector('#frm'); await dur(400);
+  ok('düğme doğru alanı açar', await p.evaluate(() => document.activeElement.id === 'fld-eids')); await p.fill('#fld-eidsBitis', G(90)); await p.dispatchEvent('#fld-eidsBitis', 'change'); ok('tarih yazılınca “Alındı” seçilir', (await p.inputValue('#fld-eids')) === 'Alındı');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.locator('#fld-eids').scrollIntoViewIfNeeded(); await dur(300); await p.screenshot({ path: CIK + '/eids-form.png' }); await p.click('#frm button[type=submit]'); await p.waitForFunction(() => !document.querySelector('#frm')); await dur(500);
+  const r = (await sat()).find(x => x.id === 'e1').veri; ok('kaydedilir', r.eids === 'Alındı' && r.eidsBitis === G(90), r); ok('kaydedince uyarı kalkar', !/EİDS/.test(await chip('Yetkisiz ilan')));
+  await p.setViewportSize({ width: 1360, height: 900 }); await p.keyboard.press('Escape'); await dur(300); await p.click('[data-act="view"][data-v="tablo"]'); await dur(300); ok('tabloda görünür', /EİDS bekleniyor/.test(await p.textContent('.tablewrap'))); await p.screenshot({ path: CIK + '/eids-tablo.png' });
+  ok('sayfa hatası yok', !hata.length, hata); await b.close(); console.log(kaldi ? kaldi + ' kaldı' : 'HEPSİ GEÇTİ'); process.exit(kaldi ? 1 : 0);
+})().catch(e => { console.log(e); process.exit(1); });

@@ -1476,6 +1476,8 @@ const SCHEMA={
     {k:'fiyat',l:'Fiyat',t:'number',money:1,req:1},
     {k:'paraBirimi',l:'Para birimi',t:'select',o:['TL','USD','EUR']},
     {k:'yetki',l:'Yetki bitişi',t:'date'},
+    {k:'eids',l:'EİDS yetkisi',t:'select',o:['','Alındı','Bekleniyor','Gerekmiyor'],hint:'Mal sahibi e-Devlet’ten ofisinize verir.'},
+    {k:'eidsBitis',l:'EİDS bitişi',t:'date',hint:'e-Devlet’te yazan bitiş tarihi'},
     {k:'ilanTarihi',l:'İlan tarihi',t:'date'},
     {k:'kimden',l:'Kimden',t:'select',o:['','Sahibinden','Emlak ofisinden','İnşaat firmasından','Bankadan']},
     {k:'takas',l:'Takas',t:'select',o:['','Evet','Hayır']},
@@ -1816,7 +1818,9 @@ function vPanel(){
   h+='<div class="grid2"><section class="panel"><div class="panel-h"><h2>Önümüzdeki 7 gün</h2><a href="#ajanda">Ajanda →</a></div>'+
     (up.length?'<div class="rows">'+up.map(taskRowMini).join('')+'</div>'+(kal?'<p class="hint">'+kal+' görev daha var'+(kg?' ('+kg+' gecikmiş)':'')+'; <a class="lnk" href="#ajanda">Ajanda’da görün</a>.</p>':''):'<p class="muted">Önümüzdeki 7 gün için planlı görev yok.</p>')+'</section>';
   const alerts=[];
-  D.listings.forEach(l=>{const dd=daysFrom(l.yetki);if(dd!==null&&dd<=15&&(l.durum||'Aktif')==='Aktif')alerts.push({k:dd<0?'bad':'warn',t:esc(l.baslik),m:dd<0?'Yetki sözleşmesi '+(-dd)+' gün önce bitti':'Yetki sözleşmesi '+(dd===0?'bugün':dd+' gün içinde')+' bitiyor',act:'det',col:'listings',id:l.id})});
+  D.listings.forEach(l=>{const dd=daysFrom(l.yetki);if(dd!==null&&dd<=15&&(l.durum||'Aktif')==='Aktif')alerts.push({k:dd<0?'bad':'warn',t:esc(l.baslik),m:dd<0?'Yetki sözleşmesi '+(-dd)+' gün önce bitti':'Yetki sözleşmesi '+(dd===0?'bugün':dd+' gün içinde')+' bitiyor',act:'det',col:'listings',id:l.id});
+    const e=eidsOf(l);if(e&&l.eids==='Alındı')alerts.push({k:e.k,t:esc(l.baslik),m:e.m,act:'det',col:'listings',id:l.id})});
+  const ey=D.listings.filter(l=>eidsEksik(l)&&l.eids!=='Alındı').length;if(ey)alerts.push({k:'warn',t:ey+' ilanda EİDS yetkisi yok',m:'Mal sahibinden e-Devlet’te yetki isteyin; listeyi açmak için dokunun',act:'eids-list',col:'listings',id:''});
   D.clients.forEach(c=>{const dd=daysFrom(c.sonGorusme);if(c.sicaklik==='Sıcak'&&(dd===null||dd<-7))alerts.push({k:'warn',t:esc(c.ad),m:dd===null?'Sıcak müşteri, görüşme kaydı yok':'Sıcak müşteri, '+(-dd)+' gündür görüşülmedi',act:'det',col:'clients',id:c.id})});
   D.listings.forEach(l=>{if(!Array.isArray(l.emsaller)||!l.emsaller.length||(l.durum||'Aktif')!=='Aktif')return;const a=cmaCalc(l,l.emsaller);if(a.pos!=null&&a.pos>12)alerts.push({k:'warn',t:esc(l.baslik),m:'Fiyat, pazar analizindeki orta değerin %'+a.pos.toFixed(0)+' üzerinde',act:'det',col:'listings',id:l.id})});
   D.deals.forEach(x=>{if(x.asama==='Kapora'||x.asama==='Tapu / Sözleşme'){const dd=daysFrom(x.beklenenTarih);alerts.push({k:dd!==null&&dd<0?'bad':'ok',t:esc(x.baslik),m:esc(x.asama)+(x.beklenenTarih?' · kapanış '+fmtDate(x.beklenenTarih):''),act:'det',col:'deals',id:x.id})}});
@@ -1876,7 +1880,7 @@ const NIL='<i class="nil" aria-label="Girilmedi">—</i>';
 function lcard(l){
   const yd=daysFrom(l.yetki);const mc=matchesForListing(l).length;const f0=fotos(l)[0],cv=f0?kucukUrl(f0.id):'';const ek=eksikOf(l);const g=grupOf(l);
   const st=l.taslak?['warn','Taslak']:DUR_ST[l.durum||'Aktif']||DUR_ST.Aktif;const sp=specsOf(l).filter(([k,v])=>v).map(([k,v])=>k==='Oda'||k==='Net'?v:k==='Kat'?'Kat '+v:k==='Yaş'?v+' yaş':k+' '+v);
-  const warn=[(yd!==null&&yd<=15&&(l.durum||'Aktif')==='Aktif')?'<span class="chip '+(yd<0?'bad':'warn')+'">Yetki '+(yd<0?'bitti':yd+' gün')+'</span>':'',ek.length?'<span class="chip warn" title="'+esc('Eksik: '+ek.join(', '))+'">⚠ Eksik bilgi</span>':'',l.ornek?'<span class="chip ex">Örnek</span>':''].join('');
+  const warn=[(yd!==null&&yd<=15&&(l.durum||'Aktif')==='Aktif')?'<span class="chip '+(yd<0?'bad':'warn')+'">Yetki '+(yd<0?'bitti':yd+' gün')+'</span>':'',eidsChip(l),ek.length?'<span class="chip warn" title="'+esc('Eksik: '+ek.join(', '))+'">⚠ Eksik bilgi</span>':'',l.ornek?'<span class="chip ex">Örnek</span>':''].join('');
   return '<button class="lcard lc2" data-act="det" data-col="listings" data-id="'+esc(l.id)+'">'+
     '<div class="lc-media">'+(cv?'<img class="lc-cover" src="'+esc(cv)+'" alt="" loading="lazy" onerror="this.remove()">':'')+lcPlaceholder(g)+
       '<div class="lc-tags"><span class="lc-tag dark">'+esc((l.tur||'Satılık').toLocaleUpperCase('tr'))+'</span><span class="lc-tag gold">'+esc((l.kategori&&g!=='konut'?l.kategori:GRP_LBL[g]).toLocaleUpperCase('tr'))+'</span></div>'+
@@ -2549,7 +2553,7 @@ function exVeri(p){
   m(4,'Doruk','Yatırımcı','Ilık',2,-3,[{islem:'Satılık',kategori:'Arsa',bolge:'Akhisar',butceMax:3500000},{islem:'Satılık',kategori:'Daire',oda:'2+1',bolge:'Soma, Akhisar',butceMax:3000000}],'Uzun vadeli yatırım.');
   m(5,'Esin','Satıcı','Ilık',1,-6,[]);m(6,'Fırat','Ev sahibi','Ilık',1,-8,[]);m(7,'Gökçe','Satıcı','Soğuk',2,-12,[]);
   m(8,'Hakan','Kiracı','Soğuk',1,-9,[{islem:'Kiralık',kategori:'Dükkan',bolge:'Akhisar',butceMax:28000}]);
-  const l=(n,a,sahip,gun,o,c,renk)=>k.push(['listings',p+'l'+n,bag({danismanId:a,sahipId:sahip},Object.assign({ilanNo:'ÖRNEK-'+n,tur:'Satılık',durum:'Aktif',paraBirimi:'TL',il:'Manisa',taslak:false,yetki:G(90+gun),olusturma:T(gun),durumGecmisi:[{tarih:T(gun),durum:'Aktif'}]},o)),c.map(t=>[t,...renk])]);
+  const l=(n,a,sahip,gun,o,c,renk)=>k.push(['listings',p+'l'+n,bag({danismanId:a,sahipId:sahip},Object.assign({ilanNo:'ÖRNEK-'+n,tur:'Satılık',durum:'Aktif',paraBirimi:'TL',il:'Manisa',taslak:false,yetki:G(90+gun),eids:'Alındı',eidsBitis:G(90+gun),olusturma:T(gun),durumGecmisi:[{tarih:T(gun),durum:'Aktif'}]},o)),c.map(t=>[t,...renk])]);
   l(1,1,5,-24,{baslik:'Hürriyet’te geniş balkonlu 3+1',kategori:'Daire',fiyat:4250000,fiyatGecmisi:[{tarih:G(-24),fiyat:4500000},{tarih:G(-6),fiyat:4250000}],ilce:'Akhisar',mahalle:'Hürriyet',oda:'3+1',brut:145,net:125,kat:'3',katSayisi:5,binaYasi:6,banyo:'2',isitma:'Kombi (doğalgaz)',tapu:'Kat mülkiyeti',krediye:'Evet',kullanim:'Boş',aidat:750,ozellikler:['Asansör','Balkon','Çelik kapı'],yetki:G(12),yetkiGorevi:G(12),aciklama:'Örnek ilan metni: Ara kat, güney cepheli, okula ve parka yürüme mesafesinde.'},['bina','salon','mutfak','yatak'],['#E8DCC8','#3E6299']);
   l(2,1,6,-10,{baslik:'Uncubozköy’de eşyalı 2+1',tur:'Kiralık',kategori:'Daire',fiyat:22000,depozito:44000,ilce:'Yunusemre',mahalle:'Uncubozköy',oda:'2+1',brut:95,net:80,kat:'2',katSayisi:4,binaYasi:3,banyo:'1',isitma:'Kombi (doğalgaz)',aidat:600,ozellikler:['Eşyalı','Asansör']},['salon','bina','yatak'],['#E3EAE4','#5B8A72']);
   l(3,2,7,-18,{baslik:'Salihli’de havuzlu bahçeli villa 4+1',kategori:'Villa',fiyat:14500000,ilce:'Salihli',mahalle:'Cumhuriyet',oda:'4+1',brut:260,net:220,yuzolcum:620,katSayisi:2,binaYasi:2,banyo:'3',isitma:'Yerden ısıtma',tapu:'Müstakil tapu',krediye:'Evet',otopark:'Açık otopark',ozellikler:['Havuz','Güvenlik','Ebeveyn banyosu']},['villa','salon','mutfak','yatak'],['#F1ECE2','#A8573F']);
@@ -3503,7 +3507,7 @@ function ygHtml(c,ids,tarih,danId){
 /* ================= TAKİP: HATIRLATMA, TAKVİM, RAPOR ================= */
 /* ---------- hatırlatma, tekrar, otomasyon ---------- */
 const REM_MIN={'Zamanında':0,'15 dk önce':15,'1 saat önce':60,'1 gün önce':1440};
-const RULES=[['gosterimSonrasi','Gösterim sonrası arama','Gösterim tamamlanınca ertesi güne arama görevi ekler.'],['teklifTakip','Teklif takibi','Fırsat Teklif aşamasına geçince 2 gün sonrasına takip görevi ekler.'],['sicakArama','Sıcak müşteri araması','Sıcak işaretli yeni müşteri eklenince aynı güne arama görevi ekler.'],['yetkiYenileme','Yetki yenileme','Yetki sözleşmesinin bitimine 15 gün kala yenileme görevi ekler. İlan başına bir kez çalışır.']];
+const RULES=[['gosterimSonrasi','Gösterim sonrası arama','Gösterim tamamlanınca ertesi güne arama görevi ekler.'],['teklifTakip','Teklif takibi','Fırsat Teklif aşamasına geçince 2 gün sonrasına takip görevi ekler.'],['sicakArama','Sıcak müşteri araması','Sıcak işaretli yeni müşteri eklenince aynı güne arama görevi ekler.'],['yetkiYenileme','Yetki yenileme','Yetki sözleşmesinin ya da EİDS yetkisinin bitimine 15 gün kala yenileme görevi ekler. Her bitiş tarihi için bir kez çalışır.']];
 const ruleOn=k=>!(SET.kurallar&&SET.kurallar[k]===false);
 function taskDue(t){const ds=String((t&&t.tarih)||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return null;const hm=/^\d{2}:\d{2}$/.test(t.saat||'')?t.saat:'09:00';const d=new Date(ds+'T'+hm+':00+03:00');return isNaN(d)?null:d}
 function addDays(isoS,n){const d=parseIso(isoS)||new Date();d.setDate(d.getDate()+n);return iso(d)}
@@ -3565,8 +3569,8 @@ async function markSold(id,durum){const l=byId('listings',id);if(l&&await saveRe
 const YETKI_OLMADI=new Map(); /* ilan: yazılamayan sürüm; kayıt değişmeden yeniden denenmez */
 async function checkYetki(){
   if(yetkiBusy||!canWrite||!ruleOn('yetkiYenileme')||!allLoaded())return;yetkiBusy=true;
-  try{for(const l of S.listings){const d=daysFrom(l.yetki);if(d===null||d<0||d>15||(l.durum||'Aktif')!=='Aktif'||l.yetkiGorevi===l.yetki||YETKI_OLMADI.get(l.id)===l._v&&l._v!=null)continue;
-    if(!await saveRec('listings',Object.assign({},l,{yetkiGorevi:l.yetki}),{quiet:true,oto:true}))YETKI_OLMADI.set(l.id,l._v);else await autoTask({baslik:'Yetki yenileme: '+l.baslik,tur:'Takip',tarih:isoToday(),ilanId:l.id,danismanId:l.danismanId||'',ornek:l.ornek},'yt:'+l.id+':'+l.yetki)}}
+  try{for(const [k,g,ad,on] of [['yetki','yetkiGorevi','Yetki yenileme: ','yt:'],['eidsBitis','eidsGorevi','EİDS süresini uzat: ','eids:']])for(const {id} of S.listings.slice()){const l=byId('listings',id);if(!l||k==='eidsBitis'&&l.eids!=='Alındı')continue;const d=daysFrom(l[k]);if(d===null||d<0||d>15||(l.durum||'Aktif')!=='Aktif'||l[g]===l[k]||YETKI_OLMADI.get(l.id)===l._v&&l._v!=null)continue;
+    if(!await saveRec('listings',Object.assign({},l,{[g]:l[k]}),{quiet:true,oto:true}))YETKI_OLMADI.set(l.id,l._v);else await autoTask({baslik:ad+l.baslik,tur:'Takip',tarih:isoToday(),ilanId:l.id,danismanId:l.danismanId||'',ornek:l.ornek},on+l.id+':'+l[k])}}
   finally{yetkiBusy=false}
 }
 function remDismissed(){try{return JSON.parse(localStorage.getItem('pm-rem')||'{}')}catch(e){return {}}}
@@ -3845,6 +3849,7 @@ function filterListings(){
     if(f.kategori&&l.kategori!==f.kategori)return false;
     if(f.ltag&&!tagsOf(l).includes(f.ltag))return false;
     if(f.eksik&&!eksikOf(l).length)return false;
+    if(f.eids&&!eidsEksik(l))return false;
     if(['il','ilce','mahalle'].some(k=>f[k]&&nz(l[k])!==nz(f[k])))return false;
     if(mn!=null||mx!=null){const p=toTL(num(l.fiyat),l.paraBirimi);if(mn!=null&&p<mn)return false;if(mx!=null&&p>mx)return false}
     if(q&&!lower([l.baslik,l.ilanNo,l.il,l.ilce,l.mahalle,l.sahipAd,l.isOrtagi,l.oda,l.adres].concat(tagsOf(l)).join(' ')).includes(q))return false;
@@ -3864,7 +3869,7 @@ function vPortfoy(){
   if(UI.view==='tablo'){
     return h+bulkBar('listings')+'<div class="tablewrap"><table><thead><tr>'+(canWrite?selAll('listings',list.map(l=>l.id)):'')+th('listings','baslik','İlan')+th('listings','tur','İşlem')+th('listings','konum','Konum')+th('listings','oda','Oda')+th('listings','net','Alan m²','r')+th('listings','fiyat','Fiyat','r')+'<th scope="col" class="r">m² fiyatı</th>'+th('listings','durum','Durum')+th('listings','yetki','Yetki')+th('listings','danisman','Danışman')+'</tr></thead><tbody>'+
       list.map(l=>{const yd=daysFrom(l.yetki);
-        return '<tr data-act="det" data-col="listings" data-id="'+esc(l.id)+'" tabindex="0">'+(canWrite?selBox('listings',l.id):'')+'<td><div class="t">'+esc(l.baslik)+ex(l)+'</div><div class="muted">'+esc(l.ilanNo||'')+' '+esc(l.kategori||'')+'</div>'+tagChips(l)+'</td><td>'+chipTur(l.tur)+'</td><td>'+loc(l)+'</td><td>'+(grupOf(l)==='konut'?esc(l.oda||'—'):'<span class="muted">—</span>')+'</td><td class="r num">'+(alanOf(l)?fmtN(alanOf(l)):'—')+'</td><td class="r num"><b>'+moneyU(num(l.fiyat),l.paraBirimi)+'</b></td><td class="r num muted">'+(m2Fiyat(l)||'—')+'</td><td>'+chipDurum(l.durum)+'</td><td>'+(l.yetki?'<span class="'+(yd!==null&&yd<=15?'chip '+(yd<0?'bad':'warn'):'num')+'">'+fmtDate(l.yetki)+'</span>':'<span class="muted">—</span>')+'</td><td>'+agentCell(l.danismanId)+'</td></tr>'}).join('')+'</tbody></table></div>'+moreBtn('portfoy',all.length);
+        return '<tr data-act="det" data-col="listings" data-id="'+esc(l.id)+'" tabindex="0">'+(canWrite?selBox('listings',l.id):'')+'<td><div class="t">'+esc(l.baslik)+ex(l)+'</div><div class="muted">'+esc(l.ilanNo||'')+' '+esc(l.kategori||'')+'</div>'+tagChips(l)+'</td><td>'+chipTur(l.tur)+'</td><td>'+loc(l)+'</td><td>'+(grupOf(l)==='konut'?esc(l.oda||'—'):'<span class="muted">—</span>')+'</td><td class="r num">'+(alanOf(l)?fmtN(alanOf(l)):'—')+'</td><td class="r num"><b>'+moneyU(num(l.fiyat),l.paraBirimi)+'</b></td><td class="r num muted">'+(m2Fiyat(l)||'—')+'</td><td>'+chipDurum(l.durum)+'</td><td>'+(l.yetki?'<span class="'+(yd!==null&&yd<=15?'chip '+(yd<0?'bad':'warn'):'num')+'">'+fmtDate(l.yetki)+'</span>':'<span class="muted">—</span>')+' '+eidsChip(l)+'</td><td>'+agentCell(l.danismanId)+'</td></tr>'}).join('')+'</tbody></table></div>'+moreBtn('portfoy',all.length);
   }
   return h+'<div class="cards">'+list.map(lcard).join('')+'</div>'+moreBtn('portfoy',all.length);
 }
@@ -4069,6 +4074,16 @@ function outSpecs(l){const g=grupOf(l);
   if(g==='arazi')return [['Yüzölçümü',m2(l.yuzolcum)],['Ada / parsel',l.adaParsel],['İmar',l.imar],['Emsal (KAKS)',l.kaks?fmtN(num(l.kaks)):''],['Tapu',l.tapu]];
   const base=[['Brüt / net',(l.brut||l.net)?(m2(l.brut)||'—')+' / '+(m2(l.net)||'—'):''],['Kat',l.kat],['Bina yaşı',yasTxt(l)],['Isıtma',l.isitma],['Tapu',l.tapu]];
   return g==='konut'?[['Oda',l.oda]].concat(base):base;}
+/* EİDS: mal sahibinin e-Devlet'ten ofise verdiği ilan yetkisi. Süre kuralı değişebildiği için hesaplanmaz, bitişi kişi yazar.
+   Yalnızca yayındaki ilanda aranır; iş ortağının ilanında boşsa sorulmaz. Yayını engellemez, uyarır. */
+function eidsOf(l){if(l.taslak||(l.durum||'Aktif')!=='Aktif'||l.eids==='Gerekmiyor'||!l.eids&&l.isOrtagi)return null;
+  if(l.eids!=='Alındı')return {k:'warn',yok:true,c:l.eids==='Bekleniyor'?'EİDS bekleniyor':'EİDS yok',m:l.eids==='Bekleniyor'?'EİDS yetkisi bekleniyor':'EİDS yetkisi işaretlenmedi'};
+  const d=daysFrom(l.eidsBitis);if(d===null||d>15)return null;
+  return d<0?{k:'bad',yok:true,c:'EİDS bitti',m:'EİDS yetkisi '+(-d)+' gün önce bitti'}:{k:'warn',c:'EİDS '+(d?d+' gün':'bugün'),m:'EİDS yetkisi '+(d?d+' gün içinde':'bugün')+' bitiyor'}}
+const eidsEksik=l=>!!(eidsOf(l)||{}).yok,eidsChip=l=>{const e=eidsOf(l);return e?'<span class="chip '+e.k+'">'+e.c+'</span>':''};
+function eidsBanner(l){const e=eidsOf(l);if(!e)return '';
+  return '<div class="banner warn compact" role="note"><span class="grow"><b>⚠ '+e.m+'.</b> '+(e.yok?'Mal sahibinin e-Devlet’ten ofisinize ilan yetkisi vermesi gerekir.':'Mal sahibinden e-Devlet’te süreyi uzatmasını isteyin.')+'</span>'+(canEdit(l)?'<button class="btn sm" data-act="fix-eids" data-id="'+esc(l.id)+'">EİDS bilgisini gir</button>':'')+'</div>'}
+document.addEventListener('change',e=>{if(e.target.id==='fld-eidsBitis'&&e.target.value){const s=$('#fld-eids');if(s&&!s.value)s.value='Alındı'}});
 function eksikOf(l){const g=grupOf(l),m=[];
   if(!l.il&&!l.ilce&&!l.mahalle)m.push('Konum (il / ilçe)');
   if(g==='arazi'){if(!num(l.yuzolcum))m.push('Yüzölçümü');if(!l.adaParsel)m.push('Ada / parsel');if(!l.imar)m.push('İmar durumu')}
@@ -4265,9 +4280,9 @@ function listingDetail(r){
   const ozet='<div class="d-hero"><div class="d-main"><div class="big-price">'+moneyU(num(r.fiyat),r.paraBirimi)+(r.tur==='Kiralık'?' <small class="muted">/ ay</small>':'')+'</div><p class="muted">'+loc(r)+(m2Fiyat(r)?' · '+m2Fiyat(r)+' / '+(g==='arazi'?'m²':'net m²'):'')+'</p>'+(ara?'<div class="d-contact d-sahip">'+kvList(kv('Mal sahibi'+(o||r.sahipAd?' · '+esc(o?o.ad:r.sahipAd):''),ara))+'</div>':'')+(links?'<div class="d-links">'+links+'</div>':'')+'</div>'+tools+'</div>'+factsHtml(specsOf(r));
   const gal=galHtml(r);
   let b=kalanHtml(r)+(r.taslak?'<div class="dr-banner" role="status"><span>'+ic('taslak',18)+'<b>Taslak ilan.</b> Portföyde, eşleştirmede ve raporlarda görünmez.'+(taslakEksik.length?' Eksik: '+taslakEksik.join(', ')+'.':'')+'</span>'+(canEdit(r)?'<button type="button" class="btn sm pri" data-act="dr-pub" data-id="'+id+'"'+(taslakEksik.length?' disabled':'')+'>Portföye yayınla</button>':'')+'</div>':'');
-  b+=(gal?'<div class="d-top"><div class="d-media">'+gal+'</div><div class="d-side">'+ozet+'</div></div>':ozet)+eksikBanner(r);
+  b+=(gal?'<div class="d-top"><div class="d-media">'+gal+'</div><div class="d-side">'+ozet+'</div></div>':ozet)+eidsBanner(r)+eksikBanner(r);
   const info=kv('İlan no',esc(r.ilanNo))+(g!=='arazi'?kv('Brüt alan',esc(m2(r.brut)))+kv('Isıtma',esc(r.isitma))+kv('Aidat',r.aidat?money(num(r.aidat)):'')+kv('Kullanım',esc(r.kullanim))+kv('Krediye uygun',esc(r.krediye)):kv('Emsal (KAKS)',r.kaks?esc(fmtN(num(r.kaks))):''))+
-    kv('Cephe',esc(r.cephe))+(g!=='arazi'?kv('Tapu',esc(r.tapu))+kv('Ada / parsel',esc(r.adaParsel)):'')+kv('Yetki bitişi',r.yetki?fmtDate(r.yetki)+' <span class="muted">· '+relDay(r.yetki)+'</span>':'')+kv('Adres',esc(r.adres));
+    kv('Cephe',esc(r.cephe))+(g!=='arazi'?kv('Tapu',esc(r.tapu))+kv('Ada / parsel',esc(r.adaParsel)):'')+kv('Yetki bitişi',r.yetki?fmtDate(r.yetki)+' <span class="muted">· '+relDay(r.yetki)+'</span>':'')+kv('EİDS yetkisi',r.eids?esc(r.eids)+(r.eids==='Alındı'&&r.eidsBitis?' · '+fmtDate(r.eidsBitis)+' <span class="muted">· '+relDay(r.eidsBitis)+'</span>':''):'')+kv('Adres',esc(r.adres));
   const feats=Array.isArray(r.ozellikler)&&g!=='arazi'?r.ozellikler:[];
   const own=(o?kv('Mal sahibi','<button class="linkish lnk" data-act="det" data-col="clients" data-id="'+esc(o.id)+'">'+esc(o.ad)+'</button>'):kv('Mal sahibi',esc(r.sahipAd||(kisitli()&&(r.sahipId||!canEdit(r))?'Sorumlu danışmanda':''))))+kv('Danışman',agentCell(r.danismanId))+kv('İş ortağı',esc(r.isOrtagi));
   const sahip=dBox('Mal sahibi ve sorumlu',kvList(own)+(!o&&(r.sahipAd||r.sahipTel)&&canEdit(r)?'<button class="btn sm" data-act="own-link" data-id="'+id+'">Müşteri kaydına bağla</button>':''));
@@ -4385,9 +4400,9 @@ function eksikListBanner(){const n=D.listings.filter(l=>eksikOf(l).length).lengt
   return '<div class="banner warn compact" role="status"><span class="grow"><b>⚠ '+n+' ilanda eksik bilgi var.</b> Eşleştirme ve değerleme bu ilanlarda sınırlı.</span>'+(UI.f.eksik?'<span class="hint">Yalnızca bu ilanlar gösteriliyor</span>':'')+'</div>'}
 /* filtre araç çubuğu: arama + sık filtreler görünür, diğerleri gelişmiş panelde; etkin filtreler çip olarak */
 const DUR_TAB_LBL=Object.assign({sonuclandi:'Sonuçlandı'},DUR_AD);
-const FLBL={il:'İl',ilce:'İlçe',mahalle:'Mahalle',fiyat:'Fiyat',tur:'İşlem',kategori:'Kategori',durum:'Durum',ltag:'Etiket',tip:'Tip',sicaklik:'Sıcaklık',ctag:'Etiket',eksik:'Eksik bilgi'};
-function activeChips(route){const keys=route==='portfoy'?['tur','durum','kategori','ltag','eksik','il','ilce','mahalle','fiyat']:['tip','sicaklik','ctag'];const ch=[];
-  keys.forEach(k=>{let v=UI.f[k];if(k==='fiyat'){if(!UI.f.fmin&&!UI.f.fmax)return;v=(UI.f.fmin?moneyC(+UI.f.fmin):'0')+' – '+(UI.f.fmax?moneyC(+UI.f.fmax):'∞')}if(!v)return;if(k==='durum')v=DUR_TAB_LBL[v]||v;ch.push('<button type="button" class="chip fchip" data-act="fclr" data-v="'+k+'" aria-label="'+esc(FLBL[k]+' filtresini kaldır')+'">'+esc(FLBL[k])+': '+esc(k==='eksik'?'evet':v)+' <span aria-hidden="true">×</span></button>')});
+const FLBL={il:'İl',ilce:'İlçe',mahalle:'Mahalle',fiyat:'Fiyat',tur:'İşlem',kategori:'Kategori',durum:'Durum',ltag:'Etiket',tip:'Tip',sicaklik:'Sıcaklık',ctag:'Etiket',eksik:'Eksik bilgi',eids:'EİDS yetkisi'};
+function activeChips(route){const keys=route==='portfoy'?['tur','durum','kategori','ltag','eksik','eids','il','ilce','mahalle','fiyat']:['tip','sicaklik','ctag'];const ch=[];
+  keys.forEach(k=>{let v=UI.f[k];if(k==='fiyat'){if(!UI.f.fmin&&!UI.f.fmax)return;v=(UI.f.fmin?moneyC(+UI.f.fmin):'0')+' – '+(UI.f.fmax?moneyC(+UI.f.fmax):'∞')}if(!v)return;if(k==='durum')v=DUR_TAB_LBL[v]||v;ch.push('<button type="button" class="chip fchip" data-act="fclr" data-v="'+k+'" aria-label="'+esc(FLBL[k]+' filtresini kaldır')+'">'+esc(FLBL[k])+': '+esc(k==='eksik'?'evet':k==='eids'?'yok':v)+' <span aria-hidden="true">×</span></button>')});
   if(UI.q[route])ch.push('<button type="button" class="chip fchip" data-act="fclr" data-v="q:'+route+'" aria-label="Aramayı temizle">Arama: “'+esc(UI.q[route])+'” <span aria-hidden="true">×</span></button>');
   if(route==='portfoy'&&UI.arsiv)ch.push('<button type="button" class="chip fchip" data-act="fclr" data-v="arsiv" aria-label="Arşivi gizle">Arşiv dahil <span aria-hidden="true">×</span></button>');
   return ch.length?'<div class="fchips" role="status" aria-label="Etkin filtreler">'+ch.join('')+'<button type="button" class="linkish lnk" data-act="fclr-all" data-v="'+route+'">Filtreleri temizle</button></div>':''}
@@ -4402,7 +4417,7 @@ function locPriceHtml(){const f=UI.f;const il=locOpts('il');const ilce=f.il?locO
   return '<fieldset class="adv-g"><legend>Lokasyon</legend><div class="adv-row">'+locSel('f-il','il',il,'Tüm iller',!il.length)+locSel('f-ilce','ilce',ilce,f.il?'Tüm ilçeler':'Önce il seçin',!f.il)+locSel('f-mah','mahalle',mah,f.ilce?'Tüm mahalleler':'Önce ilçe seçin',!f.ilce)+'</div></fieldset>'+
     '<fieldset class="adv-g"><legend>Fiyat aralığı (₺)</legend><div class="adv-row"><input class="inp" id="f-fmin" type="text" inputmode="numeric" placeholder="En az" aria-label="En az fiyat" value="'+esc(f.fmin?fmtN(+f.fmin):'')+'"><span class="adv-dash" aria-hidden="true">–</span><input class="inp" id="f-fmax" type="text" inputmode="numeric" placeholder="En çok" aria-label="En çok fiyat" value="'+esc(f.fmax?fmtN(+f.fmax):'')+'"><button type="button" class="btn sm pri" data-act="f-fiyat">Uygula</button></div><span class="hint">Döviz ilanlar Ayarlar’daki kurla TL’ye çevrilir. Kiralıkta aylık kira.</span></fieldset>'}
 
-function ftrCount(){const f=UI.f;return [f.tur,f.kategori,f.ltag,f.il,f.ilce,f.mahalle].filter(Boolean).length+((f.fmin||f.fmax)?1:0)+(f.durum?1:0)+(UI.arsiv?1:0)+(f.eksik?1:0)}
+function ftrCount(){const f=UI.f;return [f.tur,f.kategori,f.ltag,f.il,f.ilce,f.mahalle].filter(Boolean).length+((f.fmin||f.fmax)?1:0)+(f.durum?1:0)+(UI.arsiv?1:0)+(f.eksik?1:0)+(f.eids?1:0)}
 function ftrToolbar(){const n=ftrCount();const tags=allTags('listings');
   const icF='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   return '<div class="toolbar ftr-bar"><label class="search">'+ic('search',16)+'<input class="inp" id="q-portfoy" data-q="portfoy" type="search" placeholder="Başlık, ilan no, semt, mal sahibi, etiket…" value="'+esc(UI.q.portfoy)+'" aria-label="Portföyde ara"></label>'+
@@ -4412,7 +4427,7 @@ function ftrToolbar(){const n=ftrCount();const tags=allTags('listings');
       '<fieldset class="adv-g adv-full"><legend>Durum</legend>'+durTabs()+'</fieldset>'+
       '<fieldset class="adv-g"><legend>İlan</legend><div class="adv-row">'+sel('f-tur','tur',['Satılık','Kiralık'],'Tüm işlemler')+sel('f-kat','kategori',KAT,'Tüm kategoriler')+(tags.length?sel('f-ltag','ltag',tags,'Tüm etiketler'):'')+'</div></fieldset>'+
       locPriceHtml()+
-      '<fieldset class="adv-g"><legend>Diğer</legend><div class="adv-row">'+archBtn()+'<label class="chk"><input type="checkbox" class="check" id="f-eksik-tg"'+(UI.f.eksik?' checked':'')+'> Yalnızca eksik bilgili</label></div><div class="adv-row">'+sfSel('portfoy')+'</div></fieldset>'+
+      '<fieldset class="adv-g"><legend>Diğer</legend><div class="adv-row">'+archBtn()+'<label class="chk"><input type="checkbox" class="check" id="f-eksik-tg"'+(UI.f.eksik?' checked':'')+'> Yalnızca eksik bilgili</label><label class="chk"><input type="checkbox" class="check" id="f-eids-tg"'+(UI.f.eids?' checked':'')+'> Yalnızca EİDS yetkisi olmayan</label></div><div class="adv-row">'+sfSel('portfoy')+'</div></fieldset>'+
       '<div class="adv-foot"><button type="button" class="btn sm ghost" data-act="f-reset">Sıfırla</button><button type="button" class="btn sm pri" data-act="adv">Kapat</button></div>'+
     '</div>'}
 
@@ -4592,17 +4607,19 @@ document.addEventListener('click',async e=>{
   else if(a==='ics-all'){const ts=S.tasks.filter(x=>!x.tamam);if(!ts.length){toast('Açık görev yok.');return}saveFile('pusula-acik-gorevler-'+isoToday()+'.ics',new Blob([icsFor(ts)],{type:'text/calendar'}))}
   else if(a==='adv'){UI.advOpen=!UI.advOpen;render();const b=$('[data-act="adv"]');if(b)b.focus()}
   else if(a==='fclr'){const v=t.dataset.v,f=UI.f;if(v.startsWith('q:'))UI.q[v.slice(2)]='';else if(v==='arsiv')UI.arsiv=false;else if(v==='fiyat')f.fmin=f.fmax='';else{f[v]='';if(v==='il')f.ilce=f.mahalle='';if(v==='ilce')f.mahalle=''}render();const n=document.querySelector('[data-act="fclr"]')||document.querySelector('.toolbar .search input');if(n)n.focus()}
-  else if(a==='fclr-all'){const r=t.dataset.v;(r==='portfoy'?['tur','kategori','ltag','eksik','il','ilce','mahalle','fmin','fmax']:['tip','sicaklik','ctag']).forEach(k=>UI.f[k]='');if(r==='portfoy'){UI.f.durum='';UI.arsiv=false}UI.q[r]='';render();const n=document.querySelector('.toolbar .search input');if(n)n.focus()}
+  else if(a==='fclr-all'){const r=t.dataset.v;(r==='portfoy'?['tur','kategori','ltag','eksik','eids','il','ilce','mahalle','fmin','fmax']:['tip','sicaklik','ctag']).forEach(k=>UI.f[k]='');if(r==='portfoy'){UI.f.durum='';UI.arsiv=false}UI.q[r]='';render();const n=document.querySelector('.toolbar .search input');if(n)n.focus()}
   else if(a==='f-fiyat'){applyPrice()}
   else if(a==='dtab'){UI.f.durum=t.dataset.v;render()}
   else if(a==='tumu'){const l=t.previousElementSibling,acik=!l.classList.toggle('kisa');t.setAttribute('aria-expanded',acik);t.textContent=tumYazi(l.children.length,acik)}
-  else if(a==='f-reset'){['tur','kategori','ltag','eksik','il','ilce','mahalle','fmin','fmax','durum'].forEach(k=>UI.f[k]='');UI.arsiv=false;UI.q.portfoy='';render()}
+  else if(a==='f-reset'){['tur','kategori','ltag','eksik','eids','il','ilce','mahalle','fmin','fmax','durum'].forEach(k=>UI.f[k]='');UI.arsiv=false;UI.q.portfoy='';render()}
   else if(a==='dr-pub'){publishDraft(id)}
   else if(a==='sb-open'){openSahibinden(id)}
   else if(a==='sb-read'){sbPreview()}
   else if(a==='sb-add'){sbAdd()}
   else if(a==='sb-reread'){sbReread(id)}
   else if(a==='tl-all'){UI.tlAll=UI.tlAll===id?null:id;refreshDetail()}
+  else if(a==='fix-eids'){const r=byId('listings',id);if(!r)return;openForm('listings',r);const el=$('#fld-eids');if(el){el.focus();try{el.scrollIntoView({block:'center'})}catch(x){}}}
+  else if(a==='eids-list'){UI.f.eids=true;location.hash='portfoy'}
   else if(a==='fix-eksik'){const r=byId('listings',id);if(!r)return;const want=eksikOf(r).map(x=>EKSIK_FLD[x]).filter(Boolean);openForm('listings',r);const el=want.map(x=>document.getElementById(x)).find(x=>x&&!x.closest('[hidden]'));if(el){let d=el.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}el.focus();try{el.scrollIntoView({block:'center'})}catch(x){}}}
   else if(a==='sb-pick'){sbSync();SBI=+t.dataset.i;sbRender();const e=$('#sb-ad');if(e)e.focus()}
   else if(a==='sb-add8'){sbSync();SBL.push({ad:'Yeni şablon',metin:''});SBI=SBL.length-1;sbRender();const e=$('#sb-ad');if(e){e.focus();e.select()}}
@@ -4690,6 +4707,7 @@ document.addEventListener('change',async e=>{
   if(el.dataset.sel){if(el.checked)UI.sel[el.dataset.sel].add(el.value);else UI.sel[el.dataset.sel].delete(el.value);render();return}
   if(el.dataset.selall){el.dataset.ids.split(',').filter(Boolean).forEach(i=>{if(el.checked)UI.sel[el.dataset.selall].add(i);else UI.sel[el.dataset.selall].delete(i)});render();return}
   if(el.id==='f-eksik-tg'){UI.f.eksik=el.checked;render();return}
+  if(el.id==='f-eids-tg'){UI.f.eids=el.checked;render();return}
   if(el.id==='sb-files'){SBFILES=[...el.files].filter(f=>/^image\//.test(f.type)).slice(0,12);$('#sb-fc').textContent=SBFILES.length?SBFILES.length+' dosya seçildi':'';return}
   if(el.id==='arch-tg'){UI.arsiv=el.checked;render();return}
   if(el.id==='sf-sel'){const x=savedFilters().find(y=>y.r===UI.route&&y.ad===el.value);if(x){UI.f=Object.assign({},UI.f,x.f);if(UI.f.durum==='aktifler')UI.f.durum=''; /* eski kayıtlı süzgeç */UI.q[UI.route]=x.q;render()}return}
