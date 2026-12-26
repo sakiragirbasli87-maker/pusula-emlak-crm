@@ -72,7 +72,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   await bolum('csv', async () => {
     await koy('clients', 'cs', { ad: 'Talepli', tel: '0532 000 44 55', tip: 'Alıcı', danismanId: 'c1', talepler: [{ islem: 'Satılık', kategori: 'Villa', oda: '4+1', bolge: 'Akhisar', butceMax: 20000000, aktif: true }, { islem: 'Kiralık', kategori: 'Daire', bolge: 'Manisa', aktif: true }] });
     await git(y, 'musteriler'); const [d] = await Promise.all([y.waitForEvent('download'), y.evaluate(() => document.querySelector('[data-act="csv"][data-col="clients"]').click())]); const s = require('fs').readFileSync(await d.path(), 'utf8').split('\r\n'), b = s[0].replace(/^\ufeff/, '').split(';'), r = s.find(x => /Talepli/.test(x)).split(';'), al = k => r[b.indexOf(k)];
-    ok('CSV talebi yazar', al('Aradığı kategori') === 'Villa' && al('Oda sayısı') === '4+1' && al('Bölge') === 'Akhisar' && al('Bütçe üst (₺)') === '20000000' && /Villa.*en çok 20\.000\.000 TL \| Kiralık Daire Manisa/.test(al('Talepler')), r);
+    ok('CSV talebi yazar', al('Aradığı kategori') === 'Villa' && al('Oda sayısı') === '4+1' && al('Bölge') === 'Akhisar' && al('Bütçe üst') === '20000000' && /Villa.*en çok 20\.000\.000 TL \| Kiralık Daire Manisa/.test(al('Talepler')), r);
   });
   await bolum('aşama', async () => {
     await koy('listings', 'as', ilan({ baslik: 'Aşamalı', danismanId: A })); await koy('deals', 'ad', { baslik: 'Aşamalı fırsat', asama: 'Teklif', ilanId: 'as', tutar: 900000, danismanId: A }); await koy('tasks', 'ag', { baslik: 'Yetki yenileme', tarih: '2026-12-30', ilanId: 'as', danismanId: A }); await koy('tasks', 'ah', { baslik: 'Başka iş', tarih: '2026-12-30', danismanId: A });

@@ -132,7 +132,7 @@ export async function sabahOzeti(env, uyeler, simdi = Date.now()) {
   const c = await cihazlar(env, uyeler, 'a.sabah=1');
   if (!c.length) return 0;
   const bugun = gunYaz(simdi), { results } = await env.DB.prepare(`SELECT json_extract(veri,'$.danismanId') AS d,json_extract(veri,'$.olusturan') AS o,json_extract(veri,'$.tarih') AS t,json_extract(veri,'$.saat') AS s,json_extract(veri,'$.baslik') AS b
-    FROM kayit WHERE kol='tasks' AND veri IS NOT NULL AND COALESCE(json_extract(veri,'$.tamam'),0)=0 AND json_extract(veri,'$.silindi') IS NULL AND json_extract(veri,'$.tarih')<=?1`).bind(bugun).all();
+    FROM kayit WHERE kol='tasks' AND veri IS NOT NULL AND COALESCE(json_extract(veri,'$.tamam'),0)=0 AND COALESCE(json_extract(veri,'$.silindi'),0)=0 AND json_extract(veri,'$.tarih')<=?1 AND json_extract(veri,'$.tarih')>='1'`).bind(bugun).all();
   let n = 0;
   await env.DB.prepare('DELETE FROM abone WHERE oturum NOT IN (SELECT id FROM session)').run();
   for (const uid of new Set(c.map(x => x.uid))) {

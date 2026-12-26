@@ -12,6 +12,8 @@ import { aboneKaydet, aboneSil, acikAnahtar, deneme, gorevYazildi, hatirlat, sab
 import { hataKaydet, hatalar, hataTemizle } from './hata.js';
 import { LINK, idler, belgeIlanlari, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
+/** Adresteki kimlik; bozuk yazılmışsa sunucu hatası değil 404 */
+const adresKimligi = s => { try { return decodeURIComponent(s); } catch { throw new Hata(404, 'yok'); } };
 const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
 const ID = /^[A-Za-z0-9_.:~@+-]{1,200}$/;
 const EN_BUYUK_KAYIT = 512 * 1024;
@@ -377,7 +379,7 @@ async function api(req, env, url) {
   // Müşteriye bağlı olup bu kişinin göremediği kayıt sayısı (birleştirme öncesi denetim)
   let m = yol.match(/^\/api\/gizli-bagli\/([^/]+)$/);
   if (m && y === 'GET') {
-    const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE kol IN ('listings','deals','tasks','activities') AND veri IS NOT NULL AND ?1 IN (json_extract(veri,'$.musteriId'),json_extract(veri,'$.sahipId'))").bind(decodeURIComponent(m[1])).all();
+    const { results } = await env.DB.prepare("SELECT * FROM kayit WHERE kol IN ('listings','deals','tasks','activities') AND veri IS NOT NULL AND ?1 IN (json_extract(veri,'$.musteriId'),json_extract(veri,'$.sahipId'))").bind(adresKimligi(m[1])).all();
     return json({ adet: (await suz(env, k, results.map(satir))).filter(r => !r.veri).length });
   }
   // Aynı telefon ya da e-posta, bu kişinin göremediği bir müşteride kayıtlı mı? Kimde olduğu söylenmez.
@@ -391,7 +393,7 @@ async function api(req, env, url) {
   }
   m = yol.match(/^\/api\/kayit\/([a-z]+)\/([^/]+)$/);
   if (m) {
-    const kol = m[1], id = decodeURIComponent(m[2]);
+    const kol = m[1], id = adresKimligi(m[2]);
     if (!(KOL.includes(kol) || (kol === 'settings' && (id === 'ofis' || id === 'ekip'))) || !ID.test(id)) throw new Hata(404, 'yok');
     if (y === 'PUT') return json(await suzTek(env, k, await kayitYaz(env, k, kol, id, await govde(req, EN_BUYUK_KAYIT + 1000))));
     if (y === 'DELETE' && kol !== 'settings') {

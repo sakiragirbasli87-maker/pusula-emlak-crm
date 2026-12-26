@@ -158,5 +158,7 @@ r = await kur(kk2); ok('kod bir kez kullanılır', r.s === 403, r);
 r = await yon.gir('yon@ornek.com', 'yonetici-456'); ok('yeni şifreyle giriş', r.s === 200, r);
 r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); ok('kurucunun eski şifresi geçersiz', r.s === 400 && r.d.hata === 'sifre_yanlis', r); // giriş denemesi sınırına takılmasın diye buradan
 for (let i = 0; i < 6; i++) r = await kur('AAAA'); ok('kurtarma denemesi sınırı', r.s === 429, r);
+r = await yon.i('GET', '/api/kayit/listings/%E0%A4%A'); ok('bozuk kayıt adresi sunucu hatası vermez', r.s === 404, r);
+r = await yon.i('GET', '/api/gizli-bagli/%E0%A4%A'); ok('bozuk bağlı kayıt adresi de', r.s === 404, r);
 let son; for (let i = 0; i < 9; i++) son = await yab.gir('yon@ornek.com', 'deneme-' + i); ok('şifre denemesi sınırı', son.s === 429, son);
 console.log(`${gecen} geçti, ${kalan} kaldı`); process.exit(kalan ? 1 : 0);
