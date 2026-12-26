@@ -291,6 +291,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   3. Rapor çubukları ortak ızgaradadır (`subgrid`); adlar kısalmaz, alta iner.
   4. Hafta görünümünde görev kutusunun zemini doludur; saat çizgisi yazının içinden geçmez.
   5. Uzun ve boşluksuz adlar her yerde alt satıra iner; tutar bölünmez.
+- ✔ **Akhisar adres listesi** (26 Aralık; `testler/adres.e2e.cjs`). İlan formunda ilçe Akhisar iken 110 mahalle, mahalle seçilince o mahallenin sokakları önerilir; elle yazılan da kabul edilir. Kaynak: NVİ adres kaydından derlenmiş açık liste (6 Ekim 2026), yalnızca ad, konum yok; bu yüzden haritaya çizilmez. Mahalle adları haritadaki yazımla aynıdır (Ragıpbey, Ulucami). Yenileme ve ilçe ekleme: `harita/adresler.py` → `uygulama/adresler.js` ve `index.html` içindeki `ADR_ILCE`.
 - ✔ **Harita** (26 Aralık; `testler/harita.e2e.cjs`). Dış harita hizmeti yok, anahtar ve fatura yok.
   1. **Veri:** OpenStreetMap kaynaklı Overture Maps (2026-12-16), Manisa ve çevresi (38,1–39,4 K; 26,9–29,2 D). R2'de `harita/2026-12b.pmtiles` (49 MB; mahalle ve ilçe sınırları da içinde). Kaynak yazısı (© OpenStreetMap, Overture Maps) lisans gereği haritada kalır.
   2. **Yenileme:** `harita/uret.sh` başındaki adımlar; yeni dosya yeni adla yüklenir, `sunucu/harita.js` içindeki `DOSYA` ve `harita/kaynak.js` içindeki `s=` değişir. Ayda bir değil, yılda bir iki kez yeter.

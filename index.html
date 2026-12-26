@@ -1484,8 +1484,8 @@ const SCHEMA={
     {sec:'Konum'},
     {k:'il',l:'İl',ph:'İstanbul'},
     {k:'ilce',l:'İlçe',ph:'Kadıköy'},
-    {k:'mahalle',l:'Mahalle',ph:'Moda'},
-    {k:'adres',l:'Adres',span:'span3',ph:'Sokak, numara, daire',hint:'“Haritada aç” bu adresle arama yapar'},
+    {k:'mahalle',l:'Mahalle',ph:'Moda',liste:true},
+    {k:'adres',l:'Adres',span:'span3',ph:'Sokak, numara, daire',liste:true,hint:'Akhisar’da mahalleyi seçince sokakları burada listelenir. “Haritada aç” bu adresle arama yapar.'},
     {k:'yer',l:'Haritadaki yeri',t:'yer',span:'span3'},
     {sec:'Özellikler'},
     {k:'oda',l:'Oda sayısı',t:'select',o:ODA},
@@ -2113,7 +2113,7 @@ function fieldHtml(f,rec){
   else if(f.t==='agent'){const known=TEAM.some(a=>a.id===v);inp='<select class="inp" id="'+id+'" name="'+f.k+'"><option value="">Atanmadı</option>'+TEAM.map(a=>'<option value="'+esc(a.id)+'"'+(v===a.id?' selected':'')+'>'+esc(a.ad)+'</option>').join('')+(v&&!known?'<option value="'+esc(v)+'" selected>'+esc(kisiAd(v))+'</option>':'')+'</select>';if(!TEAM.length)hint='Danışman eklemek için: Ayarlar → Ekip ve erişim'}
   else if(f.t==='tags')inp='<input class="inp" id="'+id+'" name="'+f.k+'" value="'+esc(Array.isArray(v)?v.join(', '):v)+'" placeholder="etiket1, etiket2">';
   else if(f.t==='textarea')inp='<textarea class="inp" id="'+id+'" name="'+f.k+'">'+esc(v)+'</textarea>';
-  else inp='<input class="inp'+(f.money?' money':'')+'" id="'+id+'" name="'+f.k+'" type="'+(f.t==='number'?'text':(f.t||'text'))+'"'+(f.money?' inputmode="decimal" autocomplete="off"':f.t==='number'?' inputmode="decimal"':'')+' value="'+esc(f.money&&v!==''?moneyInput(v):f.t==='number'?numInput(v):v)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.req?' required aria-required="true"':'')+'>';
+  else inp='<input class="inp'+(f.money?' money':'')+'" id="'+id+'" name="'+f.k+'" type="'+(f.t==='number'?'text':(f.t||'text'))+'"'+(f.money?' inputmode="decimal" autocomplete="off"':f.t==='number'?' inputmode="decimal"':'')+' value="'+esc(f.money&&v!==''?moneyInput(v):f.t==='number'?numInput(v):v)+'"'+(f.liste?' list="dl-'+f.k+'" autocomplete="off"':'')+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.req?' required aria-required="true"':'')+'>';
   return '<label'+grp+' class="field'+cls+'"><span>'+esc(f.l)+(f.req?' <em>*</em>':'')+'</span>'+inp+(hint?'<span class="hint">'+esc(hint)+'</span>':'')+
     (f.t==='date'?'<span class="hint dprev" data-dprev="'+id+'">'+(v?esc(trDateLong(v)):'')+'</span>':'')+'</label>';
 }
@@ -2133,7 +2133,7 @@ function listingBody(r,isNew){
     if(i===0)return inner+'<p class="hint grp-note" id="grp-note" role="status" hidden></p>';
     const filled=g.fields.some(f=>f.k&&r[f.k]!==''&&r[f.k]!=null&&!(Array.isArray(r[f.k])&&!r[f.k].length));
     const open=isNew?g.sec==='Konum':filled;
-    return '<details class="fsec-d"'+(open?' open':'')+'><summary>'+esc(g.sec)+'</summary>'+inner+'</details>'}).join('');
+    return '<details class="fsec-d"'+(open?' open':'')+'><summary>'+esc(g.sec)+'</summary>'+inner+'</details>'}).join('')+'<datalist id="dl-mahalle"></datalist><datalist id="dl-adres"></datalist>';
 }
 function openForm(col,rec,preset){
   if(!canWrite){toast('Bu görünüm salt okunur.','bad');return}
@@ -2146,7 +2146,7 @@ function openForm(col,rec,preset){
     '<div class="dlg-b">'+(kilit?lockNote(r):'')+(isNew&&col==='listings'?ffHtml():'')+formBody(col,r,isNew)+'<p class="hint" id="ferr" role="alert"></p></div>'+
     '<div class="dlg-f">'+(!isNew&&!kilit?'<div class="left" id="delzone"><button type="button" class="btn danger" data-act="delask">Sil</button></div>':'')+(col==='tasks'&&dl?'<button type="button" class="btn" data-act="ics-form">Takvime ekle (.ics)</button>':'')+'<button type="button" class="btn" data-act="close">'+(kilit?'Kapat':'Vazgeç')+'</button>'+(kilit?'':'<button type="submit" class="btn pri">'+(isNew?'Ekle':'Kaydet')+'</button>')+'</div></form>';
   openModal(html,col==='tasks'||col==='activities',{kind:'form',col,rec:r,isNew,yeniId:isNew?yeniId():undefined});
-  if(col==='listings'){applyGrp();applyTur();ffCiz(true)}
+  if(col==='listings'){applyGrp();applyTur();ffCiz(true);adresListe()}
   if(col==='activities'){applyTur();if(isNew)$('#fld-ozet').focus()}
   if(col==='deals'){applyStageSecs();applyIslem();updCalc()}
   if(!isNew&&!yetkim().devret&&r.danismanId&&col!=='tasks'){const e=$('#fld-danismanId');if(e){e.disabled=true;e.title='Sorumluyu yalnızca yönetici değiştirebilir'}}
@@ -3452,6 +3452,13 @@ async function removeAsset(kind,lid,i){
 async function imgData(url,max){
   try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});const s=Math.min(1,(max||900)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}catch(e){return ''}
 }
+/* Mahalle ve sokak önerileri: resmî adres listesi (uygulama/adresler.js) yalnızca listedeki ilçede yüklenir. Öneridir, elle yazılan da kabul edilir. */
+let ADR=null;const ADR_YOK=[],ADR_ILCE=['akhisar'],adrAd=v=>sade(mahClean(v)).replace(/ /g,'');
+async function adresListe(){const frm=$('#frm'),g=k=>($('#fld-'+k)||{}).value||'',bul=(o,v)=>o[Object.keys(o).find(k=>adrAd(k)===adrAd(v))],yaz=(k,a)=>{const d=$('#dl-'+k);if(d&&d._a!==a){d._a=a;d.innerHTML=a.map(x=>'<option value="'+esc(x)+'">').join('')}};
+  if(!frm||!$('#dl-mahalle'))return;if(!ADR_ILCE.includes(adrAd(g('ilce')))){yaz('mahalle',ADR_YOK);yaz('adres',ADR_YOK);return}
+  let D;try{D=(await(ADR||(ADR=import('/adresler.js')))).default}catch(e){ADR=null;return}
+  if($('#frm')!==frm)return;const m=bul(D,g('ilce'));if(!m)return;yaz('mahalle',m._ad||(Object.defineProperty(m,'_ad',{value:Object.keys(m)}),m._ad));yaz('adres',g('mahalle').trim()&&bul(m,g('mahalle'))||ADR_YOK)}
+document.addEventListener('input',e=>{if(e.target.id==='fld-ilce'||e.target.id==='fld-mahalle')adresListe()});
 function mapUrl(l){const y=yerOku(l.yer);if(y)return 'https://www.google.com/maps/search/?api=1&query='+y.join('%2C');const q=[l.adres,l.mahalle,l.ilce,l.il].filter(Boolean).join(', ');return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):''}
 const PORTALS=[['portalSahibinden','Sahibinden'],['portalHepsiemlak','Hepsiemlak'],['portalEmlakjet','Emlakjet']];
 const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';

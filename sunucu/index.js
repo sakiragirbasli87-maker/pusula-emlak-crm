@@ -3,6 +3,7 @@ import ARAYUZ from '../index.html';
 import TANIM from '../uygulama/manifest.webmanifest';
 import SW from '../uygulama/sw.js';
 import HARITA from '../uygulama/harita.js';
+import ADRESLER from '../uygulama/adresler.js';
 import S192 from '../uygulama/simge-192.png';
 import S512 from '../uygulama/simge-512.png';
 import SDOLU from '../uygulama/simge-dolu-512.png';
@@ -609,7 +610,7 @@ async function musteri(req, env, url) {
 /* Uygulama olarak yükleme dosyaları (uygulama/ klasörü); girişten önce de açıktır */
 const YUKLEME = {
   '/manifest.webmanifest': [TANIM, 'application/manifest+json; charset=utf-8'], '/sw.js': [SW, 'text/javascript; charset=utf-8'],
-  '/harita.js': [HARITA, 'text/javascript; charset=utf-8'],
+  '/harita.js': [HARITA, 'text/javascript; charset=utf-8'], '/adresler.js': [ADRESLER, 'text/javascript; charset=utf-8'],
   '/simge-192.png': [S192, 'image/png'], '/simge-512.png': [S512, 'image/png'], '/simge-dolu-512.png': [SDOLU, 'image/png'], '/simge-apple-180.png': [SAPPLE, 'image/png'], '/simge-rozet-96.png': [SROZET, 'image/png'],
 };
 // Arayüzün sürüm damgası: önbellek denetimi ve hata kayıtları için
