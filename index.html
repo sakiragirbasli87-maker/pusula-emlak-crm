@@ -1348,6 +1348,22 @@ html:root .panel .empty{box-shadow:none!important}
   .d-tools>.btn{flex:1 1 auto;justify-content:center}
   .dlg-f.esit>.btn{flex:1 1 auto;padding-inline:8px}.dlg-f.esit>.left{flex:1 1 100%}
 }
+/* harita */
+:root{--hrt-k:#FFFFFF}:root[data-theme="dark"]{--hrt-k:#1B2942}
+.hrt{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--bg);height:clamp(340px,calc(100dvh - 300px),760px)}
+.hrt-ic,.hrt-ic>.leaflet-container{height:100%}.hrt-f{height:300px;border-radius:12px}
+.hrt-y{display:grid;gap:12px;place-content:center;justify-items:center;height:100%;margin:0;padding:16px;text-align:center;color:var(--muted)}
+.hrt-n{margin:0}.hrt-w{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.hrt-w.tek{grid-template-columns:minmax(0,1fr)}
+.hrt-s{margin:0;max-height:clamp(340px,calc(100dvh - 300px),760px);overflow:auto}.hrt-s .rows>.row>button.linkish{display:grid;gap:2px;min-width:0;text-align:left;overflow-wrap:anywhere}
+.hrt .leaflet-marker-icon.hrt-m{pointer-events:none}.hrt .leaflet-marker-draggable.hrt-m{pointer-events:auto}
+.hrt-i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;min-height:32px;padding:0 11px;border:1.5px solid #fff;border-radius:999px;background:#2E63C4;color:#fff;font:600 .8125rem/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.hrt-i::after{content:"";position:absolute;inset:-7px -4px}.hrt-i:hover,.hrt-i:focus-visible{z-index:2;background:#1F4C9E}
+.hrt-i.kir{background:#1C7443}.hrt-i.kir:hover,.hrt-i.kir:focus-visible{background:#145A33}.hrt-i.pasif{background:#56657C}.hrt-i.kume{background:#13233D;padding-inline:14px}
+.hrt-p{position:absolute;left:-14px;top:-36px;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#C8372D;border:3px solid #fff;box-sizing:border-box;cursor:grab}.hrt-p::after{content:"";position:absolute;inset:-9px}
+.hrt .leaflet-popup-content-wrapper,.hrt .leaflet-popup-tip{background:var(--hrt-k);color:var(--fg);box-shadow:none;border:1px solid var(--line);border-radius:12px}.hrt .leaflet-popup-content{margin:6px;display:grid}.hrt .hrt-l button.linkish{display:grid;gap:2px;width:100%;min-height:44px;padding:8px;text-align:left}
+.yer-f:focus{outline:none}.yer-s{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.yer-s b{font-weight:600}
+@media (max-width:1100px){.hrt-w{grid-template-columns:minmax(0,1fr)}.hrt-s{max-height:none}}
+@media (max-width:860px){.hrt{height:clamp(320px,58dvh,560px)}.hrt-f{height:280px}}
 </style>
 </head>
 <body>
@@ -1470,6 +1486,7 @@ const SCHEMA={
     {k:'ilce',l:'İlçe',ph:'Kadıköy'},
     {k:'mahalle',l:'Mahalle',ph:'Moda'},
     {k:'adres',l:'Adres',span:'span3',ph:'Sokak, numara, daire',hint:'“Haritada aç” bu adresle arama yapar'},
+    {k:'yer',l:'Haritadaki yeri',t:'yer',span:'span3'},
     {sec:'Özellikler'},
     {k:'oda',l:'Oda sayısı',t:'select',o:ODA},
     {k:'banyo',l:'Banyo sayısı',t:'select',o:['','1','2','3','4','5','6 ve üzeri']},
@@ -1713,7 +1730,7 @@ const matchesForListing=l=>{mcFresh();let r=MC.fl.get(l);if(!r){r=S.clients.map(
 /* ---------- UI durumu ---------- */
 const ROUTES={panel:'Panel',portfoy:'Portföy',taslak:'Taslak Portföy',musteriler:'Müşteriler',firsatlar:'Fırsatlar',ajanda:'Ajanda',raporlar:'Raporlar'};
 const UI={route:'panel',q:{portfoy:'',musteriler:'',firsatlar:''},f:{tur:'',kategori:'',durum:'',tip:'',sicaklik:'',il:'',ilce:'',mahalle:'',fmin:'',fmax:''},view:'kart',showDone:false,confirmEx:false};
-try{const v=localStorage.getItem('pm-view');if(v==='kart'||v==='tablo')UI.view=v;const c=localStorage.getItem('pm-cal');if(['liste','hafta','ay'].includes(c))UI.cal=c}catch(e){}
+try{const v=localStorage.getItem('pm-view');if(['kart','tablo','harita'].includes(v))UI.view=v;const c=localStorage.getItem('pm-cal');if(['liste','hafta','ay'].includes(c))UI.cal=c}catch(e){}
 
 /* Hata bildirimi ✕ ile kapatılana ya da yeni bildirim gelene kadar kalır; ötekiler kendiliğinden gider */
 function toast(msg,kind){const t=$('#toast'),bad=kind==='bad';t.textContent=msg;t.className='toast'+(kind?' '+kind:'');t.setAttribute('role',bad?'alert':'status');clearTimeout(toast._t);
@@ -1977,6 +1994,7 @@ function render(){brandSub();
     $('#main').innerHTML=html;lastMain=html;requestAnimationFrame(kaydirma);
     if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,ss)}catch(e){}}}
   }
+  if($('#hrt'))haritaCiz();
   if(!!$('#modal').open&&modalState&&modalState.kind==='det')refreshDetail();
   checkWhoAmI();
   if(booted&&allLoaded()){clearTimeout(window.__yk);window.__yk=setTimeout(()=>{checkYetki();purgeOld()},1500)}
@@ -2084,6 +2102,7 @@ function fieldHtml(f,rec){
   if(f.t==='blank')return '<div class="blank" aria-hidden="true"></div>';
   const v=rec[f.k]==null?'':rec[f.k],id='fld-'+f.k,cls=f.span?' '+f.span:'';
   if(f.t==='owner')return ownerField(f,v);
+  if(f.t==='yer')return yerField(f,v);
   if(f.t==='check')return '<label class="chk field-chk"><input type="checkbox" class="check" id="'+id+'" name="'+f.k+'"'+(v===true?' checked':'')+'> '+esc(f.l)+'</label>';
   /* yalnızca bazı kategorilerde görünen alanlar (applyGrp açar/kapatır) */
   const grp=f.grp?' data-grp="'+f.grp.join(' ')+'"'+(f.grp.includes(grupOf(rec))?'':' hidden'):'';
@@ -2166,7 +2185,7 @@ addEventListener('beforeunload',e=>{if(FOTO_YUK||KALAN)e.preventDefault()});
   e.preventDefault();$('#ff-drop').classList.toggle('over',o==='dragover');if(o==='drop')ffEkle([...e.dataTransfer.files])}));
 function collect(col){
   const fm=$('#frm');const out=Object.assign({},modalState.rec);
-  SCHEMA[col].forEach(f=>{if(!f.k||f.t==='blank')return;if(f.t==='multi'){if(fm.querySelector('[name="'+f.k+'"]'))out[f.k]=[...fm.querySelectorAll('[name="'+f.k+'"]:checked')].map(x=>x.value);return}const el=fm.elements[f.k];if(!el)return;if(f.t==='check'){out[f.k]=!!el.checked;return}if(f.t==='tags'){out[f.k]=[...new Set(el.value.split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))];return}if(f.t==='url'){const u=el.value.trim();out[f.k]=u&&!/^https?:\/\//i.test(u)?'https://'+u:u;return}let v=el.value.trim();if(f.t==='number'){const pn=parseNum(v,{});v=v===''?'':(pn.err?num(v):pn.v)}if(f.t==='tel'&&v){const tn=telNorm(v);if(tn.disp)v=tn.disp}out[f.k]=v});
+  SCHEMA[col].forEach(f=>{if(!f.k||f.t==='blank')return;if(f.t==='multi'){if(fm.querySelector('[name="'+f.k+'"]'))out[f.k]=[...fm.querySelectorAll('[name="'+f.k+'"]:checked')].map(x=>x.value);return}const el=fm.elements[f.k];if(!el)return;if(f.t==='check'){out[f.k]=!!el.checked;return}if(f.t==='tags'){out[f.k]=[...new Set(el.value.split(/[,;]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))];return}if(f.t==='url'){const u=el.value.trim();out[f.k]=u&&!/^https?:\/\//i.test(u)?'https://'+u:u;return}if(f.t==='yer'){const y=yerOku(el.value);out[f.k]=y?yerYaz(y):el.value.trim();return}let v=el.value.trim();if(f.t==='number'){const pn=parseNum(v,{});v=v===''?'':(pn.err?num(v):pn.v)}if(f.t==='tel'&&v){const tn=telNorm(v);if(tn.disp)v=tn.disp}out[f.k]=v});
   return out;
 }
 const formRec=col=>{const rec=collect(col);if(col==='clients')rec.talepler=tpRead();if(col==='activities'&&rec.tur!=='Gösterim')rec.sonuc=rec.sonucNot='';return rec};
@@ -2793,7 +2812,7 @@ function openPaylas(ids,cid){
   if(ls.length>20){toast('Bir linkte en çok 20 ilan olabilir.','bad');return}
   PL={ids:ls.map(l=>l.id),cid:c?c.id:'',link:null,list:null,atlanan:ids.length-ls.length};
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Müşteriye link</span><h2>'+(ls.length===1?esc(ls[0].baslik):ls.length+' ilan')+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b"><p>Linki alan kişi giriş yapmadan ilanın fotoğraflarını, fiyatını, özelliklerini, mahallesini ve açıklamasını görür. Açık adres, mal sahibi, iç notlar, belgeler ve iş ortağı gösterilmez.</p>'+
+    '<div class="dlg-b"><p>Linki alan kişi giriş yapmadan ilanın fotoğraflarını, fiyatını, özelliklerini, mahallesini ve açıklamasını görür. Haritada işaretli ilanlarda yaklaşık bölge de görünür, tam yeri görünmez. Açık adres, mal sahibi, iç notlar, belgeler ve iş ortağı gösterilmez.</p>'+
     (PL.atlanan?'<p class="hint">'+PL.atlanan+' ilan yayında olmadığı için linke eklenmedi.</p>':'')+
     '<div id="pl-yeni"><label class="field"><span>Link ne kadar açık kalsın?</span><select class="inp" id="pl-gun"><option value="7">1 hafta</option><option value="15">15 gün</option><option value="30" selected>1 ay</option></select></label></div>'+
     '<section class="vstack" id="pl-list" hidden></section></div><div class="dlg-f"><button class="btn" data-act="close">Kapat</button><button class="btn pri" data-act="pl-ac" id="pl-btn">Link oluştur</button></div>',true,{kind:'paylas'});
@@ -3433,7 +3452,7 @@ async function removeAsset(kind,lid,i){
 async function imgData(url,max){
   try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});const s=Math.min(1,(max||900)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}catch(e){return ''}
 }
-function mapUrl(l){const q=[l.adres,l.mahalle,l.ilce,l.il].filter(Boolean).join(', ');return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):''}
+function mapUrl(l){const y=yerOku(l.yer);if(y)return 'https://www.google.com/maps/search/?api=1&query='+y.join('%2C');const q=[l.adres,l.mahalle,l.ilce,l.il].filter(Boolean).join(', ');return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):''}
 const PORTALS=[['portalSahibinden','Sahibinden'],['portalHepsiemlak','Hepsiemlak'],['portalEmlakjet','Emlakjet']];
 const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
 /* ---------- para birimi uyarısı ---------- */
@@ -3834,6 +3853,7 @@ function vPortfoy(){
   if(!D.listings.length)return h+emptyBox('Portföyünüz boş','İlk ilanınızı ekleyin: fiyat, konum, oda sayısı ve yetki sözleşmesi tarihiyle.','listings','Yeni ilan');
   h+=eksikListBanner();
   if(!all.length)return h+'<div class="empty"><b>Bu filtrelere uyan ilan yok</b><span>Arama metnini veya filtreleri değiştirin'+(UI.arsiv?'':'; 90 günden eski satılan ve kiralananlar için “Arşivi göster”i açın')+'.</span></div>';
+  if(UI.view==='harita'){PH_L=all;return h+haritaHtml(all)}
   if(UI.view==='tablo'){
     return h+bulkBar('listings')+'<div class="tablewrap"><table><thead><tr>'+(canWrite?selAll('listings',list.map(l=>l.id)):'')+th('listings','baslik','İlan')+th('listings','tur','İşlem')+th('listings','konum','Konum')+th('listings','oda','Oda')+th('listings','net','Alan m²','r')+th('listings','fiyat','Fiyat','r')+'<th scope="col" class="r">m² fiyatı</th>'+th('listings','durum','Durum')+th('listings','yetki','Yetki')+th('listings','danisman','Danışman')+'</tr></thead><tbody>'+
       list.map(l=>{const yd=daysFrom(l.yetki);
@@ -4081,6 +4101,61 @@ function showErrs(list,sum){clearErrs();list.forEach(x=>{setErr(x.el,x.msg);let 
   const p=first.closest('.set-pane');if(p&&p.hidden){UI.setTab=p.dataset.tab;showSetTab()}
   const s=sum===undefined?$('#ferr'):sum;if(s){s.style.color='var(--bad)';s.textContent=(list.length===1?'1 alanda':list.length+' alanda')+' düzeltme gerekiyor: '+list.map(x=>x.lbl).filter(Boolean).join(', ')+'.'}
   first.focus();try{first.scrollIntoView({block:'center'})}catch(e){}}
+/* ---------- harita: uygulama/harita.js yalnızca harita açılınca yüklenir; kareler kendi sunucumuzdan gelir ----------
+   İlanın yeri 'yer' alanında "enlem, boylam" yazısı olarak durur. Harita dosyası Manisa ve çevresini kapsar. */
+const YER_SINIR=[[38.1,26.9],[39.4,29.2]];
+function yerOku(v){const m=/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(String(v||''));return m?[+m[1],+m[2]]:null}
+const yerYaz=y=>y.map(n=>(+n).toFixed(5)).join(', ');
+function yerHata(v){const y=yerOku(v),[a,b]=YER_SINIR;return !y?'Koordinatı “38.91850, 27.83750” biçiminde yazın.':y[0]<a[0]||y[0]>b[0]||y[1]<a[1]||y[1]>b[1]?'Bu yer haritanın kapsadığı bölgenin (Manisa ve çevresi) dışında.':''}
+let HM=null;const haritaYukle=()=>HM||(HM=import('/harita.js').catch(e=>{HM=null;throw e}));
+const igne=(L,html)=>L.divIcon({className:'hrt-m',html,iconSize:[0,0]});
+/* form alanı */
+let FH=null;
+const yerDurum=v=>!v?'İşaretlenmedi':yerHata(v)?'Koordinat okunamadı':'İşaretlendi';
+function yerField(f,v){return '<div class="field span3 yer-f" tabindex="-1" role="group" aria-labelledby="yer-b"><span id="yer-b">'+esc(f.l)+'</span><div class="yer-s"><button type="button" class="btn" data-act="yer-ac" id="yer-ac">'+(v?'Haritada göster':'Haritada işaretle')+'</button><b id="yer-d" role="status">'+yerDurum(v)+'</b><button type="button" class="btn ghost" data-act="yer-sil" id="yer-sil"'+(v?'':' hidden')+'>İşareti kaldır</button></div>'+
+  '<div id="yer-w" class="vstack" hidden><p class="hint">Haritada ilanın yerine dokunun. İğneyi sürükleyerek düzeltebilirsiniz.</p><div class="hrt hrt-f" id="yer-h"></div><label class="field"><span>Koordinat</span><input class="inp" id="fld-yer" name="yer" autocomplete="off" placeholder="38.91850, 27.83750" value="'+esc(v)+'"><span class="hint">Sokağı haritada bulamazsanız Google Haritalar’da yere sağ tıklayın, çıkan sayıları kopyalayıp buraya yapıştırın.</span></label></div></div>'}
+function yerKoy(v){const e=$('#fld-yer');if(!e)return;e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));yerGoster(false);if(!v)$('#yer-ac').focus()}
+/* kutudaki değeri iğneye ve yazılara yansıtır */
+function yerGoster(git){const e=$('#fld-yer');if(!e)return;const v=e.value.trim(),y=v&&!yerHata(v)?yerOku(v):null;$('#yer-d').textContent=yerDurum(v);$('#yer-sil').hidden=!v;
+  if(!FH||!FH.h||!FH.el.isConnected)return;const {map,L}=FH.h;
+  if(!y){if(FH.i){FH.i.remove();FH.i=null}return}
+  if(FH.i)FH.i.setLatLng(y);else{FH.i=L.marker(y,{draggable:!e.disabled,autoPan:true,keyboard:false,icon:igne(L,'<span class="hrt-p"></span>')}).addTo(map);FH.i.on('dragend',()=>{const p=FH.i.getLatLng();yerKoy(yerYaz([p.lat,p.lng]))})}
+  if(git)map.setView(y,Math.max(map.getZoom(),16))}
+document.addEventListener('input',e=>{if(e.target.id==='fld-yer')yerGoster(true)});
+async function formHarita(kaydir){const w=$('#yer-w');if(!w)return;const dt=w.closest('details');if(dt)dt.open=true;w.hidden=false;$('#yer-ac').hidden=true;const el=$('#yer-h');
+  if(kaydir){const f=w.closest('.yer-f');f.focus({preventScroll:true});f.scrollIntoView({block:'start'})}
+  if(FH&&FH.h){FH.h.kapat();FH=null}const ben=FH={el};el.innerHTML='<p class="hrt-y">Harita yükleniyor…</p>';let m;
+  try{m=await haritaYukle()}catch(x){if(FH===ben){FH=null;el.innerHTML='<p class="hrt-y">Harita açılamadı. İnternet bağlantınızı kontrol edin.</p>';$('#yer-ac').hidden=false}return}
+  if(FH!==ben||!el.isConnected)return;el.innerHTML='';const h=ben.h=m.kur(el,{ad:'İlanın yerini seçme haritası',teker:false});
+  const g=k=>($('#fld-'+k)||{}).value,b=m.yerBul({ilce:g('ilce'),mahalle:g('mahalle')});if(b)h.map.setView(b.yer,b.yakin);
+  yerGoster(true);if(!$('#fld-yer').disabled)h.map.on('click',e=>yerKoy(yerYaz([e.latlng.lat,e.latlng.lng])))}
+/* Portföy → Harita. PH.el sayfa yeniden çizilse de aynı kalır: konum ve yakınlık kaybolmaz */
+let PH=null,PH_L=[];
+function haritaHtml(all){const yok=all.filter(l=>!yerOku(l.yer)),n=all.length-yok.length;
+  return '<p class="hint hrt-n" role="status">'+(n?n+' ilan haritada':'Bu listede haritada işaretli ilan yok')+(yok.length?' · '+yok.length+' ilanın yeri işaretlenmedi':'')+'</p><div class="hrt-w'+(yok.length?'':' tek')+'"><div class="hrt" id="hrt"></div>'+
+    (yok.length?'<section class="panel hrt-s"><div class="panel-h"><h2>Yeri işaretlenmeyenler</h2></div><div class="rows">'+yok.slice(0,30).map(l=>'<div class="row"><button type="button" class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(l.id)+'"><b>'+esc(l.baslik)+'</b><span class="muted">'+loc(l)+'</span></button>'+(canWrite&&canEdit(l)?'<button type="button" class="btn sm" data-act="yer-isaretle" data-id="'+esc(l.id)+'" aria-label="'+esc(l.baslik)+', haritada işaretle">İşaretle</button>':'')+'</div>').join('')+'</div>'+(yok.length>30?'<p class="hint">'+(yok.length-30)+' ilan daha var. Aramayla ya da filtreyle daraltın.</p>':'')+'</section>':'')+'</div>'}
+async function haritaCiz(){const yuva=$('#hrt');if(!yuva)return;
+  if(PH&&PH.h){if(PH.el.parentNode!==yuva)yuva.replaceChildren(PH.el);haritaIgne();return}
+  if(PH){yuva.replaceChildren(PH.el);return}
+  const ben=PH={el:document.createElement('div')};ben.el.className='hrt-ic';ben.el.innerHTML='<p class="hrt-y">Harita yükleniyor…</p>';yuva.replaceChildren(ben.el);
+  try{const m=await haritaYukle();ben.el.innerHTML='';ben.h=m.kur(ben.el,{ad:'İlan haritası'});const {map,L}=ben.h;ben.k=L.layerGroup().addTo(map);
+    /* haritayı kaydırırken parmak bir ilanın üstünde kalkarsa ilan açılmaz */
+    let kay=false;ben.el.addEventListener('pointerdown',()=>{kay=false},true);map.on('dragstart',()=>{kay=true});ben.el.addEventListener('click',e=>{if(kay){kay=false;e.stopPropagation();e.preventDefault()}},true);
+    map.on('zoomend',()=>haritaIgne(true));haritaIgne()}
+  catch(x){PH=null;if(ben.h)ben.h.kapat();const y=$('#hrt');if(y)y.innerHTML='<div class="hrt-y"><p>Harita açılamadı. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-act="hrt-dene">Yeniden dene</button></div>'}}
+const igneSinif=l=>(l.durum||'Aktif')!=='Aktif'?' pasif':l.tur==='Kiralık'?' kir':'';
+const ilanDugme=l=>' data-act="det" data-col="listings" data-id="'+esc(l.id)+'"';
+/* ekranda üst üste binecek ilanlar tek düğmede toplanır */
+function haritaObek(map,ls,z,en,boy){const o=[];ls.forEach(l=>{const p=map.project(yerOku(l.yer),z),k=o.find(k=>Math.abs(k.p.x-p.x)<en&&Math.abs(k.p.y-p.y)<boy);if(k)k.l.push(l);else o.push({p,l:[l]})});return o}
+function haritaIgne(zorla){if(!PH||!PH.h)return;const {map,L}=PH.h,ls=PH_L.filter(l=>yerOku(l.yer)),iz=JSON.stringify(ls.map(l=>[l.id,l.yer,l.fiyat,l.paraBirimi,l.tur,l.durum,l.baslik])),kim=ls.map(l=>l.id);
+  if(String(PH.kim)!==String(kim)){const eski=PH.kim||[],yeni=ls.filter(l=>!eski.includes(l.id));PH.kim=kim;const b=ls.length&&L.latLngBounds(ls.map(l=>yerOku(l.yer)));/* yeni gelen ilan görüntünün dışındaysa ya da ekranda ilan kalmadıysa hepsi sığdırılır */if(b&&(!eski.length||yeni.some(l=>!map.getBounds().contains(yerOku(l.yer)))||!ls.some(l=>map.getBounds().contains(yerOku(l.yer))))){PH.iz=null;map.fitBounds(b,{padding:[60,60],maxZoom:16,animate:false})}}
+  if(!zorla&&PH.iz===iz)return;PH.iz=iz;PH.k.clearLayers();
+  haritaObek(map,ls,map.getZoom(),104,42).forEach(k=>{const l=k.l[0],tek=k.l.length===1,ort=tek?yerOku(l.yer):L.latLngBounds(k.l.map(x=>yerOku(x.yer))).getCenter();
+    L.marker(ort,{interactive:false,keyboard:false,icon:igne(L,tek?'<button type="button" class="hrt-i'+igneSinif(l)+'"'+ilanDugme(l)+' aria-label="'+esc(l.baslik+', '+(l.tur||'Satılık')+', '+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık'))+'">'+esc(fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık'))+'</button>':'<button type="button" class="hrt-i kume" data-act="hrt-k" data-ids="'+esc(k.l.map(x=>x.id).join(' '))+'">'+k.l.length+' ilan</button>')}).addTo(PH.k)})}
+function haritaKume(ids){const {map,L}=PH.h,ls=ids.map(i=>byId('listings',i)).filter(l=>l&&yerOku(l.yer));if(!ls.length)return;const b=L.latLngBounds(ls.map(l=>yerOku(l.yer)));
+  if(map.getZoom()<18&&haritaObek(map,ls,18,104,42).length>1){map.fitBounds(b,{padding:[60,60],maxZoom:18});return}
+  L.popup({closeButton:false,maxHeight:240,minWidth:220,className:'hrt-l'}).setLatLng(b.getCenter()).setContent(ls.map(l=>'<button type="button" class="linkish"'+ilanDugme(l)+'><b>'+esc(l.baslik)+'</b><span class="muted">'+esc((l.tur||'Satılık')+' · '+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık'))+'</span></button>').join('')).openOn(map)}
+
 const visibleEl=el=>!el.closest('[hidden]');
 const lblOf=el=>{const w=el.closest('.field');const s=w&&w.querySelector('span');return s?s.textContent.replace('*','').trim():(el.getAttribute('aria-label')||'')};
 function validateForm(col){
@@ -4092,6 +4167,7 @@ function validateForm(col){
     const rule=(NUM_RULES[col]||{})[f.k];
     if(f.t==='number'||rule){const p=parseNum(raw,rule||{});if(p.err){add(el,p.err);return}P[f.k]=p.v}
     if(f.t==='tel'&&raw){const t=telNorm(raw);if(t.err)add(el,t.err)}
+    if(f.t==='yer'&&raw&&yerHata(raw))add(el,yerHata(raw));
     if(f.t==='email'&&raw&&!mailOk(raw))add(el,'Geçerli bir e-posta girin (örn. ad@alanadi.com).');
     if(f.t==='url'&&raw){try{const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!/\./.test(u.hostname))throw 0}catch(e){add(el,'Geçerli bir bağlantı girin (örn. https://www.sahibinden.com/...).')}}
   });
@@ -4115,6 +4191,7 @@ function recError(col,rec){
   if(col==='listings'&&(ch('net')||ch('brut'))&&num(rec.net)&&num(rec.brut)&&num(rec.net)>num(rec.brut))return 'Net alan brüt alandan büyük olamaz.';
   if(col==='deals'&&(ch('kaporaTutar')||ch('tutar'))&&num(rec.kaporaTutar)&&num(rec.tutar)&&num(rec.kaporaTutar)>num(rec.tutar))return 'Kapora işlem tutarını aşamaz.';
   for(const k of ['tel','sahipTel'])if(ch(k)&&telNorm(rec[k]).err)return 'Telefon: '+telNorm(rec[k]).err;
+  if(col==='listings'&&ch('yer')&&yerHata(rec.yer))return 'Haritadaki yeri: '+yerHata(rec.yer);
   if(ch('eposta')&&!mailOk(rec.eposta))return 'E-posta: geçerli bir adres girin.';
   if(col==='clients'&&rec.talepler!==prev.talepler&&Array.isArray(rec.talepler))for(const t of rec.talepler){for(const k of ['butceMin','butceMax'])if(t[k]!==''&&t[k]!=null&&!(num(t[k])>0))return 'Talep bütçesi sıfırdan büyük olmalı.';if(num(t.butceMin)&&num(t.butceMax)&&num(t.butceMin)>num(t.butceMax))return 'Talepte bütçe alt sınırı üst sınırdan büyük olamaz.'}
   return '';
@@ -4269,7 +4346,7 @@ function filePick(id,accept,hint){return '<div class="fpick"><input type="file" 
 document.addEventListener('change',e=>{const el=e.target;if(el.classList&&el.classList.contains('fpick-in')){const n=document.getElementById(el.id+'-name');if(n)n.textContent=el.files&&el.files[0]?el.files[0].name:'Dosya seçilmedi'}},true);
 
 /* ---------- mobil: klavye açılınca odaklanan alan görünür kalsın ---------- */
-document.addEventListener('focusin',e=>{const el=e.target;if(!el.closest||!el.closest('#modal .dlg-b')||!el.matches('input,select,textarea'))return;if(!matchMedia('(max-width:860px)').matches)return;setTimeout(()=>{try{el.scrollIntoView({block:'nearest'})}catch(x){}},300)});
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.closest||!el.closest('#modal .dlg-b')||!el.matches('input,select,textarea'))return;if(!matchMedia('(max-width:860px)').matches)return;setTimeout(()=>{if(document.activeElement===el)try{el.scrollIntoView({block:'nearest'})}catch(x){}},300)});
 
 /* ================= LİSTE FİLTRELERİ, İLAN KARTI, GALERİ, OLAYLAR ================= */
 const EDIT_IC='<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13zM11.5 5.5l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -4309,7 +4386,7 @@ function ftrToolbar(){const n=ftrCount();const tags=allTags('listings');
   const icF='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   return '<div class="toolbar ftr-bar"><label class="search">'+ic('search',16)+'<input class="inp" id="q-portfoy" data-q="portfoy" type="search" placeholder="Başlık, ilan no, semt, mal sahibi, etiket…" value="'+esc(UI.q.portfoy)+'" aria-label="Portföyde ara"></label>'+
     '<button type="button" class="btn ftr-btn'+(n?' on':'')+'" data-act="adv" aria-expanded="'+!!UI.advOpen+'" aria-controls="adv-f">'+icF+'Filtrele'+(n?' <span class="fcount">'+n+'</span>':'')+'</button>'+
-    '<div class="seg" role="group" aria-label="Görünüm"><button data-act="view" data-v="kart" aria-pressed="'+(UI.view==='kart')+'">Kart</button><button data-act="view" data-v="tablo" aria-pressed="'+(UI.view==='tablo')+'">Tablo</button></div></div>'+
+    '<div class="seg" role="group" aria-label="Görünüm"><button data-act="view" data-v="kart" aria-pressed="'+(UI.view==='kart')+'">Kart</button><button data-act="view" data-v="tablo" aria-pressed="'+(UI.view==='tablo')+'">Tablo</button><button data-act="view" data-v="harita" aria-pressed="'+(UI.view==='harita')+'">Harita</button></div></div>'+
     '<div class="adv-f" id="adv-f" role="region" aria-label="Filtreler"'+(UI.advOpen?'':' hidden')+'>'+
       '<fieldset class="adv-g adv-full"><legend>Durum</legend>'+durTabs()+'</fieldset>'+
       '<fieldset class="adv-g"><legend>İlan</legend><div class="adv-row">'+sel('f-tur','tur',['Satılık','Kiralık'],'Tüm işlemler')+sel('f-kat','kategori',KAT,'Tüm kategoriler')+(tags.length?sel('f-ltag','ltag',tags,'Tüm etiketler'):'')+'</div></fieldset>'+
@@ -4381,6 +4458,11 @@ document.addEventListener('click',async e=>{
   else if(a==='det'){if(modalState&&!modalState.kayit&&modalState.kind!=='ofis'&&modalDirty())birak();openDetail(col,id)}
   else if(a==='edit'){const r=byId(col,id);if(r)openForm(col,r);}
   else if(a==='close'){requestClose()}
+  else if(a==='yer-ac')formHarita(true);
+  else if(a==='yer-sil')yerKoy('');
+  else if(a==='yer-isaretle'){const r=byId('listings',id);if(r){openForm('listings',r);formHarita(true)}}
+  else if(a==='hrt-k')haritaKume(t.dataset.ids.split(' '));
+  else if(a==='hrt-dene')haritaCiz();
   else if(a==='view'){UI.view=t.dataset.v;try{localStorage.setItem('pm-view',UI.view)}catch(x){}render()}
   else if(a==='togdone'){UI.showDone=!UI.showDone;render()}
   else if(a==='cak-al'){const st=modalState,m=formRec(st.col),k=t.dataset.k;m[k]=k==='talepler'?talepsOf(st.rec):st.rec[k];cakGoster(st.col,st.rec,m,st.cak.filter(x=>x!==k))}

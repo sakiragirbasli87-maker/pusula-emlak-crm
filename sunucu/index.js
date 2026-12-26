@@ -2,6 +2,7 @@
 import ARAYUZ from '../index.html';
 import TANIM from '../uygulama/manifest.webmanifest';
 import SW from '../uygulama/sw.js';
+import HARITA from '../uygulama/harita.js';
 import S192 from '../uygulama/simge-192.png';
 import S512 from '../uygulama/simge-512.png';
 import SDOLU from '../uygulama/simge-dolu-512.png';
@@ -10,7 +11,8 @@ import SAPPLE from '../uygulama/simge-apple-180.png';
 import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
 import { aboneKaydet, aboneSil, acikAnahtar, deneme, gorevYazildi, hatirlat, sabahOzeti } from './bildirim.js';
 import { hataKaydet, hatalar, hataTemizle } from './hata.js';
-import { LINK, idler, belgeIlanlari, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
+import { bolgeResmi, kareYanit, resimYanit } from './harita.js';
+import { LINK, idler, belgeIlanlari, linkAc, linkler, linkOku, linkFotosu, ilanlariOku, sayfa, sayfaYok } from './paylasim.js';
 
 /** Adresteki kimlik; bozuk yazılmışsa sunucu hatası değil 404 */
 const adresKimligi = s => { try { return decodeURIComponent(s); } catch { throw new Hata(404, 'yok'); } };
@@ -496,6 +498,10 @@ async function api(req, env, url) {
       return json({ tamam: true });
     }
   }
+  m = y === 'GET' && yol.match(/^\/api\/harita\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
+  if (m) { const r = await kareYanit(env, +m[1], +m[2], +m[3]); if (!r) throw new Hata(404, 'yok'); return r; }
+  m = y === 'GET' && yol.match(/^\/api\/bolge\/([^/]+)$/);
+  if (m) { const l = (await ilanlariOku(env, [adresKimligi(m[1])]))[0]; return resimYanit(l && await bolgeResmi(env, l[1].yer)); }
   if (yol === '/api/dosya' && y === 'POST') {
     const d = depo(env);
     if (Number(req.headers.get('content-length')) > EN_BUYUK_DOSYA) throw new Hata(413, 'too_large');
@@ -581,7 +587,12 @@ async function musteri(req, env, url) {
     let k;
     try { k = await kisi(env, kimlik(env, url.origin), req); }
     catch (e) { if (e instanceof Hata) return Response.redirect(url.origin + '/', 302); throw e; }
-    return musteriSayfasi(await sayfa(env, idler((url.searchParams.get('i') || '').split(',')), k.danismanId, f => '/api/dosya/' + f));
+    return musteriSayfasi(await sayfa(env, idler((url.searchParams.get('i') || '').split(',')), k.danismanId, f => '/api/dosya/' + f, i => '/api/bolge/' + encodeURIComponent(i)));
+  }
+  const b = url.pathname.match(/^\/p\/([^/]+)\/bolge-(\d{1,2})$/);
+  if (b) {
+    const p = LINK.test(b[1]) && await linkOku(env, b[1]), l = p && p.ilanlar[+b[2]] && (await ilanlariOku(env, [p.ilanlar[+b[2]]]))[0];
+    return resimYanit(l && await bolgeResmi(env, l[1].yer));
   }
   const m = url.pathname.match(/^\/p\/([^/]+)(?:\/([a-f0-9]{32}))?$/);
   if (m && LINK.test(m[1])) {
@@ -591,28 +602,27 @@ async function musteri(req, env, url) {
       return new Response(null, { status: 404 });
     }
     const p = await linkOku(env, m[1]);
-    if (p) return musteriSayfasi(await sayfa(env, p.ilanlar, p.olusturan, f => `/p/${m[1]}/${f}`));
+    if (p) return musteriSayfasi(await sayfa(env, p.ilanlar, p.olusturan, f => `/p/${m[1]}/${f}`, i => `/p/${m[1]}/bolge-${p.ilanlar.indexOf(i)}`));
   }
   return musteriSayfasi(sayfaYok(), 404);
 }
 /* Uygulama olarak yükleme dosyaları (uygulama/ klasörü); girişten önce de açıktır */
 const YUKLEME = {
   '/manifest.webmanifest': [TANIM, 'application/manifest+json; charset=utf-8'], '/sw.js': [SW, 'text/javascript; charset=utf-8'],
+  '/harita.js': [HARITA, 'text/javascript; charset=utf-8'],
   '/simge-192.png': [S192, 'image/png'], '/simge-512.png': [S512, 'image/png'], '/simge-dolu-512.png': [SDOLU, 'image/png'], '/simge-apple-180.png': [SAPPLE, 'image/png'], '/simge-rozet-96.png': [SROZET, 'image/png'],
 };
 // Arayüzün sürüm damgası: önbellek denetimi ve hata kayıtları için
+const ozet = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', typeof v === 'string' ? new TextEncoder().encode(v) : v)).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
 let etiket;
-async function surum() {
-  if (!etiket) {
-    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ARAYUZ));
-    etiket = [...new Uint8Array(h).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  return etiket;
-}
+const surum = async () => etiket ||= await ozet(ARAYUZ);
 async function arayuz(req, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
   const y = Object.hasOwn(YUKLEME, url.pathname) && YUKLEME[url.pathname];
-  if (y) return new Response(req.method === 'HEAD' ? null : y[0], { headers: { 'content-type': y[1], 'cache-control': y[1] === 'image/png' ? 'public, max-age=86400' : 'no-cache', 'x-content-type-options': 'nosniff' } });
+  if (y) {
+    const e = y[2] ||= 'W/"' + await ozet(y[0]) + '"', h = { 'content-type': y[1], 'cache-control': y[1] === 'image/png' ? 'public, max-age=86400' : 'no-cache', 'x-content-type-options': 'nosniff', etag: e };
+    return req.headers.get('if-none-match') === e ? new Response(null, { status: 304, headers: h }) : new Response(req.method === 'HEAD' ? null : y[0], { headers: h });
+  }
   if (url.pathname !== '/' && url.pathname !== '/index.html') return new Response('Sayfa bulunamadı', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   const es = 'W/"' + await surum() + '"';
   const h = {

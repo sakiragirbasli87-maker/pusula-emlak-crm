@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "rules": [
     { "type": "Data", "globs": ["**/*.png"], "fallthrough": true },
-    { "type": "Text", "globs": ["**/*.webmanifest", "**/uygulama/sw.js"], "fallthrough": true }
+    { "type": "Text", "globs": ["**/*.webmanifest", "**/uygulama/*.js"], "fallthrough": true }
   ],
   "workers_dev": true,
   "preview_urls": false,

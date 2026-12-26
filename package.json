@@ -5,12 +5,19 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "node testler/api.test.mjs",
-    "yayinla": "wrangler deploy"
+    "yayinla": "wrangler deploy",
+    "harita": "esbuild harita/kaynak.js --bundle --minify --format=esm --target=es2022 --loader:.css=text --legal-comments=eof --outfile=uygulama/harita.js"
   },
   "dependencies": {
-    "better-auth": "^1.7.31"
+    "@mapbox/vector-tile": "^2.0.4",
+    "better-auth": "^1.7.31",
+    "pbf": "^4.0.1",
+    "pmtiles": "^4.5.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
+    "leaflet": "1.9.4",
+    "protomaps-leaflet": "5.1.0",
     "wrangler": "^4.176.2"
   }
 }
