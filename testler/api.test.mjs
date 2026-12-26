@@ -27,7 +27,7 @@ r = await yon.i('GET', '/api/oturum'); ok('yönetici rolü', r.d.kisi?.yonetici 
 r = await yon.i('PUT', '/api/kayit/listings/l1', { veri: { baslik: 'A' } }, { origin: 'https://kotu.site' }); ok('başka siteden istek', r.s === 403, r);
 r = await yon.i('GET', '/api/senkron'); ok('ekip oluştu', r.d.satirlar.length === 1 && r.d.satirlar[0].id === 'ekip', r); let S = r.d.sira; const es = r.d.satirlar[0].surum;
 r = await yon.i('PUT', '/api/kayit/settings/ekip', { surum: es, veri: { uyeler: [{ id: Y, ad: 'Yön', rol: 'Yönetici' }, { id: 'd1', ad: 'Dan', rol: 'Danışman' }] } }); ok('ekip kaydı', r.s === 200, r);
-const eks = r.d.surum;
+let eks = r.d.surum;
 r = await yon.i('POST', '/api/hesaplar', { danismanId: 'd1', eposta: 'dan@ornek.com' }); ok('hesap aç', r.s === 200 && r.d.sifre.length === 14, r); const gec = r.d.sifre;
 r = await yon.i('POST', '/api/hesaplar', { danismanId: 'd1', eposta: 'dan2@ornek.com' }); ok('aynı üyeye ikinci hesap', r.s === 409, r);
 r = await dan.gir('dan@ornek.com', gec); ok('danışman girişi', r.s === 200, r);
@@ -108,6 +108,12 @@ r = await yab.i('GET', '/p/' + L2); ok('satılan ilan linkten düşer', r.s === 
   l = await V(yon); ok('yönetici hepsini görür', ['gz-m', 'gz-f', 'gz-a', 'gz-t'].every(i => bul(l, i).veri) && bul(l, 'gz-l').veri.sahipTel === '0533');
   r = await yaz(dan, 'clients', 'gz-m', { ad: 'x', danismanId: 'd1' }, 99); ok('gizli kaydı ne çakışmayla ne yazarak alabilir', r.s === 403 && !JSON.stringify(r.d).includes('GizliKayıt'), r);
   r = await yaz(dan, 'listings', 'gz-l', { ...bul(await V(dan), 'gz-l').veri, yetkiGorevi: '2027-02-02' }, 1); ok('otomatik alan yazılır, yanıtta mal sahibi yok', r.s === 200 && !('sahipTel' in r.d.veri), r); ok('mal sahibi kaybolmaz', bul(await V(yon), 'gz-l').veri.sahipTel === '0533');
+  // bütün ilanları düzenleyebilen danışman, ilanı üstüne alarak mal sahibini açamaz
+  { const ekip = async yetki => { const e = bul(await V(yon), 'ekip'); e.veri.uyeler.find(u => u.id === 'd1').yetki = yetki; await yaz(yon, 'settings', 'ekip', e.veri, e.surum); }, ilan = async p => bul(await V(p), 'gz-l'), dene = async o => { const x = await ilan(dan); return yaz(dan, 'listings', 'gz-l', { ...x.veri, ...o }, x.surum); };
+    for (const sahip of [false, true]) { await ekip({ ilanDuzenle: 'hepsi', sahip }); for (const [ad, o] of [['ikinci danışman olarak', { ikinciDanismanId: 'd1' }], ['sorumlu olarak', { danismanId: 'd1' }], ['boşa çıkararak', { danismanId: '' }]]) { r = await dene(o); ok(`başkasının ilanı ${ad} üste alınamaz (sahip yetkisi ${sahip ? 'var' : 'yok'})`, r.s === 403 && r.d.hata === 'ustune_alma' && !JSON.stringify(r.d).includes('0533'), r); } }
+    await ekip({ ilanDuzenle: 'hepsi', sahip: false }); r = await dene({ baslik: 'Düzenlendi' }); ok('başkasının ilanını düzenleme sürer, mal sahibi gelmez', r.s === 200 && r.d.veri.baslik === 'Düzenlendi' && !('sahipTel' in r.d.veri), r);
+    let x = await ilan(yon); r = await yaz(yon, 'listings', 'gz-l', { ...x.veri, danismanId: 'd1' }, x.surum); ok('yönetici ilanı devreder, yeni sorumlu mal sahibini görür', r.s === 200 && (await ilan(dan)).veri.sahipTel === '0533', r);
+    r = await dene({ danismanId: Y }); ok('sorumlusu kendi ilanını devreder', r.s === 200 && !('sahipTel' in (await ilan(dan)).veri), r); await ekip({}); eks = bul(await V(yon), 'ekip').surum; }
   r = await dan.i('GET', '/api/gizli-bagli/gz-m'); ok('gizli bağlı kayıt sayısı', r.d.adet === 2, r); r = await yon.i('GET', '/api/gizli-bagli/gz-m'); ok('yöneticide gizli bağlı yok', r.d.adet === 0, r);
   let s = Math.max(...(await V(dan)).map(x => x.sira)); r = await yaz(yon, 'clients', 'gz-m', { ad: 'GizliKayıt', tel: '0532', danismanId: 'd1' }, 1); l = await V(dan, s); ok('devredilince müşteri ve geçmişi gelir', ['gz-m', 'gz-a', 'gz-t'].every(i => bul(l, i)?.veri), l); ok('sıra numaraları tekil', new Set((await V(yon)).map(x => x.sira)).size === (await V(yon)).length);
   s = Math.max(...l.map(x => x.sira)); r = await yaz(dan, 'clients', 'gz-m', { ad: 'GizliKayıt', tel: '0532', danismanId: Y }, 2); ok('başkasına verince içerik geri dönmez', r.s === 200 && r.d.veri === null, r); l = await V(dan, s); ok('veren kişiden geçmiş de kalkar', bul(l, 'gz-a').veri === null && bul(l, 'gz-t').veri === null, l);

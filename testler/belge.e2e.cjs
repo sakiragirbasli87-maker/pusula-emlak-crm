@@ -36,7 +36,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   await bolum('kayıp yok', async () => {
     const e = (await hep()).ekip; await koy('settings', 'ekip', { ...e.veri, uyeler: e.veri.uyeler.map(u => u.id === 'c1' ? { ...u, yetki: { ilanDuzenle: 'hepsi', sahip: true } } : u) });
-    await det(C, 'portfoy', 'lb'); ok('düzenleme yetkisi belge göstermez', !await C.locator('#dc-tur').count()); await form(C, 'portfoy', 'lb', 'listings'); await C.fill('#fld-baslik', 'Başlık değişti'); await kaydet(C); let l = await lb(); ok('başkası düzenleyince belgeler kaybolmaz', l.veri.baslik === 'Başlık değişti' && l.veri.belgeler.length === 2, l.veri);
+    await det(C, 'portfoy', 'lb'); ok('düzenleme yetkisi belge göstermez', !await C.locator('#dc-tur').count()); await form(C, 'portfoy', 'lb', 'listings'); ok('başkasının ilanında kendini ya da boşu seçemez', !(await C.$$eval('#fld-danismanId option', o => o.map(x => x.value))).some(v => !v || v === 'c1')); await C.fill('#fld-baslik', 'Başlık değişti'); await kaydet(C); let l = await lb(); ok('başkası düzenleyince belgeler kaybolmaz', l.veri.baslik === 'Başlık değişti' && l.veri.belgeler.length === 2, l.veri);
     await api(C, 'PUT', 'kayit/listings/lb', { surum: l.surum, veri: { ...l.veri, belgeler: [] } }); l = await lb(); ok('elle gönderilse de belgeler korunur', l.veri.belgeler.length === 2);
     await api(y, 'PUT', 'kayit/listings/lb', { surum: l.surum, veri: { ...l.veri, danismanId: 'c1' } }); const s = [await ac1(B, pdf), await ac1(C, pdf)]; ok('devirde belgeler yeni sorumluya geçer', !('belgeler' in (await lb(B)).veri) && (await lb(C)).veri.belgeler.length === 2 && /^403/.test(s[0]) && /^200/.test(s[1]), s);
   });

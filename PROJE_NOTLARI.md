@@ -239,6 +239,9 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   5. Yazı boyutu telefonun ayarını izler: Chrome'da `text-scale`, iPhone'da `yaziOlcek`. Ölçüler `rem` olmalı; alt menü yazısı bilerek sabittir. Sığmayan tablo klavyeyle kayar (`kaydirma`).
   6. `.dialog` `overflow:clip` kullanır; `hidden` yapılırsa cam katmanı pencereyi 31 px kaydırıp başlığı keser.
 - ✔ **Hız testi** (25 Aralık; `testler/hiz.cjs`). 11.500 kayıtta (500 ilan, 2.000 müşteri) telefonda açılış yaklaşık 3 sn, ekran geçişleri 0,35 sn'nin altında. Kurallar: `mcFresh` yalnızca `matchesFor…` başında çağrılır, çift başına değil; `byId` dizinden okur, bu yüzden `S[col]` yalnızca `setCol` ile değişir; ilk eşitleme 1.200'lük sayfalarla gelir.
+- ✔ **İki güvenlik açığı kapatıldı** (26 Aralık; `testler/api.test.mjs`, `testler/guvenlik.e2e.cjs`). Geçerli kurallar:
+  1. Kayıttan gelen her metin ekrana `esc` ile yazılır; seçenek listesinden geldiği sanılan değerler (`durum` gibi) de buna dahildir, çünkü sunucu alan değerlerini denetlemez.
+  2. Bütün ilanları düzenleyebilen danışman, başkasının ilanını kendine (sorumlu ya da ikinci danışman) ya da boşa alamaz (`ustune_alma`); alabilseydi mal sahibi, özel not ve belgeler açılırdı. Bunu ilanın sorumlusu ya da yönetici yapar.
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
 
 ---

@@ -1566,6 +1566,7 @@ function cleanBody(o){const r={};for(const k in o){if(k==='id'||k.charAt(0)==='_
 function writeErr(e){
   const code=e&&e.code;
   if(code==='cakisma')toast('Bu kaydı az önce başka biri değiştirdi. Kontrol edin; sizinkinin geçerli olması için yeniden kaydedin.','bad');
+  else if(code==='ustune_alma')toast('Başkasının ilanını kendinize ya da boşa alamazsınız; bunu sorumlusu ya da yönetici yapar.','bad');
   else if(code==='yetki_yok')toast('Bu kayıt başka bir danışmanın; yalnızca sorumlusu ya da yönetici değiştirebilir.','bad');
   else if(code==='cok_buyuk')toast('Kayıt çok büyük; metinleri kısaltın.','bad');
   else if(code==='quota_exceeded')toast('Kayıt sınırı doldu. Yeni kayıt için eski kayıtları silin.','bad');
@@ -2035,6 +2036,7 @@ function openForm(col,rec,preset){
   if(col==='listings'){applyGrp();applyTur();ffCiz(true)}
   if(col==='deals'){applyStageSecs();applyIslem();updCalc()}
   if(!isNew&&!yetkim().devret&&r.danismanId&&col!=='tasks'){const e=$('#fld-danismanId');if(e){e.disabled=true;e.title='Sorumluyu yalnızca yönetici değiştirebilir'}}
+  /* başkasının ilanı kendine ya da boşa alınamaz; sunucudaki kuralın aynısı */if(!isNew&&col==='listings'&&!belgeGor(r)){const e=$('#fld-danismanId');if(e)[...e.options].forEach(o=>{if(!o.selected&&(!o.value||o.value===meTag()))o.remove()})}
   if(!isNew)modalState.base=formRec(col);
   if(kilit)$('#frm').querySelectorAll('.dlg-b input,.dlg-b select,.dlg-b textarea,.dlg-b button').forEach(e=>{e.disabled=true});
 }
@@ -4597,7 +4599,7 @@ function timelineBox(c){const ev=clientTimeline(c);if(!ev.length)return '';const
 function priceStatusBox(r){const ev=[];
   const fg=Array.isArray(r.fiyatGecmisi)?r.fiyatGecmisi:[];fg.forEach((x,i)=>{const p=fg[i-1];const d=p&&num(p.fiyat)?(num(x.fiyat)/num(p.fiyat)-1)*100:null;
     ev.push({t:trZaman(x.tarih),k:'f',txt:(i?'Fiyat değişti: ':'İlk fiyat: ')+moneyU(num(x.fiyat),r.paraBirimi),chip:d==null?'':'<span class="chip '+(d<0?'ok':'warn')+'">'+(d>0?'+%':'−%')+Math.abs(d).toFixed(1).replace('.',',')+'</span>'})});
-  const dg=Array.isArray(r.durumGecmisi)?r.durumGecmisi:[];dg.forEach((x,i)=>{ev.push({t:trZaman(x.tarih),k:'d',txt:i?'Durum: '+durAd(dg[i-1].durum)+' → '+durAd(x.durum):'Durum: '+durAd(x.durum),chip:x.kim&&tagName(x.kim)?'<span class="muted">'+esc(tagName(x.kim))+'</span>':''})});
+  const dg=Array.isArray(r.durumGecmisi)?r.durumGecmisi:[];dg.forEach((x,i)=>{ev.push({t:trZaman(x.tarih),k:'d',txt:'Durum: '+(i?esc(durAd(dg[i-1].durum))+' → ':'')+esc(durAd(x.durum)),chip:x.kim&&tagName(x.kim)?'<span class="muted">'+esc(tagName(x.kim))+'</span>':''})});
   (Array.isArray(r.danismanGecmisi)?r.danismanGecmisi:[]).forEach(x=>ev.push({t:trZaman(x.tarih),k:'d',txt:'Danışman: '+esc(x.eskiAd||'Atanmadı')+' → '+esc(x.yeniAd||'Atanmadı'),chip:x.kim&&tagName(x.kim)?'<span class="muted">'+esc(tagName(x.kim))+'</span>':''}));
   if(!ev.length)return '';ev.sort((a,b)=>b.t.localeCompare(a.t));
   return dKat(r.id,'gecmis','Fiyat ve durum geçmişi <span class="muted">'+ev.length+'</span>','<ol class="tl">'+ev.slice(0,30).map(e=>'<li class="tl-i tl-'+(e.k==='f'?'fiyat':'durum')+'"><span class="tl-dot" aria-hidden="true"></span><div class="tl-c"><div class="tl-t">'+e.txt+' '+e.chip+'</div><div class="tl-m">'+(e.t?fmtDate(e.t.slice(0,10)):'')+'</div></div></li>').join('')+'</ol>','span-all')}

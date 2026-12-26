@@ -181,6 +181,8 @@ async function kayitYaz(env, k, kol, id, b) {
     if (ev.olusturan) veri.olusturan = ev.olusturan;
     if (ev.olusturma) veri.olusturma = ev.olusturma;
     if (!duzenleyebilir(k, kol, ev, veri)) throw new Hata(403, 'yetki_yok');
+    // Bütün ilanları düzenleyebilen kişi, başkasının ilanını kendine ya da boşa alıp gizli alanlarını (mal sahibi, özel not, belge) açamaz
+    if (kol === 'listings' && !k.yonetici && !benim(k, ev) && benim(k, veri)) throw new Hata(403, 'ustune_alma');
   }
   if (kol === 'listings') await sahipDenetle(env, k, ev || {}, veri);
   const yeni = await yaz(env, kol, id, veri, eski.surum);
