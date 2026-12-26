@@ -295,7 +295,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   1. **Veri:** OpenStreetMap kaynaklı Overture Maps (2026-12-16), Manisa ve çevresi (38,1–39,4 K; 26,9–29,2 D). R2'de `harita/2026-12.pmtiles` (47 MB). Kaynak yazısı (© OpenStreetMap, Overture Maps) lisans gereği haritada kalır.
   2. **Yenileme:** `harita/uret.sh` başındaki adımlar; yeni dosya yeni adla yüklenir, `sunucu/harita.js` içindeki `DOSYA` değişir. Ayda bir değil, yılda bir iki kez yeter.
   3. **Kod:** `harita/kaynak.js` → `npm run harita` → `uygulama/harita.js`; yalnızca harita açılınca yüklenir. Kareler `/api/harita/z/x/y` (giriş ister).
-  4. **Kayıt:** ilanın `yer` alanı, "enlem, boylam" yazısı. İğneyi kişi koyar; adres dışarı gönderilmez, yer kendiliğinden bulunmaz. Kapsam dışındaki yer kaydedilmez.
+  4. **Kayıt:** ilanın `yer` alanı, "enlem, boylam" yazısı. İğneyi kişi koyar (haritaya dokunarak, koordinat yapıştırarak ya da “Bulunduğum yeri kullan” ile; cihazın konumu yalnızca düğmeye basınca okunur); adres dışarı gönderilmez, yer kendiliğinden bulunmaz. Kapsam dışındaki yer kaydedilmez.
   5. **Müşteri linki:** `/p/…/bolge-N` yaklaşık bölge resmi. Yer 300 m'lik karelere yuvarlanır, daire 350 m'dir; koordinat hiçbir yerde yazmaz.
   6. **Yerel test:** `npx wrangler r2 object put pusula-dosyalar/harita/2026-12.pmtiles --file testler/harita-ornek.pmtiles --local` (yalnızca Akhisar merkezi).
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.

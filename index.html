@@ -4112,9 +4112,19 @@ const igne=(L,html)=>L.divIcon({className:'hrt-m',html,iconSize:[0,0]});
 /* form alanı */
 let FH=null;
 const yerDurum=v=>!v?'İşaretlenmedi':yerHata(v)?'Koordinat okunamadı':'İşaretlendi';
-function yerField(f,v){return '<div class="field span3 yer-f" tabindex="-1" role="group" aria-labelledby="yer-b"><span id="yer-b">'+esc(f.l)+'</span><div class="yer-s"><button type="button" class="btn" data-act="yer-ac" id="yer-ac">'+(v?'Haritada göster':'Haritada işaretle')+'</button><b id="yer-d" role="status">'+yerDurum(v)+'</b><button type="button" class="btn ghost" data-act="yer-sil" id="yer-sil"'+(v?'':' hidden')+'>İşareti kaldır</button></div>'+
+function yerField(f,v){return '<div class="field span3 yer-f" tabindex="-1" role="group" aria-labelledby="yer-b"><span id="yer-b">'+esc(f.l)+'</span><div class="yer-s"><button type="button" class="btn" data-act="yer-ac" id="yer-ac">'+(v?'Haritada göster':'Haritada işaretle')+'</button><button type="button" class="btn" data-act="yer-ben" id="yer-ben">Bulunduğum yeri kullan</button><b id="yer-d" role="status">'+yerDurum(v)+'</b><button type="button" class="btn ghost" data-act="yer-sil" id="yer-sil"'+(v?'':' hidden')+'>İşareti kaldır</button></div><p class="hint" id="yer-m" role="status" hidden></p>'+
   '<div id="yer-w" class="vstack" hidden><p class="hint">Haritada ilanın yerine dokunun. İğneyi sürükleyerek düzeltebilirsiniz.</p><div class="hrt hrt-f" id="yer-h"></div><label class="field"><span>Koordinat</span><input class="inp" id="fld-yer" name="yer" autocomplete="off" placeholder="38.91850, 27.83750" value="'+esc(v)+'"><span class="hint">Sokağı haritada bulamazsanız Google Haritalar’da yere sağ tıklayın, çıkan sayıları kopyalayıp buraya yapıştırın.</span></label></div></div>'}
-function yerKoy(v){const e=$('#fld-yer');if(!e)return;e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));yerGoster(false);if(!v)$('#yer-ac').focus()}
+function yerKoy(v){const e=$('#fld-yer');if(!e)return;yerMesaj('');e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));yerGoster(false);if(!v)$('#yer-ac').focus()}
+function yerMesaj(m,kotu){const e=$('#yer-m');if(e){e.textContent=m;e.hidden=!m;e.classList.toggle('f-err',!!kotu)}}
+/* Telefonun konumu yalnızca bu düğmeye basınca bir kez okunur; iğne konur, kayıt Kaydet'e basınca olur */
+function yerBen(){const d=$('#yer-ben'),e=$('#fld-yer');if(!d||d.disabled)return;const bit=(m,k)=>{if(!d.isConnected)return;d.disabled=false;yerMesaj(m,k)};
+  if(!navigator.geolocation){yerMesaj('Bu cihaz konum vermiyor. Haritada dokunarak işaretleyin.',true);return}
+  d.disabled=true;yerMesaj('Konumunuz alınıyor…');if($('#yer-w').hidden)formHarita(true);
+  navigator.geolocation.getCurrentPosition(p=>{if(!d.isConnected||$('#fld-yer')!==e)return;const y=yerYaz([p.coords.latitude,p.coords.longitude]),m=Math.max(1,Math.round(p.coords.accuracy));
+    if(yerHata(y)){bit(yerHata(y),true);return}
+    yerKoy(y);yerGoster(true);bit(m>50?'Konum kaba geldi, '+fmtN(m)+' metreye kadar şaşabilir. İğneyi doğru yere sürükleyin.':'İğne bulunduğunuz yere kondu, '+m+' metreye kadar şaşabilir. Gerekirse sürükleyip Kaydet’e basın.',m>50)},
+   x=>bit(x.code===1?'Konum izni verilmedi. Tarayıcı ayarlarından bu siteye konum izni verip yeniden deneyin.':'Konum alınamadı. Telefonun konumu açık mı bakın ya da haritada dokunarak işaretleyin.',true),
+   {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
 /* kutudaki değeri iğneye ve yazılara yansıtır */
 function yerGoster(git){const e=$('#fld-yer');if(!e)return;const v=e.value.trim(),y=v&&!yerHata(v)?yerOku(v):null;$('#yer-d').textContent=yerDurum(v);$('#yer-sil').hidden=!v;
   if(!FH||!FH.h||!FH.el.isConnected)return;const {map,L}=FH.h;
@@ -4459,6 +4469,7 @@ document.addEventListener('click',async e=>{
   else if(a==='edit'){const r=byId(col,id);if(r)openForm(col,r);}
   else if(a==='close'){requestClose()}
   else if(a==='yer-ac')formHarita(true);
+  else if(a==='yer-ben')yerBen();
   else if(a==='yer-sil')yerKoy('');
   else if(a==='yer-isaretle'){const r=byId('listings',id);if(r){openForm('listings',r);formHarita(true)}}
   else if(a==='hrt-k')haritaKume(t.dataset.ids.split(' '));
