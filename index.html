@@ -3048,7 +3048,7 @@ function meKey(){return 'pm-me-'+(ME.uid||'local')}
 function myAgent(){return agent(ME.agentId)||null}
 function meTag(){const a=myAgent();return a?a.id:(ME.uid?'u:'+ME.uid:'')}
 function tagName(t){if(!t)return '';const a=agent(t);if(a)return a.ad;return String(t).indexOf('u:')===0?'Ekip dışı kullanıcı':kisiAd(t)}
-const roleOf=a=>a&&a.rol==='Danışman'?'Danışman':'Yönetici';
+const roleOf=a=>a&&a.rol==='Yönetici'?'Yönetici':'Danışman';
 /* Yetkiler: ekip üyesinde yalnızca varsayılandan farklı olanlar durur (uye.yetki). Sunucudaki YETKI ile aynı olmalı; orada da denetlenir */
 const YETKI={musteri:'kendi',firsat:'kendi',ilanDuzenle:'kendi',sahip:false,komisyon:true,ilanEkle:true,devret:true,sil:true,paylas:true,rapor:true,csv:false};
 const TAM_YETKI={musteri:'ofis',firsat:'ofis',ilanDuzenle:'hepsi',sahip:true,komisyon:true,ilanEkle:true,devret:true,sil:true,paylas:true,rapor:true,csv:true};

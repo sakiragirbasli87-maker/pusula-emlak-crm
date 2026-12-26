@@ -30,12 +30,29 @@ const json = (d, durum = 200) => new Response(JSON.stringify(d), {
   status: durum,
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
 });
-async function govde(req, sinir = EN_BUYUK_KAYIT) {
-  const t = await req.text();
+/** Gövdeyi okur; sınırı aşınca gerisini okumadan bırakır (sınır karakterdir, Türkçe harf 2, simge 3-4 bayt tutabilir) */
+async function metin(req, sinir) {
+  const enCok = sinir * 3;
+  if (Number(req.headers.get('content-length')) > enCok) throw new Hata(413, 'cok_buyuk');
+  const p = [], c = new TextDecoder(); let n = 0;
+  if (req.body) for (const o = req.body.getReader(); ;) {
+    const { done, value } = await o.read();
+    if (done) break;
+    if ((n += value.byteLength) > enCok) { o.cancel().catch(() => {}); throw new Hata(413, 'cok_buyuk'); }
+    p.push(c.decode(value, { stream: true }));
+  }
+  const t = p.join('') + c.decode();
   if (t.length > sinir) throw new Hata(413, 'cok_buyuk');
+  return t;
+}
+// Uygulamanın kayıtlarında iç içe geçme birkaç kattır; çok derin kayıt veritabanı sorgularını herkes için bozar
+const EN_DERIN = 30;
+const derin = (o, n = 0) => !!o && typeof o === 'object' && (n >= EN_DERIN || Object.values(o).some(x => derin(x, n + 1)));
+async function govde(req, sinir = EN_BUYUK_KAYIT) {
+  const t = await metin(req, sinir);
   try {
     const o = JSON.parse(t);
-    if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+    if (o && typeof o === 'object' && !Array.isArray(o) && !derin(o)) return o;
   } catch (e) { /* aşağıda */ }
   throw new Hata(400, 'gecersiz_istek');
 }
@@ -57,7 +74,7 @@ async function kisi(env, auth, req, sifreSerbest) {
   if (!u.sahip && !uye) throw new Hata(403, 'ekipte_degil');
   if (!u.sahip && uye.durdu) throw new Hata(403, 'durduruldu');
   if (u.sifreDegismeli && !sifreSerbest) throw new Hata(403, 'sifre_degismeli');
-  const yonetici = !!u.sahip || uye.rol !== 'Danışman';
+  const yonetici = !!u.sahip || uye.rol === 'Yönetici'; // rolü boş ya da bilinmeyen kişi danışman sayılır
   return { uid: u.id, oturum: o.session.id, ad: u.name, eposta: u.email, sahip: !!u.sahip, yonetici, danismanId: u.danismanId || '', sifreDegismeli: !!u.sifreDegismeli, ikiAdim: !!u.twoFactorEnabled, etiket: uye ? uye.id : 'u:' + u.id, y: yetkiOku(uye) };
 }
 const yetkiIste = (k, a) => { if (!k.yonetici && !k.y[a]) throw new Hata(403, 'yetki_yok'); };
@@ -81,7 +98,7 @@ function duzenleyebilir(k, kol, eski, yeni) {
 // Görev ve etkileşimi ayrıca açan kişi ile bağlı müşterinin/fırsatın sorumlusu görür. Yönetici hepsini görür.
 const benim = (k, v) => !v.danismanId || v.danismanId === k.danismanId || v.ikinciDanismanId === k.danismanId;
 const BAGLI = ['tasks', 'activities'];
-const ILAN_OZEL = ['ozelNot', 'belgeler'], ILAN_GIZLI = ['sahipAd', 'sahipTel', ...ILAN_OZEL], KOM_GIZLI = ['komisyon', 'taraf', 'ikinciPay', 'kapanisOran'];
+const ILAN_OZEL = ['ozelNot', 'belgeler'], ILAN_GIZLI = ['sahipAd', 'sahipTel', 'sbMetin', ...ILAN_OZEL], KOM_GIZLI = ['komisyon', 'taraf', 'ikinciPay', 'kapanisOran'];
 /** Görebildiği kaydın bu kişiye gönderilmeyen alanları */
 const gizliAlan = (k, kol, v) => (k.yonetici ? [] : kol === 'listings' && !benim(k, v) ? (k.y.sahip ? ILAN_OZEL : ILAN_GIZLI) : kol === 'deals' && !k.y.komisyon ? KOM_GIZLI : []);
 const ofisGorur = (k, kol) => (kol === 'clients' && k.y.musteri === 'ofis') || (kol === 'deals' && k.y.firsat === 'ofis');
@@ -125,11 +142,12 @@ async function sahipTazele(env, eski, yeni) {
   if ((eski.danismanId || '') === (yeni.danismanId || '') && (eski.sahipId || '') === (yeni.sahipId || '')) return;
   for (const id of new Set([eski.sahipId, yeni.sahipId].filter(Boolean))) await env.DB.prepare(`UPDATE kayit SET sira=${SIRA} WHERE kol='clients' AND id=?1 AND veri IS NOT NULL`).bind(id).run();
 }
-/** Danışman, göremediği bir müşteriyi ilana mal sahibi yazarak bilgisine ulaşamaz. */
+/** Danışman, göremediği bir müşteriyi ilana mal sahibi yazarak bilgisine ulaşamaz. Kendi açtığı müşteriyi, ondan sonra başkası değiştirmediyse yazabilir. */
 async function sahipDenetle(env, k, eski, yeni) {
   if (k.yonetici || !yeni.sahipId || yeni.sahipId === eski.sahipId) return;
   const m = await env.DB.prepare("SELECT * FROM kayit WHERE kol='clients' AND id=?1 AND veri IS NOT NULL").bind(String(yeni.sahipId)).first();
-  if (m && JSON.parse(m.veri).olusturan !== k.etiket && !(await suzTek(env, k, satir(m))).veri) throw new Hata(403, 'yetki_yok');
+  const v = m && JSON.parse(m.veri);
+  if (m && !(v.olusturan === k.etiket && v.guncelleyen === k.etiket) && !(await suzTek(env, k, satir(m))).veri) throw new Hata(403, 'yetki_yok');
 }
 
 const SIRA = '(SELECT COALESCE(MAX(sira),0)+1 FROM kayit)';
@@ -164,12 +182,26 @@ async function dosyaCikanlar(env, k, ev, veri) {
   for (const id of [...dosyaIdleri(ev, 'fotolar'), ...dosyaIdleri(ev, 'belgeler')])
     if (typeof id === 'string' && !kalan.has(id)) await env.DB.prepare('UPDATE dosya SET yukleyen=?1 WHERE id=?2').bind(k.etiket, id).run();
 }
+// Türü denetlenen kayıt alanları: ekranlar ve sorgular bunları yazı ya da liste sayar. Burada olmayan alana karışılmaz.
+const KUME = x => new Set(x.split(' '));
+const METIN = KUME('danismanId ikinciDanismanId sahipId musteriId ilanId firsatId olusturan guncelleyen olusturma guncelleme baslik ad tur durum asama kategori islem tip sicaklik paraBirimi tarih saat hatirlatma tekrar sonuc ozet yetki eids eidsBitis beklenenTarih kapanis sonGorusme kaporaTarih ilanTarihi il ilce mahalle');
+const LISTE = KUME('fotolar belgeler talepler hareketler teklifler asamaGecmisi fiyatGecmisi durumGecmisi danismanGecmisi emsaller'), YAZILAR = KUME('ozellikler etiketler pazarlama'), NESNE = KUME('adimlar kapanisOran eskiAlan');
+const nesne = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function turUygun(a, v) {
+  if (v == null) return true;
+  if (LISTE.has(a)) return Array.isArray(v) && v.every(x => nesne(x) && (x.tarih == null || typeof x.tarih === 'string'));
+  if (YAZILAR.has(a)) return Array.isArray(v) && v.every(x => typeof x === 'string');
+  if (NESNE.has(a)) return nesne(v);
+  return !METIN.has(a) || typeof v === 'string';
+}
 async function kayitYaz(env, k, kol, id, b) {
   const veri = b.veri;
   if (!veri || typeof veri !== 'object' || Array.isArray(veri)) throw new Hata(400, 'gecersiz_istek');
   delete veri.id;
   const eski = await env.DB.prepare('SELECT * FROM kayit WHERE kol=?1 AND id=?2').bind(kol, id).first();
   const once = eski && eski.veri != null ? JSON.parse(eski.veri) : null;
+  // Bozuk türde yazılmış tek kayıt herkesin ekranını düşürebilir; eskiden kalan alana değişmedikçe dokunulmaz
+  if (kol !== 'settings') for (const a of Object.keys(veri)) if (!turUygun(a, veri[a]) && !(once && JSON.stringify(once[a]) === JSON.stringify(veri[a]))) throw new Hata(400, 'gecersiz_alan', { alan: a });
   // Yöneticinin kalıcı sildiği kaydı danışman geri yazamaz
   if (eski && !once && !k.yonetici) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
   const simdi = new Date().toISOString();
@@ -244,11 +276,11 @@ const geciciSifre = () => rastgele('abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWX
 // Kurucunun kurtarma kodu: tek kullanımlık, yalnızca özeti saklanır (verification tablosu).
 const kurtarmaId = uid => 'kurtarma:' + uid;
 const kurtarmaOku = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
-async function denemeSiniri(env, anahtar) {
+async function denemeSiniri(env, anahtar, enCok = 6) {
   const r = await env.DB.prepare(`INSERT INTO rateLimit(id,key,count,lastRequest) VALUES(?1,?2,1,?3)
     ON CONFLICT(key) DO UPDATE SET count=CASE WHEN ?3-lastRequest>60000 THEN 1 ELSE count+1 END,lastRequest=CASE WHEN ?3-lastRequest>60000 THEN ?3 ELSE lastRequest END RETURNING count`)
     .bind(crypto.randomUUID(), anahtar, Date.now()).first();
-  if (r.count > 6) throw new Hata(429, 'cok_deneme');
+  if (r.count > enCok) throw new Hata(429, 'cok_deneme');
 }
 /** İki adımlı girişi ve “bu cihazda sorma” izinlerini kaldırır; kosul verilirse yalnızca o sağlanırsa. */
 const ikiAdimKapat = (env, uid, kosul = '1', ...d) => [
@@ -323,7 +355,7 @@ async function api(req, env, url) {
   const auth = kimlik(env, url.origin);
   // Başka bir siteden gelen yazma isteklerini reddet
   if (y !== 'GET' && y !== 'HEAD' && req.headers.get('origin') !== url.origin) throw new Hata(403, 'kaynak_gecersiz');
-  if (yol.startsWith('/api/auth/')) return auth.handler(req);
+  if (yol.startsWith('/api/auth/')) return auth.handler(y === 'GET' || y === 'HEAD' ? req : new Request(req.url, { method: y, headers: req.headers, body: await metin(req, 20000) }));
 
   const kullaniciVar = async () => !!(await env.DB.prepare('SELECT 1 FROM user LIMIT 1').first());
 
@@ -394,6 +426,7 @@ async function api(req, env, url) {
   }
   // Aynı telefon ya da e-posta, bu kişinin göremediği bir müşteride kayıtlı mı? Kimde olduğu söylenmez.
   if (yol === '/api/mukerrer' && y === 'POST') {
+    await denemeSiniri(env, 'mukerrer|' + k.uid, 30); // numara numara tarama yapılamasın
     const b = await govde(req), rakam = s => String(s || '').replace(/\D/g, '').slice(-10), posta = s => String(s || '').trim().toLowerCase();
     const t = rakam(b.tel), e = posta(b.eposta);
     if (!t && !e) return json({ var: false });

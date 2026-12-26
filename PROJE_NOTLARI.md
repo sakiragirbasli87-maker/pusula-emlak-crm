@@ -291,6 +291,13 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   3. Rapor çubukları ortak ızgaradadır (`subgrid`); adlar kısalmaz, alta iner.
   4. Hafta görünümünde görev kutusunun zemini doludur; saat çizgisi yazının içinden geçmez.
   5. Uzun ve boşluksuz adlar her yerde alt satıra iner; tutar bölünmez.
+- ✔ **Kapsamlı güvenlik testi, ikinci tur** (27 Aralık; `testler/api.test.mjs`, `guvenlik.e2e.cjs`). Saldırgan, kötü niyetli danışman ve yönetici rolleriyle denendi.
+  1. Rolü boş/bilinmeyen ekip üyesi artık danışman sayılır (yalnızca `rol==='Yönetici'` yönetici). `roleOf` istemcide de aynı.
+  2. Çok derin iç içe kayıt (`EN_DERIN=30`) ve tanınan alanlarda yanlış tür (`turUygun`) reddedilir; tek bir danışman ortak sorguları bozamaz. Eski değere dokunulmadıkça o alan denetlenmez.
+  3. Devredilen müşteri, uydurma ilana mal sahibi yazılarak geri açılamaz: oluşturan **ve** son değiştiren aynı kişi değilse görünürlük denetlenir.
+  4. Sahibinden sayfa metni (`sbMetin`) gizli alanlara eklendi; mal sahibi telefonu içerebilir.
+  5. Mükerrer taraması kişi başı dakikada 30 ile sınırlı. Giriş dâhil bütün gövdeler akış hâlinde okunur, sınırı aşınca gerisi okunmaz.
+  Not: düşük önemli bırakılanlar — danışmanın kendi ilanının geçmişini silebilmesi, içeriden yığma (kayıt/dosya kotası yok), dağıtık şifre denemesi, iki adım kodunun kendi penceresinde yeniden kullanımı, hesap adının değiştirilmesi.
 - ✔ **Güvenlik testi ve sağlamlaştırma** (26 Aralık; `testler/api.test.mjs`, `testler/guvenlik.e2e.cjs`).
   1. Hesabım'da şifre değiştirme de dakikada 6 denemeyle sınırlı. Hiçbir ilanda durmayan dosyayı yalnızca yükleyen (ya da ilandan çıkaran) ve yönetici açar. Kalıcı silinen kaydı yalnızca yönetici geri yazabilir.
   2. **Sayfaya etiket içi olay kodu (`onclick="…"`, `onerror="…"`) yazılmaz, çalışmaz:** CSP yalnızca `index.html` içindeki üç betiğe izin verir (özetler sunucuda kendiliğinden hesaplanır). Açılmayan resim için `data-gor="sil"` ya da `data-gor="yok"` kullanılır. İndirilen çıktılar (`docShell`) bu kuralın dışındadır.

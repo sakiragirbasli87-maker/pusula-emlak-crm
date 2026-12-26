@@ -94,6 +94,20 @@ else {
   const pdf = new TextEncoder().encode('%PDF-1.4 bosta'), U = (await yon.i('POST', '/api/dosya', pdf)).d.id, V2 = (await dan.i('POST', '/api/dosya', pdf)).d.id;
   r = await dan.i('GET', '/api/dosya/' + U); ok('ilanda durmayan dosyayı başkası açamaz', r.s === 403, r.s); r = await dan.i('GET', '/api/dosya/' + U + '/kucuk'); ok('küçük kopyasını da', r.s === 403, r.s); r = await dan.i('GET', '/api/dosya/' + V2); ok('yükleyen açar', r.s === 200, r.s);
   await yon.i('DELETE', '/api/dosya/' + U); await dan.i('DELETE', '/api/dosya/' + V2); }
+// Rol, bozuk kayıt, gizli metin ve tarama
+{ const y = (k, kol, id, veri, surum) => k.i('PUT', `/api/kayit/${kol}/${id}`, { veri, surum }), bul = async (k, id) => (await k.i('GET', '/api/senkron')).d.satirlar.find(x => x.id === id);
+  let e = await bul(yon, 'ekip'); const eski = e.veri.uyeler;
+  for (const rol of [undefined, '', 'Broker']) { r = await y(yon, 'settings', 'ekip', { uyeler: eski.map(u => u.id === 'd1' ? { ...u, rol } : u) }, e.surum); e = r.d; r = await dan.i('GET', '/api/hesaplar'); ok('rolü belirsiz üye danışman sayılır: ' + rol, r.s === 403, r); }
+  r = await y(yon, 'settings', 'ekip', { uyeler: eski }, e.surum); eks = r.d.surum;
+  let der = 1; for (let i = 0; i < 1500; i++) der = [der]; r = await y(dan, 'tasks', 'bz1', { baslik: 'x', not: der }); ok('çok derin kayıt yazılmaz', r.s === 400, r.s);
+  for (const [kol, v] of [['listings', { tur: {} }], ['listings', { sahipId: { a: 1 } }], ['listings', { fotolar: {} }], ['listings', { fotolar: [null] }], ['listings', { danismanId: 5 }], ['clients', { ad: 5 }], ['deals', { asamaGecmisi: [null] }], ['deals', { teklifler: [{ tarih: {} }] }], ['tasks', { tarih: 1 }], ['listings', { eskiAlan: [1] }], ['listings', { etiketler: [{}] }]]) { r = await y(dan, kol, 'bz2', { baslik: 'x', ...v }); ok('bozuk türde alan yazılmaz: ' + JSON.stringify(v), r.s === 400 && r.d.hata === 'gecersiz_alan', r); }
+  r = await y(dan, 'listings', 'bz3', { baslik: 'x', danismanId: 'd1', fiyat: 5, kaks: 1.5, taslak: false, yetki: null, fotolar: [], etiketler: ['acil'], eskiAlan: { oda: '3+1', ozellikler: ['Asansör'] }, ileride: { a: [1] }, fiyatGecmisi: [{ fiyat: 5, tarih: '2026-12-26' }] }); ok('olağan kayıt yazılır', r.s === 200, r);
+  await y(yon, 'listings', 'bz4', { baslik: 'x', danismanId: Y, sbMetin: 'Cep 0532 000 11 22' }); ok('başkasının ilanında Sahibinden metni gelmez', !('sbMetin' in (await bul(dan, 'bz4')).veri) && 'sbMetin' in (await bul(yon, 'bz4')).veri);
+  await y(dan, 'clients', 'bz5', { ad: 'Kendi', danismanId: 'd1' }); let c = await bul(yon, 'bz5'); r = await y(yon, 'clients', 'bz5', { ad: 'Devredildi', tel: '0532', danismanId: Y }, c.surum); r = await y(dan, 'listings', 'bz6', { baslik: 'x', danismanId: 'd1', sahipId: 'bz5' }); ok('devredilen müşteri mal sahibi yazılarak geri açılamaz', r.s === 403 && !(await bul(dan, 'bz5')).veri, r);
+  r = await y(dan, 'clients', 'bz7', { ad: 'Yeni sahip', danismanId: Y }); r = await y(dan, 'listings', 'bz8', { baslik: 'x', danismanId: 'd1', sahipId: 'bz7' }); ok('kendi açtığı mal sahibini bağlar', r.s === 200, r);
+  r = await dan.i('POST', '/api/mukerrer', { tel: '05320001122' }); ok('mükerrer sorulur', r.s === 200, r); for (let i = 0; i < 31; i++) r = await dan.i('POST', '/api/mukerrer', { tel: '053200011' + (10 + i) }); ok('numara taraması sınırlı', r.s === 429, r);
+  r = await yab.i('POST', '/api/auth/sign-in/email', { email: 'a'.repeat(200000), password: 'x' }); ok('girişte büyük gövde reddedilir', r.s === 413, r.s);
+  for (const [k, i] of [['listings', 'bz3'], ['listings', 'bz4'], ['listings', 'bz6'], ['listings', 'bz8'], ['clients', 'bz5'], ['clients', 'bz7']]) await yon.i('DELETE', `/api/kayit/${k}/${i}`); }
 // İlanın mal sahibi: müşteri başka danışmanda olsa da ilanın sorumlusu görür
 r = await yon.i('PUT', '/api/kayit/clients/ms1', { veri: { ad: 'Sahip', tel: '0555', danismanId: Y } });
 r = await dan.i('PUT', '/api/kayit/listings/ms2', { veri: { baslik: 'Hile', danismanId: 'd1', sahipId: 'ms1' } }); ok('göremediği müşteriyi mal sahibi yazamaz', r.s === 403, r);
