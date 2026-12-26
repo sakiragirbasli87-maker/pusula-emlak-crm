@@ -1,0 +1,69 @@
+// Ayarlar'ın kendiliğinden kaydolması testi. Yerel sunucu boş veritabanıyla çalışıyor olmalı (bkz. api.test.mjs).
+const { chromium } = require('playwright');
+const K = process.env.ADRES || 'http://localhost:8799', CIK = process.env.CIKTI || '.';
+let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' : '✘', a, x || e === undefined ? '' : JSON.stringify(e)); };
+(async () => {
+  const b = await chromium.launch(), hata = [];
+  const ac = async (w = 1366, h = 900, renk = 'light', o = {}) => { const c = await b.newContext({ locale: 'tr-TR', viewport: { width: w, height: h }, colorScheme: renk, ...o }); await c.route(u => !u.href.startsWith(K) && !/^(data|blob):/.test(u.protocol), r => r.abort()); const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => hata.push(e.message)); return p; };
+  const api = (p, m, u, v) => p.evaluate(async ([m, u, v]) => { const r = await fetch('/api/' + u, { method: m, headers: v ? { 'content-type': 'application/json' } : {}, body: v ? JSON.stringify(v) : undefined }); return { s: r.status, d: await r.json().catch(() => null) }; }, [m, u, v]);
+  const gir = p => api(p, 'POST', 'auth/sign-in/email', { email: 'ada@ornek.com', password: 'ada-sifre-12' });
+  const y = await ac(); await y.goto(K); await api(y, 'POST', 'kurulum', { kod: 'yerel-kod', ad: 'Ada Kurucu', eposta: 'ada@ornek.com', sifre: 'ada-sifre-12' }); await gir(y);
+  const git = async (p, h = 'panel') => { await p.goto(K + '/?x=' + Math.random() + '#' + h); await p.waitForSelector('html.pm-ready'); await p.waitForTimeout(400); };
+  const t = await ac(390, 844, 'dark', { hasTouch: true, isMobile: true }); await t.goto(K); await gir(t);
+  const satir = async () => (await api(y, 'GET', 'senkron?sonra=0')).d.satirlar.find(x => x.id === 'ofis'), ofis = async () => ((await satir()) || { veri: {} }).veri;
+  const koy = async veri => { const e = await satir(); const r = await api(y, 'PUT', 'kayit/settings/ofis', { veri, surum: e && e.surum }); if (r.s !== 200) throw new Error('koy ' + r.s); };
+  const ayar = async (s, p = y) => { await git(p); await p.click('[data-act="ofis"]:visible'); await p.click(`[data-act="set-tab"][data-v="${s}"]`); await p.waitForTimeout(250); };
+  const sekme = (s, p = y) => p.click(`[data-act="set-tab"][data-v="${s}"]`), dur = (ms = 600) => y.waitForTimeout(ms), acik = (p = y) => p.evaluate(() => document.querySelector('#modal').open), durum = (p = y) => p.textContent('#set-durum'), mesaj = () => y.textContent('#toast');
+  const bolum = async (ad, f) => { try { await f(); } catch (e) { ok(ad + ' DURDU: ' + e.message.split('\n').slice(0, 3).join(' '), false); await y.unrouteAll().catch(() => {}); } };
+  const kapat = async (p = y) => { await p.click('#modal .dlg-f [data-act="close"]'); await p.waitForTimeout(500); };
+
+  await bolum('anında', async () => {
+    await ayar('bildirim'); const dg = await y.locator('#modal .dlg-f button').allTextContents(); ok('altta yalnızca Kapat var', JSON.stringify(dg) === '["Kapat"]' && !await y.locator('#ofisfrm button[type=submit]').count(), dg); ok('açıklama görünür', /kendiliğinden kaydedilir/.test(await durum()));
+    await y.click('#set-oto .an:nth-child(1) b'); await dur(); ok('anahtar hemen kaydedilir', (await ofis()).kurallar && await acik() && await durum() === 'Kaydedildi', await durum()); const ilk = (await ofis()).kurallar;
+    await y.click('#set-oto .an:nth-child(1) b'); await dur(); const son = (await ofis()).kurallar, k = Object.keys(ilk).filter(x => ilk[x] !== son[x]); ok('geri çevirince o da kaydedilir', k.length === 1, [ilk, son]); await sekme('ekip'); await y.click('#set-rr'); await dur(); ok('otomatik atama kaydedilir', (await ofis()).siraliAtama === true);
+  });
+  await bolum('yazı', async () => {
+    await ayar('ofis'); await y.fill('#of-ofisAd', 'Deneme Ofisi'); await dur(300); ok('yazarken kaydedilmez', !(await ofis()).ofisAd); await y.keyboard.press('Tab'); await dur(); ok('kutudan çıkınca kaydedilir', (await ofis()).ofisAd === 'Deneme Ofisi' && await durum() === 'Kaydedildi');
+    await y.fill('#of-slogan', 'Kısa söz'); await y.keyboard.press('Enter'); await dur(); ok('Enter kaydeder, pencere açık kalır', (await ofis()).slogan === 'Kısa söz' && await acik());
+    await y.fill('#of-slogan', 'Vazgeçilen'); await y.keyboard.press('Escape'); await dur(300); ok('Esc eski değere döner', await y.inputValue('#of-slogan') === 'Kısa söz' && await acik()); await y.keyboard.press('Escape'); await dur(300); ok('ikinci Esc kapatır', !await acik() && (await ofis()).slogan === 'Kısa söz');
+    await ayar('ofis'); await y.fill('#of-web', 'ornek.com'); await kapat(); ok('yazıp hemen Kapat: kaybolmaz', !await acik() && (await ofis()).web === 'ornek.com', await ofis());
+    await ayar('sablon'); await y.fill('#set-yg', 'Yer gösterme metni'); await dur(2300); ok('uzun metin durunca kaydedilir', (await ofis()).ygMetin === 'Yer gösterme metni' && await y.evaluate(() => document.activeElement.id) === 'set-yg'); await y.keyboard.type(' ek'); await y.goBack(); await dur(); ok('geri hareketiyle kapanınca da kaydedilir', !await acik() && /ek/.test((await ofis()).ygMetin), (await ofis()).ygMetin);
+  });
+  await bolum('hatalı', async () => {
+    await koy({ ...await ofis(), tel: '0532 111 22 33' }); await ayar('ofis'); await y.fill('#of-tel', '12'); await y.fill('#of-unvan', 'Uzman'); await y.keyboard.press('Tab'); await dur(); const v = await ofis();
+    ok('hatalı telefon kaydedilmez, öteki alan kaydedilir', v.tel === '0532 111 22 33' && v.unvan === 'Uzman', v); ok('uyarı alanın altında', /önceki değer duruyor/.test(await y.textContent('#of-tel-err')) && /Telefon/.test(await durum()), await durum()); await y.screenshot({ path: CIK + '/ay-hata.png' });
+    await kapat(); ok('kapatırken sorar', await acik() && /kaydedilmedi/i.test(await y.textContent('#modal .dlg-f'))); await y.click('[data-act="dirty-no"]'); ok('düzenlemeye dönülür', await y.inputValue('#of-tel') === '12' && await durum() !== null);
+    await y.fill('#of-tel', '0533 444 55 66'); await y.keyboard.press('Tab'); await dur(); ok('düzeltince kaydedilir ve uyarı kalkar', (await ofis()).tel === '0533 444 55 66' && !await y.locator('#of-tel-err').count()); await y.fill('#of-eposta', 'yanlis'); await kapat(); await y.click('[data-act="dirty-yes"]'); await dur(300); ok('kaydetmeden kapanır', !await acik() && !(await ofis()).eposta);
+  });
+  await bolum('oran', async () => {
+    const v0 = await ofis(); delete v0.eskiOran; await koy(v0); await ayar('kom'); await y.fill('#set-ofisPayi', '6'); await y.evaluate(() => dispatchEvent(new Event('online'))); await dur(); ok('yarım yazılan oran kaydedilmez', (await ofis()).ofisPayi === undefined, await ofis());
+    await y.keyboard.type('0'); await y.keyboard.press('Tab'); await dur(); ok('oran kaydedilir ve gösterilir', (await ofis()).ofisPayi === 60 && /Ofis payı %50 → %60/.test(await mesaj()), await mesaj()); await y.screenshot({ path: CIK + '/ay-oran.png' });
+    await y.click('#toast [data-act="toast-act"]'); await dur(); let v = await ofis(); ok('Geri al eski hale getirir', v.ofisPayi === undefined && !v.eskiOran && await y.inputValue('#set-ofisPayi') === '50', v);
+    await y.fill('#set-usd', '4'); await y.keyboard.press('Tab'); await dur(); ok('kur mesajı', /USD kuru boş → 4/.test(await mesaj()), await mesaj()); await y.fill('#set-usd', '42,5'); await y.keyboard.press('Tab'); await dur(); v = await ofis(); ok('düzeltilen kur geçerli, yanlış kur eski satışlara yazılmaz', v.kur.USD === 42.5 && !(v.eskiOran && v.eskiOran.USD) && !!v.kurTarih, v);
+    ok('kur tarihi pencerede tazelenir', /son güncelleme/.test(await y.textContent('#set-kurt'))); await kapat(); await ayar('kom'); await y.fill('#set-usd', '45'); await y.keyboard.press('Tab'); await dur(); v = await ofis(); ok('sonraki değişiklikte eski kur saklanır', v.kur.USD === 45 && v.eskiOran.USD === 42.5, v);
+    await y.fill('#hd-ofis', '750000'); await y.keyboard.press('Tab'); await dur(); ok('hedef kaydedilir', (await ofis()).hedefOfis === 750000, await ofis()); await y.fill('#set-ofisPayi', '150'); await y.keyboard.press('Tab'); await dur(); ok('sınır dışı oran kaydedilmez', (await ofis()).ofisPayi === undefined && await y.locator('#set-ofisPayi-err').count() === 1);
+  });
+  await bolum('bağlantı', async () => {
+    await ayar('ofis'); await y.route('**/api/kayit/settings/**', r => r.abort()); await y.fill('#of-belge', 'YB-1'); await y.keyboard.press('Tab'); await dur(); ok('bağlantı yokken söylenir, yazı durur', /Kaydedilemedi/.test(await durum()) && await y.inputValue('#of-belge') === 'YB-1', await durum()); await y.screenshot({ path: CIK + '/ay-kopuk.png' });
+    await kapat(); ok('kaydedilmeden sessizce kapanmaz', await acik() && await y.locator('[data-act="dirty-yes"]').count() === 1); await y.click('[data-act="dirty-no"]'); await y.unroute('**/api/kayit/settings/**'); await y.click('[data-act="set-tekrar"]'); await dur(); ok('Yeniden dene kaydeder', (await ofis()).belge === 'YB-1' && await durum() === 'Kaydedildi');
+    let n = 0; await y.route('**/api/kayit/settings/**', async r => { n++; await new Promise(z => setTimeout(z, 900)); await r.continue(); }); await y.fill('#of-belge', 'YB-2'); await y.fill('#of-web', 'iki.com'); await y.fill('#of-slogan', 'Üç'); await y.click('#modal .dlg-f [data-act="close"]'); await dur(300); ok('yavaş bağlantıda kayıt bitmeden kapanmaz', await acik() && /Kaydediliyor/.test(await durum())); await y.waitForFunction(() => !document.querySelector('#modal').open, null, { timeout: 8000 });
+    const v = await ofis(); ok('sırayla hepsi yazılır', v.belge === 'YB-2' && v.web === 'iki.com' && v.slogan === 'Üç' && n >= 2, [n, v]); await y.unroute('**/api/kayit/settings/**');
+  });
+  await bolum('şablon', async () => {
+    await ayar('sablon'); const adlar = async () => ((await ofis()).sablonlar || []).map(x => x.ad), say = await y.locator('.sb-item').count(); await y.click('[data-act="sb-add8"]'); await y.fill('#sb-ad', 'Selam'); await y.keyboard.press('Tab'); await dur(); ok('mesajı boş yeni şablon kaydedilmez, söylenir', !(await adlar()).includes('Selam') && /henüz kaydedilmedi/.test(await y.textContent('#sb-metin-err')));
+    await kapat(); ok('yarım şablon kapatırken sorulur', await acik()); await y.click('[data-act="dirty-no"]'); await y.fill('#sb-metin', 'Merhaba {ad}'); await dur(2300); ok('tamamlanınca eklenir', (await adlar()).length === say + 1 && (await adlar()).includes('Selam'), await adlar());
+    await y.fill('#sb-metin', ''); await dur(2300); ok('mesaj silinip durulunca kayıtlı şablon durur', (await ofis()).sablonlar.find(x => x.ad === 'Selam').metin === 'Merhaba {ad}'); await y.fill('#sb-metin', 'Merhaba {ad},'); await y.click('[data-act="sb-pick"][data-i="0"]'); await dur(); ok('başka şablona geçince kaydedilir', (await ofis()).sablonlar.find(x => x.ad === 'Selam').metin === 'Merhaba {ad},' && await y.inputValue('#sb-ad') !== 'Selam');
+    const once = await adlar(); await y.click('[data-act="sb-del8"][data-i="0"]'); await dur(); ok('silme hemen geçerli', (await adlar()).length === once.length - 1 && /silindi/.test(await mesaj())); await y.click('#toast [data-act="toast-act"]'); await dur(); ok('Geri al yerine koyar', JSON.stringify(await adlar()) === JSON.stringify(once), [once, await adlar()]);
+    await y.click('[data-act="sb-del8"][data-i="0"]'); await dur(); await kapat(); await y.click('#toast [data-act="toast-act"]'); await dur(); ok('pencere kapandıktan sonra da geri alınır', JSON.stringify(await adlar()) === JSON.stringify(once), await adlar()); await y.screenshot({ path: CIK + '/ay-sablon.png' });
+  });
+  await bolum('ekip dönüşü', async () => {
+    await ayar('ofis'); await y.fill('#of-unvan', 'Broker'); await sekme('ekip'); await y.click('#modal [data-act="ekip"]'); await y.waitForSelector('#ek-list .ek-card'); await dur(); ok('Ekip’e geçerken yazılan kaydedilir', (await ofis()).unvan === 'Broker'); ok('Ekip penceresinde Kaydet durur', await y.locator('#modal [data-act="ek-save"]').count() === 1);
+    await koy({ ...await ofis(), slogan: 'Diğer yöneticinin' }); await y.click('#modal .dlg-f [data-act="close"]'); await y.waitForSelector('#ofisfrm'); await dur(300); await y.click('#set-rr'); await dur(); const v = await ofis(); ok('dönüşte başka yöneticinin değişikliği ezilmez', v.slogan === 'Diğer yöneticinin' && v.siraliAtama === false, v); await kapat(); ok('sormadan kapanır', !await acik());
+  });
+  await bolum('telefon', async () => {
+    for (const [w, r] of [[390, 'dark'], [320, 'light']]) { await t.setViewportSize({ width: w, height: 780 }); await t.emulateMedia({ colorScheme: r }); await ayar('ofis', t); await t.fill('#of-ofisAd', 'Telefon ' + w); await t.tap('#modal h2'); await t.waitForTimeout(700); ok(w + ': dokunup çıkınca kaydedilir', (await ofis()).ofisAd === 'Telefon ' + w);
+      const o = await t.evaluate(() => { const f = document.querySelector('#modal .dlg-f').getBoundingClientRect(), k = document.querySelector('#modal .dlg-f [data-act="close"]').getBoundingClientRect(), d = document.querySelector('#modal .dialog'); return { ta: d.scrollWidth - d.clientWidth, k: Math.round(k.height), alt: Math.round(f.bottom - innerHeight), h: Math.round(f.height) }; }); ok(w + ': alt çubuk düzgün', o.ta <= 1 && o.k >= 44 && o.alt <= 0 && o.h < 90, o);
+      await t.screenshot({ path: CIK + `/ay-tel-${w}.png` }); await sekme('kom', t); await t.waitForTimeout(200); await t.fill('#set-ofisPayi', w === 390 ? '55' : '45'); await t.tap('#modal h2'); await t.waitForTimeout(700); await t.screenshot({ path: CIK + `/ay-tel-kom-${w}.png` }); }
+  });
+  ok('sayfa hatası yok', !hata.length, hata); await b.close(); console.log(kalan ? kalan + ' KALDI' : 'HEPSİ GEÇTİ'); process.exit(kalan ? 1 : 0);
+})().catch(e => { console.log('✘ DURDU', e.message.slice(0, 400)); process.exit(1); });

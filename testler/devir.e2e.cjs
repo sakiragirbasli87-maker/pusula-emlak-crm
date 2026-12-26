@@ -27,9 +27,9 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   await bolum('virgül', async () => {
     const ayar = async () => { await git(y, 'panel'); await y.click('.side [data-act="ofis"]'); await y.click('[data-act="set-tab"][data-v="kom"]'); };
-    await ayar(); await y.fill('#set-usd', '42,125'); await y.fill('#set-ofisPayi', '37,5'); await y.click('#modal .dlg-f .btn.pri'); await y.waitForTimeout(800);
+    await ayar(); await y.fill('#set-usd', '42,125'); await y.fill('#set-ofisPayi', '37,5'); await y.click('#modal .dlg-f [data-act="close"]'); await y.waitForTimeout(800);
     await ayar(); ok('kur virgülle görünür', await y.inputValue('#set-usd') === '42,125' && await y.inputValue('#set-ofisPayi') === '37,5', await y.inputValue('#set-usd'));
-    await y.fill('#set-eur', '49,5'); await y.click('#modal .dlg-f .btn.pri'); await y.waitForTimeout(800); const k = (await hep()).ofis.veri; ok('Ayarlar yeniden kaydedilir', k.kur.USD === 42.125 && k.kur.EUR === 49.5 && k.ofisPayi === 37.5, k);
+    await y.fill('#set-eur', '49,5'); await y.click('#modal .dlg-f [data-act="close"]'); await y.waitForTimeout(800); const k = (await hep()).ofis.veri; ok('Ayarlar yeniden kaydedilir', k.kur.USD === 42.125 && k.kur.EUR === 49.5 && k.ofisPayi === 37.5, k);
     await koy('listings', 'v1', ilan({ baslik: 'Virgüllü', net: 82.5, brut: 95.25, danismanId: A })); await form(y, 'portfoy', 'v1', 'listings'); await y.fill('#fld-fiyat', '1.100.000'); await kaydet(y); const v = (await hep()).v1.veri; ok('82,5 m² ilan kaydedilir', v.fiyat === 1100000 && v.net === 82.5 && v.brut === 95.25, v);
     await koy('deals', 'vd', { baslik: 'Oranlı', asama: 'Teklif', tutar: 1000000, komisyon: 2.5, danismanId: A }); await form(y, 'firsatlar', 'vd', 'deals'); await y.selectOption('#fld-asama', 'Gösterim'); await kaydet(y); const d = (await hep()).vd.veri; ok('%2,5 komisyonlu fırsat kaydedilir', d.asama === 'Gösterim' && d.komisyon === 2.5, d);
   });

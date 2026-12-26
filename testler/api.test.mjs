@@ -69,6 +69,23 @@ else {
     r = await yon.i('POST', '/api/dosya', png); const Y = r.d.id; r = await dan.i('PUT', '/api/dosya/' + Y + '/kucuk', jpg); ok('başkasının fotoğrafına küçük kopya yazamaz', r.s === 403, r); }
   r = await dan.i('DELETE', '/api/dosya/' + D); ok('kendi dosyasını siler', r.s === 200, r);
   r = await yon.i('GET', '/api/dosya/' + D + '/kucuk'); ok('silinince küçük kopya da gider', r.s === 404, r);
+  // Dosyaya erişim: kendi yüklediği dosya, ilan devredilince eski sorumlunun elinden çıkar
+  { const pdf = new TextEncoder().encode('%PDF-1.4 deneme'), yuk = async (k, b) => (await k.i('POST', '/api/dosya', b)).d.id, L = o => ({ baslik: 'Dosyalı', danismanId: 'd1', durum: 'Aktif', ...o });
+    const ilan = async (k, id, veri) => k.i('PUT', '/api/kayit/listings/' + id, { veri, surum: (await yon.i('GET', '/api/senkron')).d.satirlar.find(x => x.id === id)?.surum });
+    const B = await yuk(dan, pdf), K1 = await yuk(dan, png), F = await yuk(dan, png), ek = { belgeler: [{ id: B, ad: 'tapu.pdf' }, { id: K1, ad: 'kimlik.png' }], fotolar: [{ id: F }] };
+    r = await ilan(dan, 'ds1', L(ek)); ok('kendi dosyası kendi ilanına eklenir', r.s === 200, r); r = await dan.i('GET', '/api/dosya/' + B); ok('sorumlu belgeyi açar', r.s === 200, r.s);
+    r = await dan.i('DELETE', '/api/dosya/' + F); ok('ilanda duran dosya silinmez', r.s === 409, r);
+    r = await ilan(yon, 'ds1', L({ ...ek, danismanId: Y })); ok('ilan devredilir', r.s === 200, r); r = await dan.i('GET', '/api/dosya/' + B); ok('eski sorumlu belgeyi açamaz', r.s === 403, r.s);
+    r = await ilan(dan, 'ds2', L({ belgeler: [{ id: B }] })); ok('belge kimliği başka ilana belge olarak konamaz', r.s === 403 && r.d.hata === 'dosya_yetki', r);
+    r = await ilan(dan, 'ds2', L({ fotolar: [{ id: K1 }] })); ok('belge fotoğraf gibi de konamaz', r.s === 403, r); r = await ilan(dan, 'ds2', L({ belgeler: [{ id: F }] })); ok('başka ilanın fotoğrafı belge yapılamaz', r.s === 403, r);
+    r = await ilan(dan, 'ds2', L({ belgeler: [{ id: 'uydurma', ad: B }] })); await ilan(dan, 'ds2', L({ belgeler: [], not: B })); r = await dan.i('GET', '/api/dosya/' + B); ok('kimliği metne yazmak da açmaz', r.s === 403, r.s);
+    r = await dan.i('DELETE', '/api/dosya/' + F); ok('eski sorumlu devredilen ilanın fotoğrafını silemez', r.s === 409, r); r = await yon.i('GET', '/api/dosya/' + F); ok('fotoğraf duruyor', r.s === 200, r.s);
+    const jpg = new Uint8Array(200); jpg.set([0xff, 0xd8, 0xff, 0xe0]); r = await dan.i('PUT', '/api/dosya/' + F + '/kucuk', jpg); ok('eski sorumlu küçük kopyayı değiştiremez', r.s === 403, r);
+    r = await ilan(yon, 'ds3', L({ danismanId: Y, fotolar: [{ id: F }, { id: K1 }] })); r = await yon.i('POST', '/api/paylasim', { ilanlar: ['ds3'], gun: 7 }); const P = r.d.id;
+    r = await yab.i('GET', '/p/' + P + '/' + F); ok('linkte fotoğraf açılır', r.s === 200, r.s); r = await yab.i('GET', '/p/' + P + '/' + K1); ok('linkte belge, fotoğraf listesinde olsa da açılmaz', r.s === 404, r.s); await ilan(yon, 'ds3', L({ danismanId: Y }));
+    r = await ilan(yon, 'ds1', L({ ...ek, danismanId: 'd1' })); r = await ilan(dan, 'ds1', L({ belgeler: ek.belgeler, fotolar: [] })); r = await dan.i('DELETE', '/api/dosya/' + F); ok('ilandan çıkarınca siler', r.s === 200, r);
+    const G = await yuk(yon, png); await ilan(yon, 'ds1', L({ ...ek, fotolar: [{ id: G }] })); await ilan(dan, 'ds1', L({ ...ek, fotolar: [] })); r = await dan.i('DELETE', '/api/dosya/' + G); ok('başkasının yüklediğini ilanından çıkaran siler', r.s === 200, r);
+    const H = await yuk(yon, png); await ilan(yon, 'ds1', L({ ...ek, fotolar: [{ id: H }] })); r = await yon.i('DELETE', '/api/dosya/' + H + '?bos=1'); ok('yazılmış kaydın dosyası geri almayla silinmez', r.s === 409 && r.d.hata === 'kullanimda', r); r = await yon.i('DELETE', '/api/dosya/' + H); ok('yönetici siler', r.s === 200, r); }
 }
 // İlanın mal sahibi: müşteri başka danışmanda olsa da ilanın sorumlusu görür
 r = await yon.i('PUT', '/api/kayit/clients/ms1', { veri: { ad: 'Sahip', tel: '0555', danismanId: Y } });

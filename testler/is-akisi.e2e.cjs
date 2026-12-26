@@ -66,12 +66,13 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   const z = await ac(); await z.goto(K + '/'); await api(z, 'POST', 'auth/sign-in/email', { email: 'ayse@ornek.com', password: 'ayse-sifre-1' });
   await bolum('ayarlar', async () => {
-    const kaydet = async p => { await p.click('#ofisfrm button[type=submit]'); await p.waitForTimeout(500); };
+    const kaydet = async p => { await p.keyboard.press('Tab'); await p.waitForTimeout(600); }, durum = p => p.textContent('#set-durum'), kapat = async () => { for (const p of [y, z]) { await p.click('#modal .dlg-f [data-act="close"]'); await p.waitForTimeout(200); } };
     await git(y); await git(z); for (const p of [y, z]) await p.click('.side [data-act="ofis"]');
     await y.fill('#of-slogan', 'Birinci slogan'); await kaydet(y); await z.fill('#of-ofisAd', 'İkinci ad'); await kaydet(z);
-    let v = (await hep())['settings/ofis'].veri; ok('iki yönetici: farklı alanlar ikisi de kalır', v.slogan === 'Birinci slogan' && v.ofisAd === 'İkinci ad', v);
+    let v = (await hep())['settings/ofis'].veri; ok('iki yönetici: farklı alanlar ikisi de kalır', v.slogan === 'Birinci slogan' && v.ofisAd === 'İkinci ad', v); await kapat();
     await esitle(y); for (const p of [y, z]) await p.click('.side [data-act="ofis"]'); await y.fill('#of-slogan', 'Y'); await kaydet(y); await z.fill('#of-slogan', 'Z'); await kaydet(z);
-    ok('iki yönetici: aynı alan uyarılır', /başka bir yönetici/.test(await ileti(z)) && (await hep())['settings/ofis'].veri.slogan === 'Y', await ileti(z)); await kaydet(z); ok('yeniden kaydedince geçer', (await hep())['settings/ofis'].veri.slogan === 'Z');
+    ok('iki yönetici: aynı alan uyarılır', /başka bir yönetici.*Kısa tanıtım/.test(await durum(z)) && (await hep())['settings/ofis'].veri.slogan === 'Y', await durum(z)); await z.click('[data-act="set-benim"]'); await z.waitForTimeout(600); ok('“Benimki kalsın” ile geçer', (await hep())['settings/ofis'].veri.slogan === 'Z');
+    await y.fill('#of-slogan', 'Y2'); await kaydet(y); await y.click('[data-act="set-onun"]'); await y.waitForTimeout(300); ok('“Onunki kalsın” ile diğerininki gelir', await y.inputValue('#of-slogan') === 'Z' && (await hep())['settings/ofis'].veri.slogan === 'Z'); await kapat();
     const ekip = async p => { await p.click('.side [data-act="ofis"]'); await p.click('[data-act="set-tab"][data-v="ekip"]'); await p.click('#modal [data-act="ekip"]'); await p.waitForSelector('#ek-list .ek-card'); };
     await git(y); await git(z); await ekip(y); await ekip(z); await y.click('[data-act="ek-add"]'); await y.fill('#ek-2-ad', 'Cem Yeni'); await y.click('[data-act="ek-save"]'); await y.waitForTimeout(500);
     await z.fill('#ek-0-tel', '0532 000 00 01'); await z.click('[data-act="ek-save"]'); await z.waitForTimeout(700); const u = (await hep())['settings/ekip'].veri.uyeler; ok('ekipte eşzamanlı ekleme silinmez', u.length === 3 && u[0].tel === '0532 000 00 01', u);

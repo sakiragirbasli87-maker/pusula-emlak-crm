@@ -10,7 +10,7 @@ import SAPPLE from '../uygulama/simge-apple-180.png';
 import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
 import { aboneKaydet, aboneSil, acikAnahtar, deneme, gorevYazildi, hatirlat, sabahOzeti } from './bildirim.js';
 import { hataKaydet, hatalar, hataTemizle } from './hata.js';
-import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
+import { LINK, idler, belgeIlanlari, linkAc, linkler, linkOku, linkFotosu, sayfa, sayfaYok } from './paylasim.js';
 
 const KOL = ['listings', 'clients', 'deals', 'tasks', 'activities'];
 const ID = /^[A-Za-z0-9_.:~@+-]{1,200}$/;
@@ -137,6 +137,28 @@ async function yaz(env, kol, id, veri, eskiSurum) {
   if (!r) throw new Hata(409, 'cakisma');
   return satir(r);
 }
+const dosyaIdleri = (v, a) => (Array.isArray(v[a]) ? v[a] : []).map(x => x && x.id).filter(Boolean);
+/** Dosyayı fotoğraf ya da belge olarak taşıyan ilanlar (kimlik tam eşleşir; metinde geçmesi sayılmaz) */
+async function dosyaIlanlari(env, id) {
+  const { results } = await env.DB.prepare("SELECT veri FROM kayit WHERE kol='listings' AND veri IS NOT NULL AND instr(veri,?1)>0").bind(id).all();
+  return results.map(r => JSON.parse(r.veri)).filter(v => dosyaIdleri(v, 'fotolar').includes(id) || dosyaIdleri(v, 'belgeler').includes(id));
+}
+/** İlana yalnızca kişinin kendi yüklediği ve hiçbir ilanda durmayan dosya eklenir: kimliği bilinen dosya kendi ilanına konarak açılamaz. */
+async function dosyaEkleDenetle(env, k, ev, veri) {
+  if (k.yonetici) return;
+  const eski = new Set([...dosyaIdleri(ev, 'fotolar').map(i => 'f' + i), ...dosyaIdleri(ev, 'belgeler').map(i => 'b' + i)]);
+  for (const [a, h] of [['fotolar', 'f'], ['belgeler', 'b']]) for (const id of dosyaIdleri(veri, a)) {
+    if (eski.has(h + id)) continue;
+    const r = typeof id === 'string' && await env.DB.prepare('SELECT yukleyen,tur FROM dosya WHERE id=?1').bind(id).first();
+    if (!r || r.yukleyen !== k.etiket || (h === 'f' && !/^image\//.test(r.tur)) || (await dosyaIlanlari(env, id)).length) throw new Hata(403, 'dosya_yetki');
+  }
+}
+/** İlandan çıkarılan dosya çıkaranın olur: silmeyi o yapar, eski yükleyen artık silemez ve başka ilana ekleyemez. */
+async function dosyaCikanlar(env, k, ev, veri) {
+  const kalan = new Set([...dosyaIdleri(veri, 'fotolar'), ...dosyaIdleri(veri, 'belgeler')]);
+  for (const id of [...dosyaIdleri(ev, 'fotolar'), ...dosyaIdleri(ev, 'belgeler')])
+    if (typeof id === 'string' && !kalan.has(id)) await env.DB.prepare('UPDATE dosya SET yukleyen=?1 WHERE id=?2').bind(k.etiket, id).run();
+}
 async function kayitYaz(env, k, kol, id, b) {
   const veri = b.veri;
   if (!veri || typeof veri !== 'object' || Array.isArray(veri)) throw new Hata(400, 'gecersiz_istek');
@@ -159,7 +181,7 @@ async function kayitYaz(env, k, kol, id, b) {
   }
   if (!eski) {
     if (b.surum) throw new Hata(409, 'cakisma');
-    if (kol === 'listings') await sahipDenetle(env, k, {}, veri);
+    if (kol === 'listings') { await sahipDenetle(env, k, {}, veri); await dosyaEkleDenetle(env, k, {}, veri); }
     const y = await yaz(env, kol, id, veri, null);
     if (kol === 'listings') await sahipTazele(env, {}, veri);
     if (kol === 'tasks') await gorevYazildi(env, id, null, veri);
@@ -184,9 +206,9 @@ async function kayitYaz(env, k, kol, id, b) {
     // Bütün ilanları düzenleyebilen kişi, başkasının ilanını kendine ya da boşa alıp gizli alanlarını (mal sahibi, özel not, belge) açamaz
     if (kol === 'listings' && !k.yonetici && !benim(k, ev) && benim(k, veri)) throw new Hata(403, 'ustune_alma');
   }
-  if (kol === 'listings') await sahipDenetle(env, k, ev || {}, veri);
+  if (kol === 'listings') { await sahipDenetle(env, k, ev || {}, veri); await dosyaEkleDenetle(env, k, ev || {}, veri); }
   const yeni = await yaz(env, kol, id, veri, eski.surum);
-  if (kol === 'listings') await sahipTazele(env, ev || {}, veri);
+  if (kol === 'listings') { await sahipTazele(env, ev || {}, veri); await dosyaCikanlar(env, k, ev || {}, veri); }
   if (kol === 'tasks') await gorevYazildi(env, id, ev, veri);
   if (ev && (kol === 'clients' || kol === 'deals') && ['danismanId', 'ikinciDanismanId'].some(a => (ev[a] || '') !== (veri[a] || ''))) await baglilariTazele(env, kol, id);
   return yeni;
@@ -265,9 +287,9 @@ async function ilanDosyalariniSil(env, veri) {
 /** Dosya bir ilanın belgesiyse yalnızca o ilanın sorumlusu ve yönetici ulaşır; fotoğraflar herkese açıktır. Belge mi, döner. */
 async function belgeDenetle(env, k, id) {
   if (k.yonetici) return false;
-  const { results } = await env.DB.prepare("SELECT veri FROM kayit WHERE kol='listings' AND veri IS NOT NULL AND instr(json_extract(veri,'$.belgeler'),?1)>0").bind(id).all();
-  if (results.length && !results.some(r => benim(k, JSON.parse(r.veri)))) throw new Hata(403, 'yetki_yok');
-  return results.length > 0;
+  const l = await belgeIlanlari(env, id);
+  if (l.length && !l.some(v => benim(k, v))) throw new Hata(403, 'yetki_yok');
+  return l.length > 0;
 }
 const hesapSil = (env, id) => env.DB.batch([...['session', 'account', 'twoFactor'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM abone WHERE uid=?1').bind(id), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
 async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
@@ -503,7 +525,7 @@ async function api(req, env, url) {
     if (y === 'PUT') {
       const r = await env.DB.prepare('SELECT yukleyen,tur FROM dosya WHERE id=?1').bind(id).first();
       if (!r || !/^image\//.test(r.tur)) throw new Hata(404, 'yok');
-      if (belge || (!k.yonetici && r.yukleyen !== k.etiket)) throw new Hata(403, 'yetki_yok');
+      if (belge || (!k.yonetici && (r.yukleyen !== k.etiket || (await dosyaIlanlari(env, id)).some(v => !duzenleyebilir(k, 'listings', v, {}))))) throw new Hata(403, 'yetki_yok');
       if (Number(req.headers.get('content-length')) > EN_BUYUK_KUCUK) throw new Hata(413, 'too_large');
       const b = await req.arrayBuffer();
       if (b.byteLength > EN_BUYUK_KUCUK) throw new Hata(413, 'too_large');
@@ -530,7 +552,8 @@ async function api(req, env, url) {
       const r = await env.DB.prepare('SELECT yukleyen FROM dosya WHERE id=?1').bind(m[1]).first();
       if (!r) throw new Hata(404, 'yok');
       if (!k.yonetici && r.yukleyen !== k.etiket) throw new Hata(403, 'yetki_yok');
-      await belgeDenetle(env, k, m[1]);
+      // İlanda duran dosya silinmez, önce ilandan çıkarılır: devredilen ilanın fotoğrafını eski sorumlu, yanıtı kaybolan kaydın fotoğrafını geri alma (bos) silemesin
+      if ((!k.yonetici || url.searchParams.has('bos')) && (await dosyaIlanlari(env, m[1])).length) throw new Hata(409, 'kullanimda');
       await d.delete([m[1], m[1] + '-k']);
       await env.DB.prepare('DELETE FROM dosya WHERE id=?1').bind(m[1]).run();
       return json({ tamam: true });

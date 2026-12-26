@@ -37,11 +37,18 @@ export async function linkOku(env, id) {
   const p = r && oku(r);
   return p && Date.parse(p.bitis) > Date.now() ? p : null;
 }
+/** Dosyayı belge olarak taşıyan ilanlar */
+export async function belgeIlanlari(env, id) {
+  const { results } = await env.DB.prepare("SELECT veri FROM kayit WHERE kol='listings' AND veri IS NOT NULL AND instr(json_extract(veri,'$.belgeler'),?1)>0").bind(id).all();
+  return results.map(oku).filter(v => v && Array.isArray(v.belgeler) && v.belgeler.some(b => b && b.id === id));
+}
 /** Linkteki yayında ilanlardan birinin fotoğrafı değilse null (belgeler ve başka ilanlar açılmaz). */
 export async function linkFotosu(env, id, dosya) {
   const p = await linkOku(env, id);
   if (!p || !(await ilanlariOku(env, p.ilanlar)).some(([, l]) => fotolar(l).includes(dosya))) return null;
-  return env.DOSYALAR ? env.DOSYALAR.get(dosya) : null;
+  if (!env.DOSYALAR || (await belgeIlanlari(env, dosya)).length) return null;
+  const o = await env.DOSYALAR.get(dosya);
+  return o && /^image\//.test(o.httpMetadata?.contentType || '') ? o : null;
 }
 
 const STIL = `*{box-sizing:border-box}:root{color-scheme:light dark;--bg:#EEF2F8;--k:#fff;--y:#1B2A41;--s:#4E5D73;--c:#D5DCE7}
