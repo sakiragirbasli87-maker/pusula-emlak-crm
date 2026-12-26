@@ -13,7 +13,7 @@ import { kimlik, sifreOzeti, sifreDogrula } from './kimlik.js';
 import { aboneKaydet, aboneSil, acikAnahtar, deneme, gorevYazildi, hatirlat, sabahOzeti } from './bildirim.js';
 import { hataKaydet, hatalar, hataTemizle } from './hata.js';
 import { bolgeResmi, kareYanit, resimYanit } from './harita.js';
-import { LINK, idler, belgeIlanlari, linkAc, linkler, linkOku, linkFotosu, ilanlariOku, sayfa, sayfaYok } from './paylasim.js';
+import { LINK, idler, linkAc, linkler, linkOku, linkFotosu, ilanlariOku, sayfa, sayfaYok } from './paylasim.js';
 
 /** Adresteki kimlik; bozuk yazılmışsa sunucu hatası değil 404 */
 const adresKimligi = s => { try { return decodeURIComponent(s); } catch { throw new Hata(404, 'yok'); } };
@@ -169,15 +169,17 @@ async function kayitYaz(env, k, kol, id, b) {
   if (!veri || typeof veri !== 'object' || Array.isArray(veri)) throw new Hata(400, 'gecersiz_istek');
   delete veri.id;
   const eski = await env.DB.prepare('SELECT * FROM kayit WHERE kol=?1 AND id=?2').bind(kol, id).first();
+  const once = eski && eski.veri != null ? JSON.parse(eski.veri) : null;
+  // Yöneticinin kalıcı sildiği kaydı danışman geri yazamaz
+  if (eski && !once && !k.yonetici) throw new Hata(409, 'cakisma', { guncel: satir(eski) });
   const simdi = new Date().toISOString();
   if (kol === 'settings') yoneticiOl(k);
   else {
     veri.guncelleme = simdi;
     veri.guncelleyen = k.etiket;
     if (!veri.olusturma) veri.olusturma = simdi;
-    if (!eski && !(k.yonetici && veri.olusturan)) veri.olusturan = k.etiket;
+    if (!once && !(k.yonetici && veri.olusturan)) veri.olusturan = k.etiket;
   }
-  const once = eski && eski.veri != null ? JSON.parse(eski.veri) : null;
   if (kol !== 'settings' && !k.yonetici) {
     if (!once && kol === 'listings') yetkiIste(k, 'ilanEkle');
     if (veri.silindi && !(once && once.silindi)) yetkiIste(k, 'sil');
@@ -254,12 +256,15 @@ const ikiAdimKapat = (env, uid, kosul = '1', ...d) => [
   env.DB.prepare(`DELETE FROM twoFactor WHERE userId=?1 AND ${kosul}`).bind(uid, ...d),
   env.DB.prepare(`DELETE FROM verification WHERE value=?1 AND identifier LIKE 'trust-device-%' AND ${kosul}`).bind(uid, ...d),
 ];
+const BOS_OZET = 'pbkdf2$100000$' + btoa('0'.repeat(16)) + '$' + btoa('0'.repeat(32));
 async function kurtar(env, req) {
   await denemeSiniri(env, 'kurtarma|' + (req.headers.get('cf-connecting-ip') || ''));
   const b = await govde(req), yeni = String(b.yeni || ''), kod = kurtarmaOku(b.kod);
   if (yeni.length < 10 || yeni.length > 128) throw new Hata(400, 'sifre_kisa');
   const r = await env.DB.prepare("SELECT u.id,v.value FROM user u JOIN verification v ON v.id='kurtarma:'||u.id WHERE u.email=?1 AND u.sahip=1").bind(String(b.eposta || '').trim().toLowerCase()).first();
-  if (!r || !(await sifreDogrula({ hash: r.value, password: kod }))) throw new Hata(403, 'kurtarma_yanlis');
+  // Hesap ya da kod yoksa da özet hesaplanır: yanıt süresi hangi e-postanın kurucuya ait olduğunu belli etmesin
+  const dogru = await sifreDogrula({ hash: r ? r.value : BOS_OZET, password: kod });
+  if (!r || !dogru) throw new Hata(403, 'kurtarma_yanlis');
   // Tek işlemde: kod hâlâ geçerliyse şifre değişir, bütün oturumlar ve iki adımlı giriş kapanır, kod silinir
   const VAR = 'EXISTS(SELECT 1 FROM verification WHERE id=?1 AND value=?2)', kid = kurtarmaId(r.id);
   const [s] = await env.DB.batch([
@@ -289,12 +294,13 @@ async function ilanDosyalariniSil(env, veri) {
     } catch (e) { console.error('dosya silinemedi', id, e && e.message); }
   }
 }
-/** Dosya bir ilanın belgesiyse yalnızca o ilanın sorumlusu ve yönetici ulaşır; fotoğraflar herkese açıktır. Belge mi, döner. */
+/** Belgeye yalnızca o ilanın sorumlusu ve yönetici, hiçbir ilanda durmayan dosyaya yalnızca yükleyen ya da ilandan çıkaran ulaşır; ilan fotoğrafları ekibe açıktır. Belge mi, döner. */
 async function belgeDenetle(env, k, id) {
   if (k.yonetici) return false;
-  const l = await belgeIlanlari(env, id);
-  if (l.length && !l.some(v => benim(k, v))) throw new Hata(403, 'yetki_yok');
-  return l.length > 0;
+  const l = await dosyaIlanlari(env, id), b = l.filter(v => dosyaIdleri(v, 'belgeler').includes(id));
+  if (b.length && !b.some(v => benim(k, v))) throw new Hata(403, 'yetki_yok');
+  if (!l.length) { const r = await env.DB.prepare('SELECT yukleyen FROM dosya WHERE id=?1').bind(id).first(); if (r && r.yukleyen !== k.etiket) throw new Hata(403, 'yetki_yok'); }
+  return b.length > 0;
 }
 const hesapSil = (env, id) => env.DB.batch([...['session', 'account', 'twoFactor'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE userId=?1`).bind(id)), env.DB.prepare('DELETE FROM abone WHERE uid=?1').bind(id), env.DB.prepare('DELETE FROM user WHERE id=?1').bind(id)]);
 async function hesapAc(auth, { ad, eposta, sifre, danismanId, sahip, sifreDegismeli }) {
@@ -344,6 +350,7 @@ async function api(req, env, url) {
   if (yol === '/api/kurtarma' && y === 'POST') return kurtar(env, req);
   if (yol === '/api/sifre' && y === 'POST') {
     const k = await kisi(env, auth, req, true), b = await govde(req);
+    await denemeSiniri(env, 'sifre|' + k.uid);
     if (String(b.yeni || '') === String(b.eski || '')) throw new Hata(400, 'sifre_ayni');
     const r = await auth.api.changePassword({ body: { currentPassword: String(b.eski || ''), newPassword: String(b.yeni || ''), revokeOtherSessions: true }, headers: req.headers, asResponse: true });
     if (!r.ok) throw new Hata(400, String(b.yeni || '').length < 10 ? 'sifre_kisa' : 'sifre_yanlis');
@@ -571,8 +578,11 @@ async function api(req, env, url) {
   throw new Hata(404, 'yok');
 }
 
-const CSP = [
-  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+// Sayfada yalnızca index.html'in kendi betikleri çalışır: her birinin özeti kurala yazılır, araya giren kod ve etiket içi olaylar (onclick="…") çalışmaz
+let kural;
+const csp = async () => kural ||= [
+  "default-src 'self'", "script-src 'self' " + (await Promise.all([...ARAYUZ.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(async m =>
+    "'sha256-" + btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1]))))) + "'"))).join(' '), "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:", "connect-src 'self' https://*.shbdn.com", "font-src 'self'",
   "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
@@ -617,6 +627,8 @@ const YUKLEME = {
 const ozet = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', typeof v === 'string' ? new TextEncoder().encode(v) : v)).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
 let etiket;
 const surum = async () => etiket ||= await ozet(ARAYUZ);
+// Uygulama yalnızca konumu ister (“Bulunduğum yeri kullan”)
+const IZIN = 'geolocation=(self), camera=(), microphone=(), display-capture=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=()';
 async function arayuz(req, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
   const y = Object.hasOwn(YUKLEME, url.pathname) && YUKLEME[url.pathname];
@@ -628,8 +640,8 @@ async function arayuz(req, url) {
   const es = 'W/"' + await surum() + '"';
   const h = {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', etag: es,
-    'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
-    'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000',
+    'content-security-policy': await csp(), 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
+    'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000', 'permissions-policy': IZIN,
   };
   if (req.headers.get('if-none-match') === es) return new Response(null, { status: 304, headers: h });
   return new Response(req.method === 'HEAD' ? null : ARAYUZ, { headers: h });
@@ -642,6 +654,8 @@ const hataYaz = async (env, e, yol) => {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // Şifresiz adres güvenli adrese yönlenir (yerel sunucu dışında)
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) { url.protocol = 'https:'; return new Response(null, { status: 308, headers: { location: url.href } }); }
     const dis = url.pathname === '/sunum' || url.pathname.startsWith('/p/');
     if (!dis && !url.pathname.startsWith('/api/')) return arayuz(req, url);
     try { return await (dis ? musteri : api)(req, env, url); }

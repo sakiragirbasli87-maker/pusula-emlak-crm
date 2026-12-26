@@ -291,6 +291,10 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   3. Rapor çubukları ortak ızgaradadır (`subgrid`); adlar kısalmaz, alta iner.
   4. Hafta görünümünde görev kutusunun zemini doludur; saat çizgisi yazının içinden geçmez.
   5. Uzun ve boşluksuz adlar her yerde alt satıra iner; tutar bölünmez.
+- ✔ **Güvenlik testi ve sağlamlaştırma** (26 Aralık; `testler/api.test.mjs`, `testler/guvenlik.e2e.cjs`).
+  1. Hesabım'da şifre değiştirme de dakikada 6 denemeyle sınırlı. Hiçbir ilanda durmayan dosyayı yalnızca yükleyen (ya da ilandan çıkaran) ve yönetici açar. Kalıcı silinen kaydı yalnızca yönetici geri yazabilir.
+  2. **Sayfaya etiket içi olay kodu (`onclick="…"`, `onerror="…"`) yazılmaz, çalışmaz:** CSP yalnızca `index.html` içindeki üç betiğe izin verir (özetler sunucuda kendiliğinden hesaplanır). Açılmayan resim için `data-gor="sil"` ya da `data-gor="yok"` kullanılır. İndirilen çıktılar (`docShell`) bu kuralın dışındadır.
+  3. Yeni bir cihaz izni gerekirse `sunucu/index.js` içindeki `IZIN` satırına eklenir; şu an yalnızca konum açık. `http://` adresi `https://` adresine yönlenir.
 - ✔ **EİDS yetki takibi** (26 Aralık; `testler/eids.e2e.cjs`). İlanda `eids` (Alındı / Bekleniyor / Gerekmiyor) ve `eidsBitis`. Kural tek yerde: `eidsOf`; yalnızca yayındaki ilanda aranır, taslakta ve iş ortağının boş bırakılmış ilanında sorulmaz. Uyarı verir, yayını engellemez. Süre hesaplanmaz, e-Devlet'te yazan tarihi kişi girer (kaynaklar en az süre konusunda çelişiyor). Bitişe 15 gün kala bir görev açılır (`eidsGorevi`, "Yetki yenileme" kuralına bağlı).
 - ✔ **Akhisar adres listesi** (26 Aralık; `testler/adres.e2e.cjs`). İlan formunda ilçe Akhisar iken 110 mahalle, mahalle seçilince o mahallenin sokakları önerilir; elle yazılan da kabul edilir. Kaynak: NVİ adres kaydından derlenmiş açık liste (6 Ekim 2026), yalnızca ad, konum yok; bu yüzden haritaya çizilmez. Mahalle adları haritadaki yazımla aynıdır (Ragıpbey, Ulucami). Yenileme ve ilçe ekleme: `harita/adresler.py` → `uygulama/adresler.js` ve `index.html` içindeki `ADR_ILCE`.
 - ✔ **Harita** (26 Aralık; `testler/harita.e2e.cjs`). Dış harita hizmeti yok, anahtar ve fatura yok.

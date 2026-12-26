@@ -87,6 +87,13 @@ else {
     const G = await yuk(yon, png); await ilan(yon, 'ds1', L({ ...ek, fotolar: [{ id: G }] })); await ilan(dan, 'ds1', L({ ...ek, fotolar: [] })); r = await dan.i('DELETE', '/api/dosya/' + G); ok('başkasının yüklediğini ilanından çıkaran siler', r.s === 200, r);
     const H = await yuk(yon, png); await ilan(yon, 'ds1', L({ ...ek, fotolar: [{ id: H }] })); r = await yon.i('DELETE', '/api/dosya/' + H + '?bos=1'); ok('yazılmış kaydın dosyası geri almayla silinmez', r.s === 409 && r.d.hata === 'kullanimda', r); r = await yon.i('DELETE', '/api/dosya/' + H); ok('yönetici siler', r.s === 200, r); }
 }
+// Kalıcı silinen kayıt ve hiçbir ilanda durmayan dosya
+{ const y = (k, veri, surum) => k.i('PUT', '/api/kayit/tasks/ks1', { veri, surum }); await y(dan, { baslik: 'Silinecek' }); r = await yon.i('DELETE', '/api/kayit/tasks/ks1'); const v = r.d.surum;
+  for (const n of [undefined, v]) { r = await y(dan, { baslik: 'Dirildi', olusturan: Y }, n); ok('danışman kalıcı silinen kaydı geri yazamaz', r.s === 409 && r.d.guncel.veri === null, r); }
+  r = await y(yon, { baslik: 'Yedekten' }, v); ok('yönetici geri yazabilir', r.s === 200, r); await yon.i('DELETE', '/api/kayit/tasks/ks1');
+  const pdf = new TextEncoder().encode('%PDF-1.4 bosta'), U = (await yon.i('POST', '/api/dosya', pdf)).d.id, V2 = (await dan.i('POST', '/api/dosya', pdf)).d.id;
+  r = await dan.i('GET', '/api/dosya/' + U); ok('ilanda durmayan dosyayı başkası açamaz', r.s === 403, r.s); r = await dan.i('GET', '/api/dosya/' + U + '/kucuk'); ok('küçük kopyasını da', r.s === 403, r.s); r = await dan.i('GET', '/api/dosya/' + V2); ok('yükleyen açar', r.s === 200, r.s);
+  await yon.i('DELETE', '/api/dosya/' + U); await dan.i('DELETE', '/api/dosya/' + V2); }
 // İlanın mal sahibi: müşteri başka danışmanda olsa da ilanın sorumlusu görür
 r = await yon.i('PUT', '/api/kayit/clients/ms1', { veri: { ad: 'Sahip', tel: '0555', danismanId: Y } });
 r = await dan.i('PUT', '/api/kayit/listings/ms2', { veri: { baslik: 'Hile', danismanId: 'd1', sahipId: 'ms1' } }); ok('göremediği müşteriyi mal sahibi yazamaz', r.s === 403, r);
@@ -158,6 +165,8 @@ r = await kur(kk2); ok('kod bir kez kullanılır', r.s === 403, r);
 r = await yon.gir('yon@ornek.com', 'yonetici-456'); ok('yeni şifreyle giriş', r.s === 200, r);
 r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); ok('kurucunun eski şifresi geçersiz', r.s === 400 && r.d.hata === 'sifre_yanlis', r); // giriş denemesi sınırına takılmasın diye buradan
 for (let i = 0; i < 6; i++) r = await kur('AAAA'); ok('kurtarma denemesi sınırı', r.s === 429, r);
+for (let i = 0; i < 7; i++) r = await yon.i('POST', '/api/sifre', { eski: 'tahmin-' + i, yeni: 'yonetici-789' }); ok('Hesabım: şifre denemesi sınırı', r.s === 429 && r.d.hata === 'cok_deneme', r);
+r = await yab.i('GET', '/'); { const c = r.h.get('content-security-policy'), b = c.match(/script-src [^;]+/)[0]; ok('sayfada yalnızca kendi betikleri çalışır', !b.includes('unsafe-inline') && b.match(/'sha256-/g)?.length === 3, b); ok('kamera ve mikrofon kapalı, konum yalnızca kendine', /geolocation=\(self\), camera=\(\), microphone=\(\)/.test(r.h.get('permissions-policy')), r.h.get('permissions-policy')); }
 r = await yon.i('GET', '/api/kayit/listings/%E0%A4%A'); ok('bozuk kayıt adresi sunucu hatası vermez', r.s === 404, r);
 r = await yon.i('GET', '/api/gizli-bagli/%E0%A4%A'); ok('bozuk bağlı kayıt adresi de', r.s === 404, r);
 let son; for (let i = 0; i < 9; i++) son = await yab.gir('yon@ornek.com', 'deneme-' + i); ok('şifre denemesi sınırı', son.s === 429, son);
