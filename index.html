@@ -4612,10 +4612,10 @@ const sbSlug=url=>(String(url||'').match(/sahibinden\.com\/ilan\/([^/?#]+)/i)||[
 const sbSlugTitle=slug=>slug.replace(/-\d{6,}.*$/,'').replace(/^emlak-(konut|isyeri|arsa)-(kiralik|satilik)-/,'').replace(/(\d)-plus(\d)/g,'$1+$2').split('-').filter(Boolean).map(x=>x.charAt(0).toLocaleUpperCase('tr')+x.slice(1)).join(' ');
 function sbParse(url,text,html){
   const H=sbFromHtml(html);const linkLoc=sbLocFromLinks(text);
-  text=sbStripMd(text);const t=sbNormText(text);
+  text=sbStripMd(text);const sira=H.lines.some(x=>/^(emlak tipi|m²|oda sayısı)/.test(lower(x)))?null:sbSirala(text);if(sira)text=sira.text;const t=sbNormText(text);
   const out=sbFields(url,[H.baslik||'',H.fiyatTxt||''].concat(H.lines).join('\n')+'\n'+t);
   const lines=t.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
-  if(H.baslik)out.baslik=H.baslik;
+  if(H.baslik||sira&&sira.baslik)out.baslik=H.baslik||sira.baslik;
   if(H.aciklama&&!out.aciklama)out.aciklama=H.aciklama;
   /* konum: önce bağlantılar, sonra sayfanın kendisi, en son serbest metin */
   const L=H.loc||sbLocFromLines(lines);
@@ -4633,7 +4633,7 @@ function sbParse(url,text,html){
   sbMetrekare(out,out.baslik,out.aciklama||t);
   if(!out.oda&&!['arazi','ticari'].includes(grupOf(out))){const o=[...new Set((String(out.baslik||'')+'\n'+(out.aciklama||'')).match(/(?<![\d+.,])\d(?:[.,]5)?\s?\+\s?[0-3](?![\d+])/g)||[])].map(x=>x.replace(/\s/g,'').replace(',','.'));
     if(new Set(o).size===1&&ODA.includes(o[0])){out.oda=o[0];out._tahmin.push('oda')}}
-  out._imgs=H.imgs;return out;
+  out._imgs=H.imgs;if(sira)out._sira=sira.not;return out;
 }
 /* Metrekare: etiketli alan yoksa başlıktan ve açıklamadan. Balkon, bahçe gibi parça alanlar atlanır; birden çok aday varsa yazılmaz, önizlemede gösterilir. */
 function sbMetrekare(out,baslik,aciklama){
@@ -4714,13 +4714,13 @@ function sbPreview(){const url=($('#sb-url')||{}).value||'',text=($('#sb-text')|
   SBP=sbParse(url,text,SBHTML);
   const got=SB_SHOW.filter(([k])=>SBP[k]!==undefined&&SBP[k]!==''&&!(Array.isArray(SBP[k])&&!SBP[k].length));
   const show=(k,v)=>k==='fiyat'?moneyU(num(v),SBP.paraBirimi):k==='ozellikler'?v.join(', '):k==='aciklama'?esc(String(v).slice(0,160))+(String(v).length>160?'…':''):k==='ilanTarihi'?fmtDate(v):(k==='brut'||k==='net'||k==='yuzolcum')?m2(v):(k==='aidat'||k==='depozito')?money(num(v)):esc(v);
-  const g=grupOf(SBP),miss=['baslik','fiyat','kategori','il','ilce','mahalle'].concat(g==='arazi'?['yuzolcum']:['brut','net'],g==='konut'?['oda']:[]).filter(k=>!SBP[k]).map(k=>SB_SHOW.find(x=>x[0]===k)[1]);
-  box.innerHTML='<section class="d-box sb-box"><h3>Bulunan bilgiler <span class="muted">'+got.length+'</span></h3>'+(got.length?'<dl class="kv">'+got.map(([k,l])=>kv(l,show(k,SBP[k])+(SBP._tahmin.includes(k)?' <span class="chip warn">Metinden alındı, kontrol edin</span>':''))).join('')+'</dl>':'<p class="muted">Bilgi bulunamadı. Sayfa metninin tamamını kopyaladığınızdan emin olun.</p>')+(miss.length?'<p class="hint">Eksik: '+miss.join(', ')+'. Taslakta tamamlayabilirsiniz.'+(SBP._m2ler.length>1&&miss.some(x=>/m²|Yüzölçümü/.test(x))?' Metinde geçen metrekareler: '+SBP._m2ler.map(m2).join(', ')+'.':'')+'</p>':'')+(SBP.net&&SBP.brut&&SBP.net>SBP.brut?'<p class="f-err">Net m², brüt m²’den büyük görünüyor; ilanla karşılaştırın.</p>':'')+'</section>'+sbPhotoUi();
+  const g=grupOf(SBP),miss=['baslik','fiyat','tur','kategori','il','ilce','mahalle'].concat(g==='arazi'?['yuzolcum']:['brut','net'],g==='konut'?['oda']:[]).filter(k=>!SBP[k]).map(k=>SB_SHOW.find(x=>x[0]===k)[1]);
+  box.innerHTML='<section class="d-box sb-box"><h3>Bulunan bilgiler <span class="muted">'+got.length+'</span></h3>'+(got.length?'<dl class="kv">'+got.map(([k,l])=>kv(l,show(k,SBP[k])+(SBP._tahmin.includes(k)?' <span class="chip warn">Metinden alındı, kontrol edin</span>':''))).join('')+'</dl>':'<p class="muted">Bilgi bulunamadı. Sayfa metninin tamamını kopyaladığınızdan emin olun.</p>')+(miss.length?'<p class="hint">Eksik: '+miss.join(', ')+'. Taslakta tamamlayabilirsiniz.'+(SBP._m2ler.length>1&&miss.some(x=>/m²|Yüzölçümü/.test(x))?' Metinde geçen metrekareler: '+SBP._m2ler.map(m2).join(', ')+'.':'')+'</p>':'')+(SBP._sira?'<p class="hint">Kopyalanan metinde alan adları yok; değerler ilan sayfasındaki sırasına göre okundu. Eklemeden önce ilanla karşılaştırın.'+(SBP._sira.length?' Kesin anlaşılamadığı için yazılmayanlar: '+SBP._sira.join('; ')+'.':'')+'</p>':'')+(SBP.net&&SBP.brut&&SBP.net>SBP.brut?'<p class="f-err">Net m², brüt m²’den büyük görünüyor; ilanla karşılaştırın.</p>':'')+'</section>'+sbPhotoUi();
   if(!text.trim())box.insertAdjacentHTML('afterbegin','<div class="sb-warn" role="alert"><b>Yalnızca ilan adresi girildi.</b> Uygulama Sahibinden sayfasını kendisi açamaz (Sahibinden buna izin vermiyor); bu yüzden il, ilçe, mahalle, fiyat ve diğer bilgiler gelmez. İlan sayfasında Ctrl+A → Ctrl+C yapıp metni yukarıdaki kutuya yapıştırın, sonra yeniden “Bilgileri oku”ya basın.</div>');
   if(add)add.disabled=!got.length}
 async function sbAdd(){const st=modalState;
   if(!SBP)sbPreview();if(!SBP)return;
-  const {_imgs:imgs=[],_tahmin,_m2ler,...alan}=SBP;const files=SBFILES;const metin=(($('#sb-text')||{}).value||'').slice(0,20000);
+  const {_imgs:imgs=[],_tahmin,_m2ler,_sira,...alan}=SBP;const files=SBFILES;const metin=(($('#sb-text')||{}).value||'').slice(0,20000);
   const hedef=SBTARGET?byId('listings',SBTARGET):null;const btn=$('#sb-add'),yazi=btn.textContent;
   const mesgul=m=>{btn.disabled=!!m;btn.textContent=m||yazi};
   let id,n=0;
@@ -4746,8 +4746,10 @@ async function sbAdd(){const st=modalState;
   toast((r.ok?r.ok+' fotoğraf eklendi. ':'')+(r.fail?r.fail+' fotoğrafı Sahibinden indirmeye izin vermedi; fotoğrafları bilgisayarınıza kaydedip taslakta “Fotoğraf ekle” ile yükleyin.':''),r.fail&&!r.ok?'bad':undefined);
 }
 /* kayıttaki boş alanlar için aktarımdan gelen değerler */
-function sbFill(l,p){const dolu={};Object.keys(p).forEach(k=>{if(k==='taslak'||k==='sbMetin'||k[0]==='_'||p[k]===''||p[k]==null)return;const c=l[k];
-  if(c===undefined||c===''||c===null||(Array.isArray(c)&&!c.length)||(k==='baslik'&&isJunkTitle(String(c))))dolu[k]=p[k]});return dolu}
+function sbFill(l,p){const dolu={},cop=isJunkTitle(String(l.baslik||''));Object.keys(p).forEach(k=>{if(k==='taslak'||k==='sbMetin'||k[0]==='_'||p[k]===''||p[k]==null)return;const c=l[k];
+  /* başlığı sayfa düğmesi yazısı olan kayıtta işlem ve kategori de okunamamış, varsayılan yazılmıştır */
+  if(cop&&(k==='tur'||k==='kategori')&&c!==p[k]){dolu[k]=p[k];return}
+  if(c===undefined||c===''||c===null||(Array.isArray(c)&&!c.length)||(k==='baslik'&&cop))dolu[k]=p[k]});return dolu}
 /* ---------- Taslak Portföy ---------- */
 function draftMissing(l){const m=[];if(!String(l.baslik||'').trim())m.push('Başlık');if(!num(l.fiyat))m.push('Fiyat');if(!l.ilce&&!l.il)m.push('Konum');return m}
 function vTaslak(){
@@ -4846,6 +4848,52 @@ document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest(
 function sbM2Etiket(t){const U='(?:m²|m2|m\\^2|mt²|mt2|metre\\s?kare)',A='(?:\\s*\\(?'+U+'\\)?|\\s*alan[ıi]?(?:\\s*\\(?'+U+'\\)?)?)',D='\\s*:?\\s*(?=$|\\d)';
   for(const [r,e] of [['(?:'+U+'\\s*\\(?\\s*brüt\\s*/\\s*net\\s*\\)?|brüt\\s*/\\s*net'+A+')','m² (Brüt / Net)'],['(?:'+U+'\\s*\\(?\\s*brüt\\s*\\)?|brüt'+A+')','m² (Brüt)'],['(?:'+U+'\\s*\\(?\\s*net\\s*\\)?|net'+A+')','m² (Net)'],['(?:toplam\\s+)?(?:'+U+'|yüzölçümü|arsa alanı)(?:\\s*\\('+U+'\\))?','m²']]){const m=new RegExp('^'+r+D,'i').exec(t);if(m)return e+'\t'+t.slice(m[0].length)}
   return t}
+/* Telefon görünümünden kopyalanan metinde alan adları gelmez, değerler alt alta durur. İlan no, tarih ve emlak tipi art arda gelirse
+   değerler sayfadaki sırasına ve biçimine göre adlandırılır. Biçimi uymayan ya da iki anlama gelebilen değer yazılmaz, notta söylenir. */
+function sbSirala(text){
+  const L=String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),K=L.map(lower);
+  const no=x=>/^\d{7,12}$/.test(x||''),tarih=x=>/^\d{1,2} [a-zçğıöşü]+ \d{4}$/.test(x||''),bos=x=>x===undefined||/^(belirtilmemiş|-|—)$/.test(x),sayi=x=>/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(x||''),ev=x=>/^(evet|hayır)$/.test(x||''),vy=x=>/^(var|yok)$/.test(x||'');
+  const t=K.findIndex((x,i)=>i>1&&/^(günlük |turistik günlük |devren )?(satılık|kiralık) \S/.test(x)&&(no(K[i-1])&&tarih(K[i-2])||no(K[i-2])&&tarih(K[i-1])));if(t<0)return null;
+  let son=K.findIndex((x,i)=>i>t&&i<t+32&&/^(özellikler|açıklama|konumu|emlak endeksi)$/.test(x));if(son<0)son=Math.min(L.length,t+32);
+  const V=L.slice(t+1,son),k=K.slice(t+1,son),E=[],not=[],koy=(ad,i)=>{if(i>=0&&!bos(k[i]))E.push(ad+'\t'+V[i])},say=i=>sbNum(V[i]);
+  E.push('İlan No\t'+(no(K[t-1])?L[t-1]:L[t-2]),'İlan Tarihi\t'+(no(K[t-1])?L[t-2]:L[t-1]),'Emlak Tipi\t'+L[t]);
+  const pm=String(text).match(/(\d{1,3}(?:\.\d{3})+|\d{4,})(?:,\d{1,2})?\s*(?:TL|₺|USD|\$|EUR|€)/),fiyat=pm?sbNum(pm[1]):0,kira=/kiralık/.test(K[t]);
+  const tapu=k.findIndex(x=>/^(kat (mülkiyetli|irtifaklı)|hisseli tapu|müstakil (tapulu|parsel)|arsa tapulu|kooperatif|tapu kaydı yok|yurt dışı tapulu|yabancıdan)/.test(x)),kim=k.findIndex(x=>/^(emlak ofisinden|sahibinden|inşaat firmasından|bankadan)$/.test(x)),oda=k.findIndex(x=>/^(\d+([.,]5)?\+\d|stüdyo.*|\d+ üzeri)$/.test(x));
+  const alan=(a,b)=>{const x=say(a),y=say(b);E.push('m² (Brüt)\t'+Math.max(x,y),'m² (Net)\t'+Math.min(x,y))};
+  if(/arsa|tarla|arazi|bağ|bahçe|zeytinlik/.test(K[t])){
+    /* metrekare ile metrekare fiyatının çarpımı ilan fiyatını tutmalı */
+    const i=k.findIndex((x,i)=>i<5&&sayi(x)&&sayi(k[i+1])&&fiyat&&Math.abs(say(i)*say(i+1)/fiyat-1)<.03);
+    if(i>=0)koy('m²',i);else not.push('metrekare');
+    if(k[0]&&!sayi(k[0]))koy('İmar Durumu',0)}
+  else if(oda>0&&oda<4&&k.slice(0,oda).every(x=>bos(x)||sayi(x))){
+    if(oda>1&&sayi(k[0])&&sayi(k[1]))alan(0,1);else{koy('m² (Brüt)',0);if(oda>1)koy('m² (Net)',1)}
+    koy('Oda Sayısı',oda);
+    const isi=x=>/kombi|kalorifer|merkezi|soba|klima|yerden|fancoil|güneş enerjisi|jeotermal|radyatör|şömine|vrv|ısı pompası|^yok$/.test(x||''),h=[4,3].map(n=>oda+n).find(i=>isi(k[i])||(i===oda+4&&bos(k[i])&&k[i]!==undefined));
+    if(h){
+      if(/^\d|^sıfır/.test(k[oda+1]))koy('Bina Yaşı',oda+1);
+      if(h===oda+4){const a=oda+2,b=oda+3,n=x=>/^\d+( ve üzeri)?$/.test(x);
+        /* kat, kat sayısından büyük olamaz: iki sayının küçüğü bulunduğu kattır */
+        if(n(k[a])&&n(k[b])){const [x,y]=parseInt(k[a])<=parseInt(k[b])?[a,b]:[b,a];koy('Bulunduğu Kat',x);koy('Kat Sayısı',y)}
+        else if(n(k[a])!==n(k[b])&&!bos(k[a])&&!bos(k[b])){const x=n(k[a])?b:a;koy('Bulunduğu Kat',x);koy('Kat Sayısı',x===a?b:a)}
+        else if(!bos(k[a])||!bos(k[b]))not.push('kat')}
+      else if(/villa|müstakil|yazlık|çiftlik|köşk/.test(K[t]))koy('Kat Sayısı',oda+2);else not.push('kat');
+      koy('Isıtma',h);
+      const S=[['Banyo Sayısı',x=>/^\d( üzeri)?$|^yok$/.test(x)],['Mutfak',x=>/açık|kapalı|amerikan|^var$|^yok$/.test(x)],['Balkon',vy],['Asansör',vy],['Otopark',x=>/otopark|^yok$|^var$/.test(x)],['Eşyalı',ev],['Kullanım Durumu',x=>/^boş$|kiracı|mülk sahib/.test(x)],['Site İçerisinde',ev]];
+      let i=0;while(i<S.length&&k[h+1+i]!==undefined&&(bos(k[h+1+i])||S[i][1](k[h+1+i])))i++;
+      const bal=h+3,as=h+4,belli=i<4||bos(k[bal])||bos(k[as])||k[bal]===k[as];
+      S.slice(0,i).forEach(([ad],j)=>{if(belli||(j!==2&&j!==3))koy(ad,h+1+j)});if(!belli)not.push('balkon ve asansör');
+      /* site adı, aidat ve sonra kiralıkta depozito, satılıkta krediye uygunluk */
+      const bas=h+9,r=[];for(let j=bas;i===8&&tapu>=0&&j<tapu;j++)if(!/^[a-g]$/.test(k[j]))r.push(j);
+      if(r.length===3&&!sayi(k[r[0]])){koy('Site Adı',r[0]);const a=r[1],c=r[2];
+        if(sayi(k[a])&&(!fiyat||say(a)<fiyat/2))koy('Aidat (TL)',a);else if(!bos(k[a]))not.push('aidat');
+        if(kira){if(sayi(k[c])&&fiyat&&say(c)>=fiyat/2)koy('Depozito (TL)',c);else if(!bos(k[c]))not.push('depozito')}else if(ev(k[c]))koy('Krediye Uygun',c)}
+      else if(r.some(j=>!bos(k[j])))not.push('site adı, aidat'+(kira?' ve depozito':''))}
+    else not.push('bina yaşı, kat ve ısıtma')}
+  else if(sayi(k[0])&&say(0)>=15){if(sayi(k[1])&&say(1)>=15&&Math.max(say(0),say(1))<Math.min(say(0),say(1))*2)alan(0,1);else koy('m² (Brüt)',0)}
+  else not.push('metrekare');
+  koy('Tapu Durumu',tapu);koy('Kimden',kim);if(kim>=0&&ev(k[kim+1]))koy('Takas',kim+1);
+  const d=K.indexOf('ilan detayı'),f=L.findIndex(x=>/^\d{1,2} \/ \d{1,2}$/.test(x)),b=[d>=0&&d<t?L[d+1]:'',f>0&&f<t?L[f-1]:''].find(x=>x&&x.length>4&&x.length<=120&&!isJunkTitle(x)&&!/^\d{1,2} \/ \d/.test(x));
+  return {text:L.slice(0,t-2).concat(E,L.slice(son)).join('\n'),baslik:b||'',not}}
 function sbNormText(text){
   const labs=SB_LBL.map(x=>x[0]).sort((a,b)=>b.length-a.length);
   return String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/).map(ln=>{const t=sbM2Etiket(ln.trim()).trim();const l=lower(t);
@@ -4860,7 +4908,7 @@ function sbLocLoose(lines){
   /* “Konum” / “Adres” başlığından sonra gelen satırlar */
   const i=lines.findIndex(x=>/^(konum|adres|ilan konumu)$/i.test(x));if(i>=0){const r=sbLocFromLines(lines.slice(i+1,i+8));if(r)return r}
   return null}
-const isJunkTitle=x=>/^[\d\s()+\-./]{7,}$/.test(x)||/^0\s?5\d\d/.test(x)||(x.replace(/[^\d]/g,'').length>x.length*0.4);
+const isJunkTitle=x=>/^(belirtilmemiş$|kullanıcı takip|ilan, favori|ilan (detayı|bilgileri)$|(bu gayrimenkul|bu ilan) için |emlak (endeksi|kiralama rehberi)|tüm emlak360|yetki belge no)/.test(lower(x))||/^[\d\s()+\-./]{7,}$/.test(x)||/^0\s?5\d\d/.test(x)||(x.replace(/[^\d]/g,'').length>x.length*0.4);
 
 const sbStripMd=s=>String(s||'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\((?:https?:)?\/\/[^)\s]+\)/g,'$1').replace(/<https?:\/\/[^>]+>/g,'').replace(/[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}/g,'');
 /* bağlantı adreslerinden konum: /kiralik-daire/manisa-akhisar-hurriyet-hurriyet-mh. gibi */
