@@ -25,7 +25,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     const u = await p.getAttribute('#ff-l .ff-i:nth-child(3) img', 'src'); await p.click('#ff-l .ff-i:nth-child(3) [data-act="ff-kapak"]'); ok('üzerine basınca kapak olur', await p.getAttribute('#ff-l .ff-i:first-child img', 'src') === u && await p.locator('.ff-k').count() === 1);
     await p.screenshot({ path: CIK + '/fc-form.png' });
     await p.click('#ff-l .ff-i:nth-child(2) [data-act="ff-sil"]'); ok('kaldırılır', await say() === 2);
-    await p.click('#frm .dlg-h [data-act="close"]'); ok('kapatırken sorar', await p.locator('#modal [data-act="dirty-yes"]').count() === 1); await p.click('#modal [data-act="dirty-no"]'); ok('dönünce fotoğraflar durur', await say() === 2);
+    await p.click('#frm .dlg-h [data-act="close"]'); ok('sormadan kapanır', !await p.evaluate(() => document.querySelector('#modal').open)); await p.click('#toast [data-act="toast-act"]'); ok('“Geri aç” fotoğrafları da getirir', await say() === 2 && await p.evaluate(() => [...document.querySelectorAll('#ff-l img')].every(i => i.complete && i.naturalWidth > 0)));
   });
   await bolum('kaydetme', async () => {
     await doldur('Fotoğraflı daire'); await p.click('#frm button[type=submit]'); await p.waitForFunction(() => /2 fotoğraf eklendi/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 });
@@ -36,7 +36,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   await bolum('sınır', async () => {
     await yeni(); await p.setInputFiles('#ff-file', Array.from({ length: 14 }, (_, i) => ({ ...R[i % 3], name: i + '.jpg' }))); await p.waitForFunction(() => /2 fotoğraf atlandı/.test(document.querySelector('#toast').textContent)); ok('en çok 12, seçme alanı kapanır', await say() === 12 && await p.isHidden('#ff-drop'));
-    await p.click('#frm .dlg-h [data-act="close"]'); await p.click('#modal [data-act="dirty-yes"]');
+    await p.click('#frm .dlg-h [data-act="close"]');
   });
   await bolum('sunucu yüklemeyi reddederse', async () => {
     await yeni(); await p.setInputFiles('#ff-file', R); await doldur('Yüklenemeyen'); await p.route('**/api/dosya', r => r.fulfill({ status: 500, body: '{}' })); await p.click('#frm button[type=submit]');
@@ -48,7 +48,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
   });
   await bolum('yarım form', async () => {
     await yeni(); await doldur('Yarım'); await p.setInputFiles('#ff-file', R); await p.waitForTimeout(900); p.once('dialog', d => d.accept()); await p.reload(); await p.waitForSelector('html.pm-ready'); await p.click('#main [data-act="yarim-ac"]'); ok('fotoğrafların yeniden seçileceği söylenir', /3 fotoğraf saklanamadı/.test(await p.textContent('#ff-h')) && await p.inputValue('#fld-baslik') === 'Yarım');
-    await p.click('#frm .dlg-h [data-act="close"]'); await p.click('#modal [data-act="dirty-yes"]');
+    await p.click('#frm .dlg-h [data-act="close"]');
   });
 
   /* cam: yazı, ardındaki en kötü zeminde bile okunur (ekran görüntüsünden ölçülür) */

@@ -1676,7 +1676,9 @@ try{const v=localStorage.getItem('pm-view');if(v==='kart'||v==='tablo')UI.view=v
 function toast(msg,kind){const t=$('#toast');t.textContent=msg;t.className='toast'+(kind?' '+kind:'');toastShow(t);clearTimeout(toast._t);toast._t=setTimeout(()=>toastHide(t),3200)}
 /* Pencere açıkken dışındaki düğmeler tıklanamaz; bildirim bu yüzden açık pencerenin içine taşınır */
 const toastAcik=()=>{const t=$('#toast');return !t.hidden&&!!t.textContent};
-function toastShow(t){const y=$('#modal').open?$('#modal'):document.body;if(t.parentNode!==y)y.append(t);if(t.showPopover){try{t.hidePopover()}catch(e){}try{t.showPopover()}catch(e){}}t.hidden=false}
+function toastShow(t){const y=$('#modal').open?$('#modal'):document.body;if(t.parentNode!==y)y.append(t);if(t.showPopover){try{t.hidePopover()}catch(e){}try{t.showPopover()}catch(e){}}t.hidden=false;toastYer();requestAnimationFrame(toastYer)}
+/* Pencerede alt düğmelerin üstünde durur, düğmeleri kapatmaz */
+function toastYer(){const t=$('#toast'),f=t.parentNode===$('#modal')&&t.parentNode.querySelector('.dlg-f');t.style.bottom=f&&f.offsetHeight?innerHeight-f.getBoundingClientRect().top+8+'px':''}
 function toastHide(t){if(t.hidePopover){try{t.hidePopover()}catch(e){}}t.hidden=true}
 
 /* ---------- ortak parçalar ---------- */
@@ -1942,17 +1944,17 @@ function gcPencere(){const d=history.state;if(d&&d.p)return;gcBos=true;gcYaz('pu
 window.addEventListener('popstate',()=>{const d=history.state;
   if(!d||d.i==null){gcBos=false;gcYaz('replaceState',{i:++gcNo});return}
   const geri=d.i<gcNo,bos=gcBos;gcNo=d.i;gcBos=!!d.p;if(!geri)return;const m=$('#modal');
-  if(m.open){if($('#pop'))closePop();else requestClose();if(m.open)gcPencere();return}
+  if(m.open){if($('#pop'))closePop();else requestClose(true);if(m.open)gcPencere();return}
   if(bos)history.back()});
-/* Diyalog: açan öğeyi hatırla, odağı içeride tut, kaydedilmemiş değişiklikte onay iste */
+/* Diyalog: açan öğeyi hatırla, odağı içeride tut. Kapatırken soru sorulmaz (birak) */
 let modalOpener=null,modalSnap=null;
 function openerKey(el){if(!el||!el.dataset)return null;const d=el.dataset;return d.act?{act:d.act,col:d.col||'',id:d.id||''}:(el.id?{elId:el.id}:null)}
 function modalFields(){const m=$('#modal');return m?[...m.querySelectorAll('input,select,textarea')].filter(el=>el.type!=='file'&&!el.closest('.dlg-f')&&!('nosnap' in el.dataset)&&!el.dataset.adim&&!el.dataset.devirG&&el.id!=='sold-g'&&!el.classList.contains('of-durum')):[]}
 function snapYenile(){modalSnap=null;setTimeout(()=>{if($('#modal').open)modalSnap=snapModal()},50)}
 function snapModal(){return JSON.stringify(modalFields().map(el=>el.type==='checkbox'||el.type==='radio'?el.checked:el.value))}
 /* Hesabım sormadan kapanır: tarayıcı kayıtlı şifreyi kendisi doldurunca pencere değişmiş sanılıyordu */
-function modalDirty(){if(modalState&&modalState.kind==='ofis')return ofisBekler();return !(modalState&&modalState.kind==='hesap')&&modalSnap!=null&&snapModal()!==modalSnap}
-function openModal(html,narrow,state){const m=$('#modal');
+function modalDirty(){if(modalState&&modalState.kind==='ofis')return ofisBekler();if(modalState&&modalState.kind==='cma'&&CMA&&cmaIz()!==CMA.ilk)return true;return !(modalState&&modalState.kind==='hesap')&&modalSnap!=null&&snapModal()!==modalSnap}
+function openModal(html,narrow,state){const m=$('#modal');if(GERI&&performance.now()-GERI>300){GERI=0;toastHide($('#toast'))} /* başka işe geçildi: “Geri aç” yeni pencerenin üstünde durmaz */
   if(!m.open){const ae=document.activeElement;modalOpener={el:ae,key:openerKey(ae)}}
   const bt=$('#toast'),ba=toastAcik();if(m.contains(bt))document.body.append(bt);
   m.innerHTML='<div class="dialog'+(m.open?' sabit':'')+(narrow==='wide'?' wide':narrow?' narrow':'')+'">'+html+'</div>';if(!m.open){m.showModal();gcPencere()}if(ba)toastShow(bt);nameDialog();modalState=state||null;
@@ -1979,19 +1981,36 @@ function returnTo(r){
     const bd=m.querySelector('.dlg-b');if(bd)bd.scrollTop=r.top;
     const fb=r.act&&m.querySelector('[data-act="'+r.act+'"]');if(fb)try{fb.focus({preventScroll:true})}catch(e){}},40);
 }
-let dirtyFoot=null;
 /* iletişim kutusunun erişilebilir adı: içindeki ilk başlık */
 function nameDialog(){const m=$('#modal');const h=m.querySelector('.dlg-h h2,h2');m.querySelectorAll('#dlg-title').forEach(x=>{if(x!==h)x.removeAttribute('id')});if(h)h.id='dlg-title'}
-function requestClose(){const m=$('#modal');if(!m.open)return;
-  if(!modalDirty()){closeModal();return}
-  if(modalState&&modalState.kind==='ofis'&&!m.querySelector('[data-act="dirty-yes"]')){ofisKapat();return}
-  kapatSor()}
-function kapatSor(){const m=$('#modal'),f=m.querySelector('.dlg-f');if(!f){closeModal();return}
-  if(f.querySelector('[data-act="dirty-yes"]')){f.querySelector('[data-act="dirty-no"]').focus();return}
-  dirtyFoot=f.innerHTML;
-  f.innerHTML='<div class="left"><span data-confirming="1" role="alert">Değişiklikler kaydedilmedi. Vazgeçilsin mi?</span></div><button type="button" class="btn" data-act="dirty-no">Düzenlemeye dön</button><button type="button" class="btn danger solid" data-act="dirty-yes">Evet, vazgeç</button>';
-  f.querySelector('[data-act="dirty-no"]').focus()}
-function cancelClose(){const f=$('#modal .dlg-f');if(f&&dirtyFoot!=null){f.innerHTML=dirtyFoot;dirtyFoot=null;const b=f.querySelector('button[type=submit],.btn.pri')||f.querySelector('button');if(b)b.focus()}}
+/* Vazgeç, ✕, Esc ve geri hareketi sormadan kapatır. kaza: telefonun geri hareketi ya da pencere dışına dokunma */
+function requestClose(kaza){const m=$('#modal'),st=modalState;if(!m.open)return;
+  if(st&&st.kayit){if(BIRAK[st.kind])st.sakla=pencereTut();else closeModal();toast('Kaydediliyor…');return}
+  if(temiz()){closeModal();return}
+  if(st&&st.kind==='ofis')ofisKapat();else birak(kaza)}
+/* Kaydedilmemiş yazı varsa pencere olduğu gibi bekletilir ve “Geri aç” aynen getirir. Listede olmayan pencerelerde kaydedilecek bir şey yoktur, sessizce kapanır */
+const BIRAK={det:'Yazdığınız eklenmedi.',ekip:'Ekip değişiklikleri kaydedilmedi.',cma:'Pazar analizi kaydedilmedi.',quick:'Yazdığınız aktarılmadı.',sahibinden:'İlan aktarılmadı.',ofis:'Son yazdığınız ayar kaydedilmedi.'};
+let GERI=0;
+const temiz=()=>!modalDirty()||!!$('#modal .qa .btn:disabled');
+function pencereTut(kaza){const m=$('#modal'),st=modalState,dlg=m.querySelector(':scope>.dialog'),bd=dlg.querySelector('.dlg-b');
+  const k={dlg,st,snap:modalSnap,ret:RET,acan:modalOpener,ust:bd?bd.scrollTop:0,odak:document.activeElement,FF,OFB,CMA,SBP,SBTARGET,SBHTML,SBFILES,DZ,EK,EKB,EKD,yeni:BULUT.yeni};
+  /* Vazgeç denmeden kapandıysa yazılanlar “Yarım kalan form” şeridinde de durur */
+  if(st.kind==='form'&&kaza&&!YARIM)k.yarim=YARIM=yarimKayit(st);
+  st.is=(st.is||0)+1; /* süren ön kontrol artık bu formu kaydetmez */
+  FF=[];dlg.remove();closeModal();if(k.yarim)render();return k}
+function geriSun(k,y){actionToast(y,[{label:'Geri aç',fn:()=>geriAc(k)}],12000);const z=GERI=performance.now();setTimeout(()=>{if(GERI===z)GERI=0;if(!k.acildi)k.FF.forEach(f=>URL.revokeObjectURL(f.url))},13000)}
+/* Pencere kapatıldıktan sonra kayıt başarısız oldu */
+function kayitOlmadi(st){st.kayit=false;const k=st.sakla;st.sakla=null;if(k)geriSun(k,BIRAK[st.kind].replace('kaydedilmedi','kaydedilemedi').replace('aktarılmadı','aktarılamadı'))}
+function birak(kaza){const st=modalState,form=st&&st.kind==='form',y=form?NAMES[st.col]+(st.isNew?' eklenmedi.':' değişikliği kaydedilmedi.'):st&&BIRAK[st.kind];
+  if(y)geriSun(pencereTut(kaza),y);else closeModal()}
+function geriAc(k){const m=$('#modal'),{st}=k,kol=st.kind==='cma'?'listings':st.kind==='det'?st.col:'';
+  if(kol&&!byId(kol,st.id)){toast('Bu kayıt silinmiş.','bad');return}
+  k.acildi=true;GERI=0;RET=null;if(m.open){if(modalState&&modalState.kayit||temiz())closeModal();else birak()}
+  if(k.yarim&&YARIM===k.yarim){YARIM=null;render()}
+  ({FF,OFB,CMA,SBP,SBTARGET,SBHTML,SBFILES,DZ,EK,EKB,EKD}=k);BULUT.yeni=k.yeni;modalOpener=k.acan;RET=k.ret;
+  const bt=$('#toast'),ba=toastAcik();if(m.contains(bt))document.body.append(bt);k.dlg.classList.remove('sabit');m.replaceChildren(k.dlg);m.showModal();gcPencere();if(ba)toastShow(bt);nameDialog();modalState=st;modalSnap=k.snap;
+  if(st.kind==='det')refreshDetail();else if(st.kind==='form'){yarimYaz();const b=$('#frm button[type=submit]');if(b)b.disabled=false}
+  const bd=k.dlg.querySelector('.dlg-b');if(bd)bd.scrollTop=k.ust;const o=k.odak&&m.contains(k.odak)&&!k.odak.matches('[data-act="close"]')?k.odak:m.querySelector('.dlg-b input:not([type=hidden]):not([type=file]),.dlg-b select,.dlg-b textarea');if(o)try{o.focus({preventScroll:true})}catch(e){}}
 
 /* Para alanları: yazarken binlik nokta (8.500.000) */
 
@@ -2123,7 +2142,8 @@ const yarimKim=()=>BULUT.acik&&BULUT.kisi?BULUT.kisi.uid:'';
 let YARIM=null;
 function yarimSil(){clearTimeout(yarimZ);try{if(YARIM)localStorage.setItem(YK,JSON.stringify(YARIM));else localStorage.removeItem(YK)}catch(e){}}
 function yarimYaz(){clearTimeout(yarimZ);yarimZ=setTimeout(()=>{const s=modalState;if(!s||s.kind!=='form'||!$('#frm')||!modalDirty())return;
-  try{localStorage.setItem(YK,JSON.stringify({kim:yarimKim(),col:s.col,yeni:s.isNew,rec:formRec(s.col),base:s.base,yeniId:s.yeniId,sahipId:s.sahipId,foto:FF.length,sahip:[($('#own-ad')||{}).value||'',($('#own-tel')||{}).value||''],t:Date.now()}))}catch(e){}},300)}
+  try{localStorage.setItem(YK,JSON.stringify(yarimKayit(s)))}catch(e){}},300)}
+const yarimKayit=s=>({kim:yarimKim(),col:s.col,yeni:s.isNew,rec:formRec(s.col),base:s.base,yeniId:s.yeniId,sahipId:s.sahipId,foto:FF.length,sahip:[($('#own-ad')||{}).value||'',($('#own-tel')||{}).value||''],t:Date.now()});
 ['input','change'].forEach(o=>document.addEventListener(o,e=>{if(e.target.closest&&e.target.closest('#frm'))yarimYaz()}));
 function yarimSor(){
   if(yarimBakildi||$('#modal').open||!canWrite)return;yarimBakildi=true;let y=null;try{y=JSON.parse(localStorage.getItem(YK)||'null')}catch(e){}
@@ -2141,7 +2161,7 @@ function updCalc(){const c=$('#calc');if(!c)return;const d=collect('deals');cons
   c.innerHTML='<div><span class="label">Komisyon</span><b>'+f(k)+'</b></div><div><span class="label">KDV (%20)</span><b>'+f(k*KVAT)+'</b></div><div><span class="label">Toplam fatura</span><b>'+f(k*(1+KVAT))+'</b></div>'}
 /* Kayıt sürerken pencere kapatılabilir ya da başkası açılabilir: sonuç bu forma (st) aittir, açık olan başka pencereye dokunulmaz */
 async function submitForm(){
-  const st=modalState,{col}=st,burada=()=>modalState===st;const verrs=validateForm(col);if(verrs.length){showErrs(verrs);return}clearErrs();const rec=formRec(col);if(col==='listings')grupAyir(rec);
+  const st=modalState,{col}=st,is=st.is=(st.is||0)+1,burada=()=>modalState===st&&st.is===is;const verrs=validateForm(col);if(verrs.length){showErrs(verrs);return}clearErrs();const rec=formRec(col);if(col==='listings')grupAyir(rec);
   const miss=SCHEMA[col].filter(f=>f.req&&(rec[f.k]===''||rec[f.k]==null));
   if(miss.length){$('#ferr').textContent='Zorunlu alanları doldurun: '+miss.map(f=>f.l).join(', ')+'.';$('#ferr').style.color='var(--bad)';const el=$('#fld-'+miss[0].k);if(el){const d=el.closest('details');if(d)d.open=true;el.focus()}return}
   if(col==='deals'&&rec.asama==='Kaybedildi'&&!rec.kayipNedeni){$('#ferr').textContent='Kaybedildi aşamasında kayıp nedeni zorunlu.';$('#ferr').style.color='var(--bad)';const el=$('#fld-kayipNedeni');if(el)el.focus();return}
@@ -2152,6 +2172,7 @@ async function submitForm(){
     if(!burada())return;
     if(var_){btn.disabled=false;const fe=$('#ferr');fe.style.color='var(--bad)';fe.innerHTML='<span class="dup-w"><b>Bu kişi ofiste başka bir danışmana kayıtlı.</b> Yöneticinize danışın. <button type="button" class="btn sm" data-act="dup-ok">Yine de '+(st.isNew?'ekle':'kaydet')+'</button></span>';fe.scrollIntoView({block:'nearest'});return}}
   if(st.isNew&&col==='listings'){await ffIs;if(!burada())return}
+  st.kayit=true; /* bundan sonra pencere kapatılsa da kayıt sürer */
   const ff=st.isNew&&col==='listings'?FF.map(f=>f.file):[],sahip=[($('#own-ad')||{}).value||'',($('#own-tel')||{}).value||''];
   if(col==='listings'){const na=$('#own-ad'),nt=$('#own-tel');if(na&&!$('#own-new').hidden&&na.value.trim()){st.sahipId=st.sahipId||yeniId();const nid=await saveRec('clients',{ad:na.value.trim(),tel:nt.value.trim(),tip:rec.tur==='Kiralık'?'Ev sahibi':'Satıcı',sicaklik:'Ilık',kaynak:'',danismanId:rec.danismanId||''},{quiet:true,yeniId:st.sahipId});if(nid&&nid!==true)rec.sahipId=nid}}
   const ilk=st.rec,yeni=rec.danismanId,dv=rec.id&&yeni&&ilk.danismanId&&yeni!==ilk.danismanId?devirBagli(col,[ilk],yeni):[];
@@ -2159,12 +2180,12 @@ async function submitForm(){
   for(let i=0;ok==='cakisma';i++){const x=birlestir(col,rec,st.base);
     if(!x){toast('Bu kayıt siz düzenlerken silinmiş; kaydedilemedi.','bad');ok=false;break}
     if(!canEdit(x.live)){writeErr({code:'yetki_yok'});ok=false;break}
-    if(x.cak.length){if(burada()){cakGoster(col,x.live,x.m,x.cak);return}ok=false;break}
+    if(x.cak.length){st.kayit=false;if(burada()){cakGoster(col,x.live,x.m,x.cak);return}ok=false;break}
     kim=tagName(x.live.guncelleyen)||'başka biri';ok=await saveRec(col,x.m,i<3?{birles:true}:undefined)}
   if(ok){closeModal(st);const bos=!$('#modal').open,m=NAMES[col]+(st.isNew?' eklendi':' kaydedildi')+(kim?'. '+kim+' aynı anda başka alanları değiştirmişti; ikisi de korundu.':'');
     if(dv.length&&!bos)actionToast(m+'. Bağlı kayıtlar da '+agentName(yeni)+' sorumluluğuna geçsin mi?',[{label:'Seç',fn:()=>devirSor(dv,yeni)},{label:'Hayır'}],15000);else{toast(m);devirSor(dv,yeni)}
     if(ff.length)await ffYukle(ok,ff)}
-  else if(burada())btn.disabled=false;
+  else if(burada())btn.disabled=st.kayit=false;
   else{/* pencere bu sırada kapatıldı: yazılanlar “Yarım kalan form” şeridinde durur */
     YARIM={kim:yarimKim(),col,yeni:st.isNew,rec,base:st.base,yeniId:st.yeniId,sahipId:st.sahipId,foto:ff.length,sahip,t:Date.now()};try{localStorage.setItem(YK,JSON.stringify(YARIM))}catch(e){}render();
     toast(NAMES[col]+' kaydedilemedi. Yazdıklarınız duruyor; sayfanın üstündeki “Devam et” ile sürdürün.','bad')}
@@ -2320,7 +2341,7 @@ async function ekSave(btn){const st=modalState;
   if(cikan.some(a=>EK.some(x=>x.id===a.id))){toast('Ad soyad boş bırakılamaz. Kişiyi çıkarmak için çöp kutusu düğmesini kullanın.','bad');return}
   const dv=devirList(),eksik=dv.find(x=>x.yeni&&!EKD[x.id]);
   if(eksik){const el=document.querySelector('[data-devir="'+CSS.escape(eksik.id)+'"]');if(el){setErr(el,eksik.ad+' ekipten çıkıyor; '+eksik.recs.length+' açık kaydını kime devredeceğinizi seçin.');el.focus()}return}
-  const yaz=btn.textContent;btn.disabled=true;const dur=()=>{btn.disabled=false;btn.textContent=yaz};
+  const yaz=btn.textContent;btn.disabled=st.kayit=true;const dur=()=>{btn.disabled=false;btn.textContent=yaz;kayitOlmadi(st)};
   /* Önce devir, sonra ekipten çıkarma: yarıda kesilirse kayıtlar sahipsiz kalmaz, yeniden kaydedilebilir */
   let n=0;const top=dv.filter(x=>EKD[x.id]).reduce((a,x)=>a+x.recs.length,0);
   for(const x of dv){const h=EKD[x.id];if(!h||h!=='-'&&!kal.has(h))continue;
@@ -2579,7 +2600,7 @@ function oranGeri(d,once){
 function ofisBekler(){if(!OFB||!$('#ofisfrm'))return false;const x=ofisTopla(document.activeElement);return OFN>0||x.hata.length>0||!!sbEksik()||ofisVar(x.o,OFB)}
 async function ofisKapat(){
   const st=modalState,r=await ofisIste(document.activeElement);if(modalState!==st)return;
-  if(r===true&&!ofisBekler())closeModal();else kapatSor();
+  if(r===true&&!ofisBekler())closeModal();else birak();
 }
 document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches(OF_YAZI)&&t.closest('#ofisfrm')&&document.activeElement!==t)ofisIste(t)}); /* başka uygulamaya geçince odak kutuda kalır: yarım değer yazılmaz */
 addEventListener('online',()=>{if($('#ofisfrm'))ofisIste()});
@@ -2631,10 +2652,12 @@ function suggestComps(l,ex){const g=grupOf(l);const have=new Set(ex.map(e=>e.src
   return S.listings.filter(o=>o.id!==l.id&&!have.has(o.id)&&(o.tur||'Satılık')===(l.tur||'Satılık')&&o.kategori===l.kategori&&num(o.fiyat)>0&&alanOf(o)>0)
     .map(o=>({o,s:(lower(o.ilce)===lower(l.ilce)?3:0)+(lower(o.mahalle)===lower(l.mahalle)?2:0)+(g==='konut'&&o.oda===l.oda?2:0)})).sort((a,b)=>b.s-a.s).slice(0,6)
     .map(({o})=>({src:o.id,ad:o.baslik,kaynak:'Portföy',durum:o.durum==='Satıldı'?'Satıldı':o.durum==='Kiralandı'?'Kiralandı':'İlanda',fiyat:num(o.fiyat),net:alanOf(o),gun:'',oda:g==='konut'?o.oda||'':'',mahalle:o.mahalle||''}))}
+const cmaIz=()=>{const l=byId('listings',CMA.id);return l&&canEdit(l)?JSON.stringify([CMA.ems,CMA.plan]):''};
 function openCma(id){
   const l=byId('listings',id);if(!l)return;
   CMA={edit:null,id,ems:(Array.isArray(l.emsaller)?l.emsaller:[]).map(e=>Object.assign({},e)),plan:(Array.isArray(l.pazarlama)?l.pazarlama:[]).slice()};
   if(!CMA.ems.length)CMA.ems=suggestComps(l,[]);
+  CMA.ilk=canEdit(l)?cmaIz():'';
   const html='<div class="dlg-h"><div class="grow"><span class="label">Pazar analizi</span><h2>'+esc(l.baslik)+'</h2><p class="muted">'+loc(l)+' · '+[grupOf(l)==='konut'?l.oda:'',alanOf(l)?fmtN(alanOf(l))+' m² '+(grupOf(l)==='arazi'?'yüzölçümü':'net'):(alanAd(l)+' girilmedi: m² başına değerleme yapılamaz')].filter(Boolean).map(esc).join(' · ')+' · ilan fiyatı '+moneyU(num(l.fiyat),l.paraBirimi)+'</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b"><div class="vstack" id="cma-sum"></div>'+
     '<section class="vstack"><div class="panel-h"><h3>Emsaller</h3><div class="actions"><button class="btn sm" data-act="cma-suggest">Portföyden öner</button><button class="btn sm pri" data-act="cma-add">'+ic('plus',12)+'Emsal ekle</button></div></div><div class="tablewrap" id="cma-tbl"></div></section>'+
@@ -2664,8 +2687,8 @@ function cmaRefresh(table){
 async function cmaSave(){const st=modalState;
   const l=byId('listings',CMA.id);if(!l)return;
   const ems=CMA.ems.filter(e=>String(e.ad||'').trim()||num(e.fiyat)).map(e=>({src:e.src||'',ad:String(e.ad||'').trim(),kaynak:e.kaynak||'İlan portalı',durum:e.durum||'İlanda',fiyat:num(e.fiyat),net:num(e.net),gun:num(e.gun)||'',oda:e.oda||'',mahalle:e.mahalle||''}));
-  const btn=$('[data-act="cma-save"]');if(btn)btn.disabled=true;
-  if(await saveRec('listings',Object.assign({},l,{emsaller:ems,pazarlama:PLAN.filter(p=>CMA.plan.includes(p)),analizTarihi:isoToday()}))){closeModal(st);toast('Pazar analizi kaydedildi')}else if(btn)btn.disabled=false;
+  const btn=$('[data-act="cma-save"]');if(btn)btn.disabled=true;st.kayit=true;
+  if(await saveRec('listings',Object.assign({},l,{emsaller:ems,pazarlama:PLAN.filter(p=>CMA.plan.includes(p)),analizTarihi:isoToday()}))){closeModal(st);toast('Pazar analizi kaydedildi')}else{if(btn)btn.disabled=false;kayitOlmadi(st)}
 }
 function reportHtml(l,ems,plan){
   const a=cmaCalc(l,ems),c=ofisColor(),per=l.tur==='Kiralık'?' / ay':'';
@@ -4289,14 +4312,12 @@ document.addEventListener('click',async e=>{
   if($('#pop')&&!e.target.closest('#pop')&&!e.target.closest('[data-act="wa"]'))closePop();
   if(!e.target.closest('.gs')){const g=$('#gs-res');if(g)g.hidden=true}
   const t=e.target.closest('[data-act]');
-  if(!t){if(e.target.id==='modal')requestClose();return}
+  if(!t){if(e.target.id==='modal')requestClose(true);return}
   const a=t.dataset.act,col=t.dataset.col,id=t.dataset.id;
   if(a==='new'){openForm(col,null)}
-  else if(a==='det'){openDetail(col,id)}
+  else if(a==='det'){if(modalState&&!modalState.kayit&&modalState.kind!=='ofis'&&modalDirty())birak();openDetail(col,id)}
   else if(a==='edit'){const r=byId(col,id);if(r)openForm(col,r);}
   else if(a==='close'){requestClose()}
-  else if(a==='dirty-no'){cancelClose()}
-  else if(a==='dirty-yes'){dirtyFoot=null;OFB=null;closeModal()}
   else if(a==='view'){UI.view=t.dataset.v;try{localStorage.setItem('pm-view',UI.view)}catch(x){}render()}
   else if(a==='togdone'){UI.showDone=!UI.showDone;render()}
   else if(a==='cak-al'){const st=modalState,m=formRec(st.col),k=t.dataset.k;m[k]=k==='talepler'?talepsOf(st.rec):st.rec[k];cakGoster(st.col,st.rec,m,st.cak.filter(x=>x!==k))}
@@ -4437,7 +4458,7 @@ document.addEventListener('click',async e=>{
   else if(a==='qa-parse'){const txt=$('#qa-text').value;const k=$('#qa-kaynak').value;const r=parseLead(txt);const l=r.ilanNo?S.listings.find(x=>lower(x.ilanNo)===lower(r.ilanNo)):null;
     const pre={ad:r.ad,tel:r.tel,eposta:r.eposta,kaynak:k,not:(r.ilanNo?'İlan no: '+r.ilanNo+(l?' ('+l.baslik+')':'')+'\n':'')+txt.trim().slice(0,1000)};if(l)pre.talepler=[{islem:l.tur||'Satılık',kategori:l.kategori||'',oda:l.oda||'',bolge:l.ilce||'',butceMin:'',butceMax:'',paraBirimi:l.paraBirimi||'TL',aktif:true}];
     closeModal();openForm('clients',null,pre);toast(r.tel||r.eposta||r.ad?'Bilgiler forma aktarıldı; kontrol edip kaydedin.':'Metinden bilgi ayıklanamadı; formu elle doldurun.')}
-  else if(a==='dup-ok'){if(modalState){modalState.dupOk=true;submitForm()}}
+  else if(a==='dup-ok'){if(modalState){modalState.dupOk=true;if(modalState.kind==='sahibinden')sbAdd();else submitForm()}}
   else if(a==='more'){UI.lim[t.dataset.v]=lim(t.dataset.v)+50;render()}
   else if(a==='sort'){const c=t.dataset.col,k=t.dataset.v;const s0=UI.sort[c];UI.sort[c]=s0&&s0.k===k?(s0.d==='asc'?{k,d:'desc'}:null):{k,d:'asc'};render()}
   else if(a==='bk-apply'){await bulkApply(col,false)}
@@ -4463,7 +4484,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act]')){e.preventDefault();e.target.click()}
 });
 /* Esc ve geri hareketi: kaydedilmemiş değişiklik denetimi */
-$('#modal').addEventListener('cancel',e=>{e.preventDefault();if($('#pop')){closePop();return}requestClose()});
+$('#modal').addEventListener('cancel',e=>{e.preventDefault();if($('#pop')){closePop();return}requestClose(matchMedia('(pointer:coarse)').matches)}); /* Android'de geri hareketi de buraya düşer */
 document.addEventListener('submit',e=>{if(e.target.id==='stgfrm'){e.preventDefault();submitStage();return}if(e.target.id==='frm'){e.preventDefault();submitForm()}else if(e.target.id==='ofisfrm')e.preventDefault()});
 document.addEventListener('input',e=>{
   if(e.target.classList&&e.target.classList.contains('money'))onMoneyInput(e.target,e);
@@ -4722,7 +4743,7 @@ async function sbAdd(){const st=modalState;
   if(!SBP)sbPreview();if(!SBP)return;
   const {_imgs:imgs=[],_tahmin,_m2ler,_sira,...alan}=SBP;const files=SBFILES;const metin=(($('#sb-text')||{}).value||'').slice(0,20000);
   const hedef=SBTARGET?byId('listings',SBTARGET):null;const btn=$('#sb-add'),yazi=btn.textContent;
-  const mesgul=m=>{btn.disabled=!!m;btn.textContent=m||yazi};
+  const mesgul=m=>{btn.disabled=st.kayit=!!m;btn.textContent=m||yazi;if(!m)kayitOlmadi(st)};
   let id,n=0;
   if(hedef){
     const dolu=sbFill(hedef,alan);n=Object.keys(dolu).length;if(metin.trim())dolu.sbMetin=metin;
@@ -4731,15 +4752,15 @@ async function sbAdd(){const st=modalState;
     id=hedef.id;
   }else{
     const dup=S.listings.concat(DRAFT).find(l=>alan.portalNo&&String(l.portalNo||'')===String(alan.portalNo));
-    if(dup&&!confirm('Bu Sahibinden ilanı zaten kayıtlı: “'+(dup.baslik||'')+'”. Yine de yeni taslak eklensin mi?'))return;
+    if(dup&&!st.dupOk){let w=$('#sb-var');if(!w){w=document.createElement('p');w.id='sb-var';w.className='f-err dup-w';w.setAttribute('role','alert');$('#modal .dlg-b').append(w)}
+      w.innerHTML='<b>Bu ilan zaten kayıtlı:</b> '+esc(dup.baslik||'Başlıksız ilan')+' <button type="button" class="btn sm" data-act="det" data-col="listings" data-id="'+esc(dup.id)+'">Kaydı aç</button><button type="button" class="btn sm" data-act="dup-ok">Yine de ekle</button>';const bd=w.parentNode;bd.scrollTop=bd.scrollHeight;return}
     mesgul('Ekleniyor…');
     id=await saveRec('listings',Object.assign({durum:'Aktif',tur:'Satılık',kategori:'Daire',paraBirimi:'TL',kaynakPortal:'Sahibinden',danismanId:(myAgent()&&myAgent().id)||'',baslik:'Sahibinden ilanı '+(alan.portalNo||'')},alan,{sbMetin:metin,taslak:true}),{quiet:true});
     if(!id){mesgul();return}
   }
-  if(closeModal(st)){SBTARGET=null;SBFILES=[]}
+  const acikti=closeModal(st);if(acikti){SBTARGET=null;SBFILES=[]} /* bu sırada kapatıldıysa başka pencere açılmaz */
   toast(!hedef?'İlan Taslak Portföy’e eklendi. Eksikleri tamamlayıp portföye yayınlayın.':n?n+' alan güncellendi.':'Yeni bilgi bulunamadı.');
-  if(!hedef&&UI.route!=='taslak')location.hash='taslak';
-  setTimeout(()=>openDetail('listings',id),60);
+  if(acikti){if(!hedef&&UI.route!=='taslak')location.hash='taslak';setTimeout(()=>openDetail('listings',id),60)}
   if(!imgs.length&&!files.length)return;
   toast('Fotoğraflar yükleniyor…');
   const r=await sbUploadPhotos(id,imgs,files);
