@@ -13,5 +13,6 @@ if __name__=='__main__':
     L={'segment':('transportation',['id','geometry','class','subtype','names','sources','road_flags']),
        'water':('base',['geometry','subtype','class','names']),'land_use':('base',['geometry','subtype','class','names']),
        'land':('base',['geometry','subtype','class','names']),'building':('buildings',['geometry','height']),
+       'division_area':('divisions',['geometry','subtype','names']),
        'division':('divisions',['geometry','subtype','class','names','population']),'place':('places',['geometry','names','categories','confidence','basic_category','taxonomy'])}
     for t in sys.argv[3].split(','): al(L[t][0],t,kutu,L[t][1],f'{on}-{t}.parquet')

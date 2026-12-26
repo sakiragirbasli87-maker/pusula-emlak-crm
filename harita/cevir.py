@@ -1,4 +1,4 @@
-"""Overture verisini harita katmanlarına çevirir: cevir.py ON KATMAN  (katman: yol|bina|zemin|ad)"""
+"""Overture verisini harita katmanlarına çevirir: cevir.py ON KATMAN  (katman: yol|bina|zemin|ad|sinir)"""
 import sys,json,re
 import pyarrow.parquet as pq, shapely
 from shapely import from_wkb,to_geojson
@@ -37,6 +37,10 @@ elif kat=='zemin':
             if g.geom_type not in('Polygon','MultiPolygon'):continue
             c=p['class'];k='yesil' if c in Y else 'kurum' if c in('school','university','college','hospital','education','kindergarten') else 'sanayi' if c in('industrial','commercial','retail','works') else None
             if k: yaz(g,{'k':k},8 if g.area>1e-4 else 11 if g.area>1e-6 else 13)
+elif kat=='sinir': # iğnenin mahallesi ve ilçesi; ekranda çizilmez
+    for g,p in oku('division_area',500):
+        t={'county':'ilce','macrohood':'mah','neighborhood':'mah'}.get(p['subtype']);n=ad(p['names'])
+        if t and n: out.write('{"type":"Feature","properties":%s,"geometry":%s}\n'%(json.dumps({'k':t,'ad':n},ensure_ascii=False),to_geojson(g)))
 elif kat=='ad':
     al=[]
     for g,p in oku('division'):

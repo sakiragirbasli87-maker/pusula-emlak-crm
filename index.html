@@ -1361,7 +1361,7 @@ html:root .panel .empty{box-shadow:none!important}
 .hrt-i.kir{background:#1C7443}.hrt-i.kir:hover,.hrt-i.kir:focus-visible{background:#145A33}.hrt-i.pasif{background:#56657C}.hrt-i.kume{background:#13233D;padding-inline:14px}
 .hrt-p{position:absolute;left:-14px;top:-36px;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#C8372D;border:3px solid #fff;box-sizing:border-box;cursor:grab}.hrt-p::after{content:"";position:absolute;inset:-9px}
 .hrt .leaflet-popup-content-wrapper,.hrt .leaflet-popup-tip{background:var(--hrt-k);color:var(--fg);box-shadow:none;border:1px solid var(--line);border-radius:12px}.hrt .leaflet-popup-content{margin:6px;display:grid}.hrt .hrt-l button.linkish{display:grid;gap:2px;width:100%;min-height:44px;padding:8px;text-align:left}
-.yer-f:focus{outline:none}.yer-s{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.yer-s b{font-weight:600}
+.hrt .hrt-t{background:var(--hrt-k);color:var(--fg-strong);border:1px solid var(--line);border-radius:10px;box-shadow:none;padding:5px 9px;font-weight:600;font-size:.8125rem;line-height:1.3;white-space:normal;width:max-content;max-width:210px;text-align:center}.hrt .hrt-t::before{display:none}#yer-d{min-width:0;overflow-wrap:anywhere}.yer-f:focus{outline:none}.yer-s{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.yer-s b{font-weight:600}
 @media (max-width:1100px){.hrt-w{grid-template-columns:minmax(0,1fr)}.hrt-s{max-height:none}}
 @media (max-width:860px){.hrt{height:clamp(320px,58dvh,560px)}.hrt-f{height:280px}}
 </style>
@@ -2198,7 +2198,7 @@ function birlestir(col,ben,base=modalState.base){
   if(col==='listings')m.eskiAlan=ben.eskiAlan;
   return {live,m,cak}}
 function alanYaz(col,k,r){const f=SCHEMA[col].find(x=>x.k===k)||{},v=r[k];if(k==='talepler')return talepsOf(r).length+' talep';if(alanOz(k,r)==='')return 'boş';
-  if(k==='sahipId'||f.t==='ref')return relName(f.col||'clients',v);if(f.t==='agent')return kisiAd(v);if(f.t==='check')return 'Evet';if(f.t==='date')return fmtDate(v);if(typeof v==='number')return fmtN(v);
+  if(f.t==='yer')return 'haritada başka bir yer';if(k==='sahipId'||f.t==='ref')return relName(f.col||'clients',v);if(f.t==='agent')return kisiAd(v);if(f.t==='check')return 'Evet';if(f.t==='date')return fmtDate(v);if(typeof v==='number')return fmtN(v);
   const t=Array.isArray(v)?v.join(', '):f.ad&&f.ad[v]||String(v);return t.length>80?t.slice(0,80)+'…':t}
 function cakGoster(col,live,m,cak){
   const dupOk=modalState.dupOk;openForm(col,live);const base=modalState.base,snap=snapModal();
@@ -4113,7 +4113,7 @@ const igne=(L,html)=>L.divIcon({className:'hrt-m',html,iconSize:[0,0]});
 let FH=null;
 const yerDurum=v=>!v?'İşaretlenmedi':yerHata(v)?'Koordinat okunamadı':'İşaretlendi';
 function yerField(f,v){return '<div class="field span3 yer-f" tabindex="-1" role="group" aria-labelledby="yer-b"><span id="yer-b">'+esc(f.l)+'</span><div class="yer-s"><button type="button" class="btn" data-act="yer-ac" id="yer-ac">'+(v?'Haritada göster':'Haritada işaretle')+'</button><button type="button" class="btn" data-act="yer-ben" id="yer-ben">Bulunduğum yeri kullan</button><b id="yer-d" role="status">'+yerDurum(v)+'</b><button type="button" class="btn ghost" data-act="yer-sil" id="yer-sil"'+(v?'':' hidden')+'>İşareti kaldır</button></div><p class="hint" id="yer-m" role="status" hidden></p>'+
-  '<div id="yer-w" class="vstack" hidden><p class="hint">Haritada ilanın yerine dokunun. İğneyi sürükleyerek düzeltebilirsiniz.</p><div class="hrt hrt-f" id="yer-h"></div><label class="field"><span>Koordinat</span><input class="inp" id="fld-yer" name="yer" autocomplete="off" placeholder="38.91850, 27.83750" value="'+esc(v)+'"><span class="hint">Sokağı haritada bulamazsanız Google Haritalar’da yere sağ tıklayın, çıkan sayıları kopyalayıp buraya yapıştırın.</span></label></div></div>'}
+  '<div id="yer-w" class="vstack" hidden><p class="hint">Haritada ilanın yerine dokunun. İğneyi sürükleyerek düzeltebilirsiniz.</p><div class="hrt hrt-f" id="yer-h"></div><details class="more-info" id="yer-k"><summary>Koordinat yapıştır</summary><label class="field"><span>Koordinat</span><input class="inp" id="fld-yer" name="yer" autocomplete="off" placeholder="38.91850, 27.83750" value="'+esc(v)+'"><span class="hint">Sokağı haritada bulamazsanız Google Haritalar’da yere sağ tıklayın, çıkan sayıları kopyalayıp buraya yapıştırın.</span></label></details></div></div>'}
 function yerKoy(v){const e=$('#fld-yer');if(!e)return;yerMesaj('');e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));yerGoster(false);if(!v)$('#yer-ac').focus()}
 function yerMesaj(m,kotu){const e=$('#yer-m');if(e){e.textContent=m;e.hidden=!m;e.classList.toggle('f-err',!!kotu)}}
 /* Telefonun konumu yalnızca bu düğmeye basınca bir kez okunur; iğne konur, kayıt Kaydet'e basınca olur */
@@ -4130,7 +4130,11 @@ function yerGoster(git){const e=$('#fld-yer');if(!e)return;const v=e.value.trim(
   if(!FH||!FH.h||!FH.el.isConnected)return;const {map,L}=FH.h;
   if(!y){if(FH.i){FH.i.remove();FH.i=null}return}
   if(FH.i)FH.i.setLatLng(y);else{FH.i=L.marker(y,{draggable:!e.disabled,autoPan:true,keyboard:false,icon:igne(L,'<span class="hrt-p"></span>')}).addTo(map);FH.i.on('dragend',()=>{const p=FH.i.getLatLng();yerKoy(yerYaz([p.lat,p.lng]))})}
-  if(git)map.setView(y,Math.max(map.getZoom(),16))}
+  if(git)map.setView(y,Math.max(map.getZoom(),16));yerAdYaz(v,y)}
+/* koordinat yerine yerin adı: durum yazısında ve iğnenin üstünde */
+async function yerAdYaz(v,y){const h=FH;let ad='';try{ad=await(await haritaYukle()).yerAdi(y)}catch(x){}
+  const e=$('#fld-yer');if(FH!==h||!h.i||!e||e.value.trim()!==v)return;$('#yer-d').textContent=ad||'İşaretlendi';
+  if(!ad)h.i.unbindTooltip();else if(h.i.getTooltip())h.i.setTooltipContent(esc(ad));else h.i.bindTooltip(esc(ad),{permanent:true,direction:'top',offset:[0,-38],className:'hrt-t'})}
 document.addEventListener('input',e=>{if(e.target.id==='fld-yer')yerGoster(true)});
 async function formHarita(kaydir){const w=$('#yer-w');if(!w)return;const dt=w.closest('details');if(dt)dt.open=true;w.hidden=false;$('#yer-ac').hidden=true;const el=$('#yer-h');
   if(kaydir){const f=w.closest('.yer-f');f.focus({preventScroll:true});f.scrollIntoView({block:'start'})}

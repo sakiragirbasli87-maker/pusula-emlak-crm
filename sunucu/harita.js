@@ -3,7 +3,7 @@ import { PMTiles } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 
-const DOSYA = 'harita/2026-12.pmtiles';
+const DOSYA = 'harita/2026-12b.pmtiles';
 // PMTiles 98. bayt: karelerin sıkıştırması. 1 (yok) yazılınca kitaplık kareyi açmaz; sıkıştırılmış hâliyle tarayıcıya geçer.
 class Depo {
   constructor(env) { this.env = env; }
