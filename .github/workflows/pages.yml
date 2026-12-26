@@ -1,6 +1,6 @@
-name: Siteyi yayınla (GitHub Pages)
+name: Taşındı sayfasını yayınla (GitHub Pages)
 
-# Kendiliğinden çalışmaz: yalnızca ortak site güncellenir (24 Aralık 2026)
+# Eski adreste uygulama yok, yalnızca tasindi/index.html durur (26 Aralık 2026). Elle çalıştırılır.
 on:
   workflow_dispatch:
 
@@ -24,7 +24,8 @@ jobs:
       - name: Site dosyalarını hazırla
         run: |
           mkdir -p _site
-          cp index.html uygulama/* _site/
+          cp tasindi/index.html _site/index.html
+          cp tasindi/index.html _site/404.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
