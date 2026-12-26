@@ -1326,6 +1326,28 @@ html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{co
 .hist .qa+.tl{margin-top:14px}.tl .act-row{padding:0;border:0}
 .yg-g h3{margin:0 0 4px;font-size:.86rem}
 @media (max-width:860px){.filt-area .adv-btn{display:none}.filt-area .adv-f,.filt-area .adv-f[hidden]{display:contents!important}}
+/* ince ayarlar: 19 küçük görünüm bulgusu */
+.mc-top b{min-width:min(100%,8rem)}.mc-top b,.pick .grow,.dialog .dlg-h,.kv-r dt{overflow-wrap:anywhere}
+.pop{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+html:root .panel .empty{box-shadow:none!important}
+.adv-f>.btn{justify-self:start}@media (min-width:1101px){.adv-f{grid-template-columns:minmax(0,1.35fr) minmax(0,1.15fr)}}
+.rp .hb{display:grid;grid-template-columns:minmax(90px,30%) minmax(0,1fr) auto;gap:8px 10px}.rp .hb-r{grid-column:1/-1;grid-template-columns:subgrid}.hb-l{white-space:normal;overflow-wrap:break-word}
+.panel .rows>.row>.chip{flex:none;min-width:76px;justify-content:center}
+.cal-body .cal-t{background-color:#EAEFF9}:root[data-theme="dark"] .cal-body .cal-t{background-color:#223456}
+.board .col .dcard,:root[data-theme="dark"] .board .col .dcard{border-radius:0!important}
+.col-sum i{font-style:normal}
+.hs-renk legend{padding:0}
+@media (min-width:861px){.task>.chip{min-width:8.4rem;justify-content:center}.board .col-sum span{display:block}.board .col-sum i{display:none}}
+@media (min-width:73.76em) and (max-width:89.99em){.board .col-h{min-height:2.9rem}}
+@media (max-width:860px){
+  .rp-d{display:grid;grid-template-columns:5.2rem auto;justify-content:start}
+}
+@media (max-width:600px){
+  #main:not([data-route="panel"]) .head .actions{flex:1 1 100%}#main:not([data-route="panel"]) .head .actions>:is(.btn,.mmenu){flex:1 1 auto}.head .actions>.btn{justify-content:center}.head .actions>.mmenu>summary{width:100%;justify-content:center}
+  #delzone:has([data-confirming]){flex:1 1 100%;margin:0;justify-content:flex-end}#delzone>[data-confirming]{flex:1 1 100%}
+  .d-tools>.btn{flex:1 1 auto;justify-content:center}
+  .dlg-f.esit>.btn{flex:1 1 auto;padding-inline:8px}.dlg-f.esit>.left{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -1821,7 +1843,7 @@ function vPanel(){
   return h;
 }
 const KPI_HREF={portfoy:'#portfoy',musteriler:'#musteriler',firsatlar:'#firsatlar',komisyon:'#raporlar',ajanda:'#ajanda'};
-function kpi(l,v,s,i){const hr=KPI_HREF[i]==='#raporlar'&&!yetkim().rapor?'':KPI_HREF[i];return (hr?'<a class="kpi kpi-link'+(i?' has-ic':'')+'" href="'+hr+'" aria-label="'+esc(l)+': '+esc(String(v).replace(/<[^>]*>/g,''))+' — aç">':'<div class="kpi'+(i?' has-ic':'')+'">')+(i?'<span class="kpi-ic">'+ic(i,20)+'</span>':'')+'<span class="label">'+l+'</span><span class="v">'+v+'</span><span class="s">'+s+'</span>'+(hr?'</a>':'</div>')}
+function kpi(l,v,s,i){const hr=KPI_HREF[i]==='#raporlar'&&!yetkim().rapor?'':KPI_HREF[i];return (hr?'<a class="kpi kpi-link'+(i?' has-ic':'')+'" href="'+hr+'" aria-label="'+esc(l)+': '+esc(String(v).replace(/<[^>]*>/g,''))+' — aç">':'<div class="kpi'+(i?' has-ic':'')+'">')+(i?'<span class="kpi-ic">'+ic(i,20)+'</span>':'')+'<span class="label">'+l+'</span><span class="v">'+String(v).replace(/ ₺/g,'\u00a0₺')+'</span><span class="s">'+s+'</span>'+(hr?'</a>':'</div>')}
 function taskSort(a,b){return (a.tarih||'').localeCompare(b.tarih||'')||(a.saat||'99').localeCompare(b.saat||'99')}
 function taskRowMini(t){
   const dd=daysFrom(t.tarih),dt=parseIso(t.tarih);
@@ -1867,7 +1889,7 @@ function vFirsatlar(){
   /* kaybedilenlerin tutarı ve komisyonu toplama girmez */
   const top=(ds,f)=>moneyC(ds.reduce((a,d)=>a+(d.asama==='Kaybedildi'?0:f(d)),0));
   const col=(key,title,color,ds,stageAttr)=>'<div class="col'+(ds.length?'':' is-empty')+'"'+(stageAttr?' data-stage="'+esc(stageAttr)+'"':'')+'><div class="col-h"><i style="background:'+color+'"></i><b>'+esc(title)+'</b><span class="num">'+ds.length+'</span></div>'+
-      (ds.length?'<div class="col-sum">'+top(ds,tTL)+(komGor()?' · kom. '+top(ds,kTL):'')+'</div>'+ds.map(d=>dcard(d,d.asama||'Yeni talep')).join(''):'<div class="col-empty">'+(q?'Aramaya uyan yok':'Bu aşamada fırsat yok')+'</div>')+'</div>';
+      (ds.length?'<div class="col-sum">'+top(ds,tTL)+(komGor()?'<span><i> · </i>kom. '+top(ds,kTL)+'</span>':'')+'</div>'+ds.map(d=>dcard(d,d.asama||'Yeni talep')).join(''):'<div class="col-empty">'+(q?'Aramaya uyan yok':'Bu aşamada fırsat yok')+'</div>')+'</div>';
   const q=lower(UI.q.firsatlar).trim(),ta=telArar(q),uyar=d=>{if(!q)return true;const c=byId('clients',d.musteriId),l=byId('listings',d.ilanId);
     return lower([d.baslik,d.not,relName('clients',d.musteriId),relName('listings',d.ilanId),l&&l.ilanNo,c&&c.tel,agentName(d.danismanId)].filter(Boolean).join(' ')).includes(q)||!!c&&ta(c.tel)};
   h+='<div class="toolbar"><label class="search">'+ic('search',16)+'<input class="inp" id="q-firsatlar" data-q="firsatlar" type="search" placeholder="Fırsat, müşteri, telefon, ilan…" value="'+esc(UI.q.firsatlar)+'" aria-label="Fırsatlarda ara"></label></div>';
@@ -2694,7 +2716,7 @@ function openCma(id){
     '<section class="vstack"><div class="panel-h"><h3>Emsaller</h3><div class="actions"><button class="btn sm" data-act="cma-suggest">Portföyden öner</button><button class="btn sm pri" data-act="cma-add">'+ic('plus',12)+'Emsal ekle</button></div></div><div class="tablewrap" id="cma-tbl"></div></section>'+
     '<details class="fsec-d"><summary>Pazarlama planı'+(CMA.plan.length?' ('+CMA.plan.length+' seçili)':'')+'</summary><p class="hint">Mal sahibine sunacağınız tanıtım adımları; rapora eklenir.</p><div class="plan">'+PLAN.map((p,i)=>'<label><input type="checkbox" class="check" id="pl-'+i+'" data-plan="'+esc(p)+'"'+(CMA.plan.includes(p)?' checked':'')+'>'+esc(p)+'</label>').join('')+'</div></details>'+
     (!SET.ofisAd?'<p class="hint">Raporda ofis adınızın ve iletişim bilgilerinizin görünmesi için “Ayarlar” bölümündeki ofis profilini doldurun.</p>':'')+'</div>'+
-    '<div class="dlg-f"><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn" data-act="cma-dl">Raporu indir</button>':'')+(canEdit(l)?'<button class="btn pri" data-act="cma-save">Analizi kaydet</button>':'')+'</div>';
+    '<div class="dlg-f esit"><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn" data-act="cma-dl">Raporu indir</button>':'')+(canEdit(l)?'<button class="btn pri" data-act="cma-save">Analizi kaydet</button>':'')+'</div>';
   openModal(html,'wide',{kind:'cma',id});cmaRefresh(true);
 }
 function cmaTable(){
@@ -2748,7 +2770,7 @@ function openSunum(cid){
   const rows=SUN.list.map(id=>{const l=byId('listings',id);return '<label class="pick"><input type="checkbox" class="check" id="pk-'+esc(id)+'" data-pick="'+esc(id)+'"'+(SUN.sel.has(id)?' checked':'')+'><span class="grow" style="min-width:0"><span style="display:block;font-weight:600">'+esc(l.baslik)+'</span><span class="hint">'+loc(l)+(l.oda?' · '+esc(l.oda):'')+'</span></span>'+(mset.has(id)?'<span class="chip ok">Eşleşiyor</span>':'')+'<b class="num">'+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık')+'</b></label>'}).join('');
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Alıcı sunumu</span><h2>'+esc(c.ad)+'</h2><p class="muted">Sunuma eklenecek ilanları seçin. Mal sahibi bilgileri ve iç notlar sunuma eklenmez.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b">'+(rows?'<div>'+rows+'</div>':'<div class="empty"><b>Sunulacak aktif '+want.toLocaleLowerCase('tr')+' ilan yok</b></div>')+'</div>'+
-    '<div class="dlg-f"><div class="left"><span class="hint" id="sun-n"></span></div><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn'+(BULUT.acik?'':' pri')+'" data-act="s-dl" id="sun-dl">Sunumu indir</button>':'')+(BULUT.acik?'<button class="btn pri" data-act="s-link" id="sun-link">Link gönder</button>':'')+'</div>',false,{kind:'sunum'});
+    '<div class="dlg-f esit"><div class="left"><span class="hint" id="sun-n"></span></div><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn'+(BULUT.acik?'':' pri')+'" data-act="s-dl" id="sun-dl">Sunumu indir</button>':'')+(BULUT.acik?'<button class="btn pri" data-act="s-link" id="sun-link">Link gönder</button>':'')+'</div>',false,{kind:'sunum'});
   updSun();
 }
 function updSun(){const n=SUN.sel.size,e=$('#sun-n'),b=$('#sun-dl');if(e)e.textContent=n+' ilan seçildi';if(b)b.disabled=!n;const k=$('#sun-link');if(k)k.disabled=!n}
@@ -3506,7 +3528,7 @@ function askSold(d,prev){
   openModal('<div class="dlg-h"><div class="grow"><span class="label">'+(won?'Fırsat kazanıldı':d.asama==='Kapora'?'Kapora alındı':'Fırsat kaybedildi')+'</span><h2>'+(yeni?'İlan '+ad+' olarak işaretlensin mi?':'Açık görevler kapatılsın mı?')+'</h2></div><button type="button" class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b vstack">'+(yeni?'<p>“'+esc(l.baslik)+'” şu an '+esc(simdi)+(yeni==='Aktif'?'.':' ve müşterilere önerilmeye devam ediyor.')+'</p>':'')+(won&&yeni&&digerF.length?'<p class="hint">Bu ilana bağlı '+digerF.length+' açık fırsat daha var; onları Fırsatlar’dan ayrıca kapatın.</p>':'')+
     (gn?(yeni?'<label class="chk"><input type="checkbox" class="check" id="sold-g" checked> <span><b>Bağlı açık görevleri de kapat ('+gn+')</b><span class="hint" style="display:block">'+ga+'</span></span></label>':'<p>Bu satışa bağlı '+gn+' görev hâlâ açık: '+ga+'</p>'):'')+'</div>'+
-    '<div class="dlg-f"><button type="button" class="btn" data-act="close">Şimdi değil</button><button type="button" class="btn pri" data-act="sold" data-id="'+esc(l?l.id:'')+'" data-v="'+yeni+'">'+(yeni?ad+' yap':'Görevleri kapat')+'</button></div>',true,{kind:'sold'});
+    '<div class="dlg-f esit"><button type="button" class="btn" data-act="close">Şimdi değil</button><button type="button" class="btn pri" data-act="sold" data-id="'+esc(l?l.id:'')+'" data-v="'+yeni+'">'+(yeni?ad+' yap':'Görevleri kapat')+'</button></div>',true,{kind:'sold'});
 }
 async function soldYap(t,id){
   const g=!$('#sold-g')||$('#sold-g').checked?SOLDT:[],v=t.dataset.v,st=modalState;t.disabled=true;let n=0;
@@ -4118,7 +4140,8 @@ function validateOfis(){const fm=$('#ofisfrm');const errs=[];const add=(el,msg)=
   return errs}
 
 /* ================= DETAY PENCERELERİ (ilan ve müşteri) ================= */
-const kv=(k,v)=>v===''||v==null?'':'<div class="kv-r"><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+/* “tarih · açıklama” tek parça durur; yoksa satırın aralığı çift boşluk gibi görünür */
+const kv=(k,v)=>v===''||v==null?'':'<div class="kv-r"><dt>'+k+'</dt><dd>'+(/^[^<]+ <span class="muted">· [^<]*<\/span>$/.test(v)?'<span>'+v+'</span>':v)+'</dd></div>';
 const kvList=items=>items?'<dl class="kv">'+items+'</dl>':'';
 /* Telefonda az bakılan bölümler kapalı başlar (KATA: açılanlar, pencere yeniden çizilince açık kalır); bilgisayarda her zamanki kutudur */
 const KATA=new Set(),dar=()=>matchMedia('(max-width:860px)').matches;
@@ -4251,7 +4274,7 @@ document.addEventListener('focusin',e=>{const el=e.target;if(!el.closest||!el.cl
 /* ================= LİSTE FİLTRELERİ, İLAN KARTI, GALERİ, OLAYLAR ================= */
 const EDIT_IC='<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13zM11.5 5.5l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 /* ikincil işlemler menüsü */
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('mmenu')||!d.open)return;const p=d.querySelector('.mmenu-p');p.style.translate='';const q=p.getBoundingClientRect(),w=document.documentElement.clientWidth,x=q.left<8?8-q.left:q.right>w-8?w-8-q.right:0;if(x)p.style.translate=x+'px 0'},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('mmenu')||!d.open)return;const p=d.querySelector('.mmenu-p');p.style.translate='';const q=p.getBoundingClientRect(),w=document.documentElement.clientWidth,k=w<=860?16:8,x=q.left<k?k-q.left:q.right>w-k?w-k-q.right:0;if(x)p.style.translate=x+'px 0'},true);
 function moreMenu(items){items=items.filter(Boolean);if(!items.length)return '';
   return '<details class="mmenu"><summary class="btn" aria-label="Diğer işlemler">Diğer işlemler<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary><div class="mmenu-p">'+items.join('')+'</div></details>'}
 const mItem=(act,label,extra)=>'<button type="button" class="mmenu-i" data-act="'+act+'"'+(extra||'')+'>'+label+'</button>';
@@ -4766,7 +4789,7 @@ function openSahibinden(id,gelen){
     '<label class="field"><span>İlan adresi</span><input class="inp" id="sb-url" type="url" inputmode="url" placeholder="https://www.sahibinden.com/ilan/…" autocomplete="off" value="'+esc(l&&l.portalSahibinden||'')+'"></label>'+
     '<label class="field"><span>İlan sayfasının metni</span><textarea class="inp" id="sb-text" rows="7" placeholder="İlan sayfasında Ctrl+A ve Ctrl+C yapıp buraya yapıştırın (Ctrl+V). Konum ve fotoğraf adresleri de alınır."></textarea><span class="hint">Tarayıcı güvenliği nedeniyle uygulama Sahibinden sayfasını kendisi açamaz; bu yüzden metni yapıştırmanız gerekir. Yalnızca adres girerseniz adresteki bilgiler (ilan no, işlem, oda, kategori) alınır.</span></label>'+
     (gelen?'</details>':'')+'<div id="sb-prev"></div><p class="hint">Fotoğraflar aktarılmaz; taslağı açıp “Fotoğraf ekle” ile yükleyebilirsiniz.</p></div>'+
-    '<div class="dlg-f"><button class="btn" data-act="close">Vazgeç</button><button class="btn" data-act="sb-read">Bilgileri oku</button><button class="btn pri" data-act="sb-add" id="sb-add" disabled>'+(l?'Taslağı güncelle':'Taslağa ekle')+'</button></div>',false,{kind:'sahibinden'});
+    '<div class="dlg-f esit"><button class="btn" data-act="close">Vazgeç</button><button class="btn" data-act="sb-read">Bilgileri oku</button><button class="btn pri" data-act="sb-add" id="sb-add" disabled>'+(l?'Taslağı güncelle':'Taslağa ekle')+'</button></div>',false,{kind:'sahibinden'});
   if(gelen){$('#sb-url').value=gelen.u;$('#sb-text').value=gelen.m;SBHTML=gelen.h;sbPreview();$('#sb-add').focus()}
 }
 function sbPreview(){const url=($('#sb-url')||{}).value||'',text=($('#sb-text')||{}).value||'';const box=$('#sb-prev');if(!box)return;const add=$('#sb-add');

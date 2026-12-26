@@ -34,7 +34,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
 
   await bolum('firma özeti', async () => {
     await git(y, 'panel'); const k = await y.evaluate(() => [...document.querySelectorAll('.firma .kpi')].map(x => x.querySelector('.label').textContent + '|' + x.querySelector('.v').textContent + '|' + x.querySelector('.s').textContent));
-    ok('dört özet', /^Alım\|1\|/.test(k[0]) && /^Satım\|1\|1 milyon ₺|^Satım\|1\|/.test(k[1]) && /^Komisyon\|30 bin ₺\|Ofis 12 bin ₺ · danışmanlar 18 bin ₺/.test(k[2]) && /^Yer gösterimi\|1\|/.test(k[3]), k);
+    ok('dört özet', /^Alım\|1\|/.test(k[0]) && /^Satım\|1\|1 milyon ₺|^Satım\|1\|/.test(k[1]) && /^Komisyon\|30 bin\s₺\|Ofis 12 bin ₺ · danışmanlar 18 bin ₺/.test(k[2]) && /^Yer gösterimi\|1\|/.test(k[3]), k);
     const t = await y.evaluate(() => [...document.querySelectorAll('.fz-l .chip')].map(x => x.textContent).sort().join()); ok('son işlemler', t === 'Alım,Gösterim,Satış', t); await y.screenshot({ path: CIK + '/yt-ozet.png' });
     await y.click('[data-act="fz"][data-v="yil"]'); ok('dönem değişir', /Geçen yıl: 0/.test(await y.textContent('.firma'))); await git(B, 'panel'); ok('danışmanda firma özeti yok', !await B.locator('.firma').count());
   });
