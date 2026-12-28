@@ -1,16 +1,16 @@
 // Pusula haritası: yalnızca harita açılınca yüklenir (index.html → haritaYukle). `npm run harita` ile uygulama/harita.js üretilir.
 import L from 'leaflet';
 import STIL from 'leaflet/dist/leaflet.css';
-import { leafletLayer, LineSymbolizer, PolygonSymbolizer, CenteredTextSymbolizer, LineLabelSymbolizer, exp } from 'protomaps-leaflet';
+import { leafletLayer, LineSymbolizer, PolygonSymbolizer, CenteredTextSymbolizer, CircleSymbolizer, GroupSymbolizer, OffsetTextSymbolizer, LineLabelSymbolizer, exp } from 'protomaps-leaflet';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import YERLER from './yerler.json';
 
-const KARE = '/api/harita/{z}/{x}/{y}?s=2'; // harita dosyası değişince s artar (tarayıcı kareleri bir ay saklar)
+const KARE = '/api/harita/{z}/{x}/{y}?s=3'; // harita dosyası değişince s artar (tarayıcı kareleri bir ay saklar)
 const YAZI = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 const RENK = {
-  light: { zemin: '#F1F3F6', yesil: '#D9EBD3', kurum: '#E7E4F2', sanayi: '#E9E7E3', su: '#B5D3EC', bina: '#DCE1E9', binaK: '#C6CEDA', kenar: '#CBD3DF', yol: '#FFFFFF', ana: '#FBE2A2', ray: '#A9B4C4', ad: '#1B2A41', adK: '#4E5D73', suAd: '#2F6C9E', nokta: '#5F4B8B' },
-  dark: { zemin: '#141F33', yesil: '#1C3532', kurum: '#262B47', sanayi: '#222B3B', su: '#173A5E', bina: '#22304A', binaK: '#2E3E5C', kenar: '#0E1727', yol: '#3A4A67', ana: '#6B5F3C', ray: '#50607C', ad: '#E8EDF5', adK: '#B4C0D2', suAd: '#8DBBE3', nokta: '#C3B4EA' },
+  light: { zemin: '#F1F3F6', yesil: '#D9EBD3', kurum: '#E7E4F2', sanayi: '#E9E7E3', su: '#B5D3EC', bina: '#DCE1E9', binaK: '#C6CEDA', kenar: '#CBD3DF', yol: '#FFFFFF', ana: '#FBE2A2', ray: '#A9B4C4', ad: '#1B2A41', adK: '#4E5D73', suAd: '#2F6C9E', nokta: '#5F4B8B', kamu: '#5F4B8B', saglik: '#B3261E', yeme: '#9A4B00', alis: '#1F5FA8', site: '#256B45' },
+  dark: { zemin: '#141F33', yesil: '#1C3532', kurum: '#262B47', sanayi: '#222B3B', su: '#173A5E', bina: '#22304A', binaK: '#2E3E5C', kenar: '#0E1727', yol: '#3A4A67', ana: '#6B5F3C', ray: '#50607C', ad: '#E8EDF5', adK: '#B4C0D2', suAd: '#8DBBE3', nokta: '#C3B4EA', kamu: '#C3B4EA', saglik: '#FFB1AA', yeme: '#F5BE82', alis: '#9CC7F5', site: '#93D6AE' },
 };
 const k = (...x) => (z, f) => x.includes(f.props.k);
 const w = (...d) => exp(1.55, d);
@@ -37,6 +37,12 @@ function katman(koyu) {
       ad(['mah'], 14, `600 13px ${YAZI}`, r.ad), ad(['koy'], 12, `600 12px ${YAZI}`, r.adK),
       { dataLayer: 'yol', minzoom: 15, filter: (z, f) => !!f.props.ad, symbolizer: new LineLabelSymbolizer({ labelProps: ['ad'], font: `500 12px ${YAZI}`, fill: r.adK, stroke: r.zemin, width: 3 }) },
       ad(['okul', 'hastane', 'cami', 'resmi', 'durak', 'park'], 16, `500 11px ${YAZI}`, r.nokta),
+      // Akhisar'ın iş yerleri ve tesisleri (harita/isyeri.py): z = adın görünmeye başladığı yakınlık; yer yoksa önemli olan kalır
+      ...['kamu', 'saglik', 'site', 'yeme', 'alis'].map(t => ({
+        dataLayer: 'yer', minzoom: 15, filter: (z, f) => f.props.k === t && z >= f.props.z, sort: (a, b) => a.z - b.z,
+        symbolizer: new GroupSymbolizer([new CircleSymbolizer({ radius: 3, fill: r[t], stroke: r.zemin, width: 1.5 }),
+          new OffsetTextSymbolizer({ labelProps: ['ad'], font: `500 11px ${YAZI}`, fill: r[t], stroke: r.zemin, width: 3, lineHeight: 1.2, maxLineChars: 18, offsetX: 6, offsetY: 4 })]),
+      })),
     ],
   });
 }

@@ -55,11 +55,11 @@ elif kat=='ad':
         if any(a==n.lower() and abs(h.x-g.x)<.03 and abs(h.y-g.y)<.03 for a,h in gor):continue
         gor.append((n.lower(),g));yaz(g,{'k':k,'ad':n},{'sehir':5,'ilce':8,'koy':11,'mah':12}[k])
     N={'okul':('elementary_school','middle_school','high_school','college_university'),'hastane':('hospital',),'cami':('muslim_place_of_worship',),'park':('park',),'resmi':('courthouse','police_station','fire_station'),'durak':('train_station',)}
-    gor=set()
+    gor=set();AK=next((from_wkb(p['geometry']) for p in pq.read_table(f'{on}-division_area.parquet').to_pylist() if p['subtype']=='county' and ad(p['names'])=='Akhisar'),None) # Akhisar'ın yerleri isyeri.py'den gelir
     for g,p in oku('place'):
         n=ad(p['names'])
         if not n or len(n)>42 or (p['confidence'] or 0)<.75:continue
         k=next((k for k,l in N.items() if p['basic_category'] in l),None)
         a=(n.lower(),round(g.x,3),round(g.y,3))
-        if k and a not in gor: gor.add(a);yaz(g,{'k':k,'ad':n},14)
+        if k and a not in gor and not(AK and AK.contains(g)): gor.add(a);yaz(g,{'k':k,'ad':n},14)
     print(len(gor),'nokta')
