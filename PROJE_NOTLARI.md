@@ -161,6 +161,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
 
 ## 7. Test yaklaşımı
 
+- **Kısa test** (28 Aralık; kullanıcı istedi): yazı, düğme ve görünüm gibi küçük işlerde yalnızca değişen yerin testleri ile temel kayıt testi (`kayit.e2e.cjs`) çalışır. Kayıtlara, yetkilere, eşitlemeye, veri yapısına ya da `sunucu/` klasörüne dokunan işlerde ve etkisi belirsiz olanlarda bütün testler çalışır.
 - Bulut oturumunda yüklü Playwright + Chromium ile.
 - Örnek veri `localStorage`'a `portfoy-masasi-v1` olarak yazılır; sayfa `file://` ile ya da kalıcılık gerekiyorsa sahte bir `http://pusula.test/` yolu üzerinden açılır.
 - Her değişiklikte: masaüstü 1366 px ve telefon (iPhone 13 / 360 px), açık ve koyu tema ekran görüntüsü; 360–1920 px yatay taşma kontrolü; ilgili akışın uçtan uca denenmesi.
