@@ -1003,6 +1003,8 @@ td.nw,.nw{white-space:nowrap}
 .g-grp{display:flex;flex-direction:column;gap:4px}
 .gv-wrap{padding:12px}
 #gv-c{max-height:min(48vh,480px)}
+.gv-g{display:grid;gap:16px}.gv-a .seg:has([data-act="g-tpl"]){display:grid;grid-template-columns:1fr 1fr}.gv-a{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:861px){.gv-g{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}#gv-c{max-height:min(62vh,620px)}}
 .cal-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .cal-bar .cal-nav{flex:0 1 auto}
 .cal-nav b{min-width:150px}
@@ -2851,65 +2853,85 @@ function plWa(){const c=byId('clients',PL.cid),n=PL.link.ilanlar.length;
   if(c)logPrompt('WhatsApp',{musteriId:c.id})}
 function openSunumGorunum(ids){const a=ids.filter(i=>{const l=byId('listings',i);return l&&canShare(l)});if(!a.length){toast('Yalnızca yayındaki ilanlar gösterilebilir.','bad');return}openLink('/sunum?i='+a.slice(0,20).map(encodeURIComponent).join(','))}
 
-/* ---------- paylaşım görseli ---------- */
+/* ---------- portföy kartı: müşteriye resim olarak gönderilir ---------- */
 const TPL=['Yeni portföy','Fiyat düştü','Satıldı','Kiralandı'];
 let GV=null;
 function prevPrice(l){const g=Array.isArray(l.fiyatGecmisi)?l.fiyatGecmisi:[];if(g.length<2)return 0;const a=num(g[g.length-2].fiyat),b=num(g[g.length-1].fiyat);return a>b?a:0}
 function openGorsel(id){
   const l=byId('listings',id);if(!l)return;
-  GV={id,fmt:'post',img:null,konum:{mahalle:true,ilce:true,il:true},tpl:l.durum==='Satıldı'?'Satıldı':l.durum==='Kiralandı'?'Kiralandı':prevPrice(l)?'Fiyat düştü':'Yeni portföy'};
-  const seg=(act,items,cur)=>'<div class="seg" role="group">'+items.map(([v,t])=>'<button data-act="'+act+'" data-v="'+esc(v)+'" aria-pressed="'+(v===cur)+'">'+esc(t)+'</button>').join('')+'</div>';
-  openModal('<div class="dlg-h"><div class="grow"><span class="label">Paylaşım görseli</span><h2>'+esc(l.baslik)+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b">'+(!SET.ofisAd&&!SET.danisman?'<div class="banner warn compact"><span class="grow"><b>Ofis adı girilmedi.</b> Görselde ofis bilgisi gösterilmiyor.</span><button class="btn sm" data-act="ofis" data-v="ofis">Ofis profilini aç</button></div>':'')+'<div class="toolbar"><div class="g-grp"><span class="label">İçerik türü</span>'+seg('g-tpl',TPL.map(t=>[t,t]),GV.tpl)+'</div><div class="g-grp"><span class="label">Boyut</span>'+seg('g-fmt',[['post','Gönderi 4:5'],['story','Hikâye 9:16']],GV.fmt)+'</div>'+(l.il||l.ilce||l.mahalle?'<div class="g-grp"><span class="label">Görünen konum</span><div class="seg" role="group">'+[['il','İl'],['ilce','İlçe'],['mahalle','Mahalle']].filter(([k])=>l[k]).map(([k,t])=>'<button data-act="g-kon" data-v="'+k+'" aria-pressed="true">'+t+'</button>').join('')+'</div></div>':'')+'<div class="g-grp"><span class="label">Fotoğraf</span><div class="tools">'+
-    '<button class="btn sm" data-act="g-photo">Fotoğraf ekle</button><button class="btn sm ghost" data-act="g-nophoto" hidden>Fotoğrafı kaldır</button><input type="file" id="gv-photo" accept="image/*" hidden></div></div></div>'+
-    '<div class="gv-wrap"><canvas id="gv-c" width="1080" height="1350" role="img" aria-label="Paylaşım görseli önizlemesi"></canvas></div><p class="hint">Fotoğraf yalnızca bu görsel için kullanılır, kaydedilmez.'+(dl?'':' Bu görünümde dosya indirme izni olmadığı için görsel indirilemez.')+'</p></div>'+
-    '<div class="dlg-f"><button class="btn" data-act="close">Kapat</button>'+(canShareFile()?'<button class="btn" data-act="g-share">Paylaş</button>':'')+(dl?'<button class="btn pri" data-act="g-dl">PNG indir</button>':'')+'</div>',false,{kind:'gorsel'});
-  const cvu=coverOf(l);if(cvu){const im=new Image();im.onload=()=>{if(GV&&GV.id===id&&!GV.img){GV.img=im;const b=$('[data-act="g-nophoto"]');if(b)b.hidden=false;drawGorsel()}};im.src=cvu}
+  GV={id,fmt:'post',gor:'acik',img:null,ek:[],konum:{mahalle:true,ilce:true,il:true},tpl:l.durum==='Satıldı'?'Satıldı':l.durum==='Kiralandı'?'Kiralandı':prevPrice(l)?'Fiyat düştü':'Yeni portföy'};
+  const pay=canShareFile(),dok=matchMedia('(hover:none)').matches; /* telefonda asıl düğme Paylaş, bilgisayarda indir ve kopyala */
+  const seg=(act,items,cur)=>'<div class="seg" role="group">'+items.map(([v,t])=>'<button data-act="'+act+'" data-v="'+esc(v)+'" aria-pressed="'+(v===cur)+'">'+esc(t)+'</button>').join('')+'</div>',grp=(t,h)=>'<div class="g-grp"><span class="label">'+t+'</span>'+h+'</div>';
+  openModal('<div class="dlg-h"><div class="grow"><span class="label">Portföy kartı</span><h2>'+esc(l.baslik)+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
+    '<div class="dlg-b">'+(!SET.ofisAd&&!SET.danisman?'<div class="banner warn compact"><span class="grow"><b>Ofis adı girilmedi.</b> Kartta ofis bilgisi gösterilmiyor.</span><button class="btn sm" data-act="ofis" data-v="ofis">Ofis profilini aç</button></div>':'')+
+    '<div class="gv-g"><div class="gv-wrap"><canvas id="gv-c" width="1080" height="1350" role="img" aria-label="Portföy kartı önizlemesi"></canvas></div><div class="gv-a">'+
+    grp('Kartın konusu',seg('g-tpl',TPL.map(t=>[t,t]),GV.tpl))+grp('Görünüm',seg('g-gor',[['acik','Açık'],['koyu','Koyu']],GV.gor))+grp('Boyut',seg('g-fmt',[['post','Gönderi 4:5'],['story','Hikâye 9:16']],GV.fmt))+
+    (l.il||l.ilce||l.mahalle?grp('Görünen konum','<div class="seg" role="group">'+[['il','İl'],['ilce','İlçe'],['mahalle','Mahalle']].filter(([k])=>l[k]).map(([k,t])=>'<button data-act="g-kon" data-v="'+k+'" aria-pressed="true">'+t+'</button>').join('')+'</div>'):'')+
+    grp('Fotoğraf','<div class="tools"><button class="btn sm" data-act="g-photo">Büyük fotoğrafı değiştir</button><button class="btn sm ghost" data-act="g-nophoto" hidden>Fotoğrafsız yap</button><input type="file" id="gv-photo" accept="image/*" hidden></div>')+
+    '<p class="hint">Kartta açık adres, mal sahibi, ada/parsel ve iç notlar yer almaz. Buradan eklenen fotoğraf kaydedilmez.'+(dl?'':' Bu görünümde dosya indirme izni olmadığı için kart indirilemez.')+'</p></div></div></div>'+
+    '<div class="dlg-f"><button class="btn" data-act="close">Kapat</button>'+(gKopyaVar()&&!(dok&&pay)?'<button class="btn" data-act="g-kop">Resmi kopyala</button>':'')+(dl?'<button class="btn'+(dok&&pay?'':' pri')+'" data-act="g-dl">Resmi indir</button>':'')+(pay?'<button class="btn'+(dok||!dl?' pri':'')+'" data-act="g-share">Paylaş</button>':'')+'</div>',false,{kind:'gorsel'});
+  const g=GV;fotos(l).slice(0,4).forEach((f,i)=>{const im=new Image();im.onload=()=>{if(GV!==g||g.bos)return;if(i)g.ek[i-1]=im;else if(!g.img){g.img=im;gFotoDugme()}drawGorsel()};im.src=blobUrl(f.id)});
   drawGorsel();
 }
-function loadPhoto(file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(!GV)return;GV.img=im;const b=$('[data-act="g-nophoto"]');if(b)b.hidden=false;drawGorsel()};im.onerror=()=>toast('Bu fotoğraf açılamadı.','bad');im.src=r.result};r.readAsDataURL(file)}
+function gFotoDugme(){const b=$('[data-act="g-nophoto"]');if(b)b.hidden=!GV.img}
+function loadPhoto(file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(!GV)return;GV.img=im;gFotoDugme();drawGorsel()};im.onerror=()=>toast('Bu fotoğraf açılamadı.','bad');im.src=r.result};r.readAsDataURL(file)}
 function rr(x,px,py,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(px,py,w,h,r);else{x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}}
-function fit(x,t,w){t=String(t||'');if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
-function wrapLines(x,t,w,max){const words=String(t||'').split(/\s+/).filter(Boolean),out=[];let cur='';words.forEach(wd=>{const n=cur?cur+' '+wd:wd;if(x.measureText(n).width<=w)cur=n;else{if(cur)out.push(cur);cur=wd}});if(cur)out.push(cur);if(out.length>max){const k=out.slice(0,max);k[max-1]=fit(x,k[max-1]+' '+out.slice(max).join(' '),w);return k}return out}
-async function drawGorsel(){
+function fit(x,t,w){t=String(t||'');if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t.trim()+'…'}
+function wrapLines(x,t,w,max){const words=String(t||'').split(/\s+/).filter(Boolean),out=[];let cur='';words.forEach(wd=>{const n=cur?cur+' '+wd:wd;if(x.measureText(n).width<=w)cur=n;else{if(cur)out.push(cur);cur=wd}});if(cur)out.push(cur);if(out.length>max){const k=out.slice(0,max);k[max-1]=fit(x,k[max-1]+' '+out.slice(max).join(' '),w);return k}return out.map(s=>fit(x,s,w))}
+/* İki rengin karşıtlığı (WCAG); ofis rengi açık seçilse de kartın yazıları okunur kalır */
+function karsit(a,b){const p=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)},m=p(a),n=p(b);return (Math.max(m,n)+.05)/(Math.min(m,n)+.05)}
+/* Müşteriye giden özellikler: ada/parsel yazılmaz (tam yeri gösterir) */
+function gSpecs(l){const g=grupOf(l),kat=l.kat?(/^\d+$/.test(l.kat)?l.kat+'. kat':l.kat):'',y=yasTxt(l),yas=y==='Sıfır'||!y?y:/^\d+$/.test(y)?y+' yıl':y;
+  return (g==='arazi'?[['Yüzölçümü',m2(l.yuzolcum)],['İmar',l.imar],['Tapu',l.tapu]]:g==='ticari'?[['Net alan',m2(l.net)],['Brüt alan',m2(l.brut)],['Bulunduğu kat',kat],['Bina yaşı',yas]]:[['Oda',l.oda],['Net alan',m2(l.net)],['Brüt alan',l.net&&l.oda&&kat&&yas?'':m2(l.brut)],['Bulunduğu kat',kat],['Bina yaşı',yas]]).filter(([,v])=>v).slice(0,4)}
+/* Kart aşağıdan yukarı kurulur: yazı ne kadar yer isterse fotoğraf kalanını alır */
+function drawGorsel(){
   const cv=$('#gv-c');if(!cv||!GV)return;const l=byId('listings',GV.id);if(!l)return;
+  const hik=GV.fmt==='story',W=1080,H=hik?1920:1350,K=36,M=64,IW=W-2*M,c=ofisColor(),koyu=GV.gor==='koyu';cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const R=koyu?{z:'#101B2E',y:'#F4F7FC',s:'#AEBBD0',c:'#2B3A55',k:'#18263F'}:{z:'#FFFFFF',y:'#14233C',s:'#55647B',c:'#DDE3EC',k:'#F2F5FA'};
+  const ustu=karsit(c,'#ffffff')>=4.5?'#ffffff':'#14233C',vurgu=karsit(c,R.z)>=4.5?c:R.y,kapandi=GV.tpl==='Satıldı'||GV.tpl==='Kiralandı';
+  const F=(w,s)=>{x.font=w+' '+s+'px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'},ara=v=>{if('letterSpacing' in x)x.letterSpacing=v+'px'};
+  const yaz=(t,px,py,w,s,renk,en)=>{F(w,s);x.fillStyle=renk;const u=en?fit(x,t,en):t;x.fillText(u,px,py);return x.measureText(u).width},sigdir=(t,w,s,en,enAz)=>{for(;s>enAz;s-=2){F(w,s);if(x.measureText(t).width<=en)break}return s};
+  x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle=R.z;x.fillRect(0,0,W,H);
 
-  if(!GV||!$('#gv-c'))return;
-  const W=1080,H=GV.fmt==='story'?1920:1350,M=80,c=ofisColor();cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  x.fillStyle=c;x.fillRect(0,0,W,H);
-  if(GV.img){const ph=Math.round(H*(GV.fmt==='story'?0.5:0.48)),im=GV.img,s=Math.max(W/im.width,ph/im.height),w=im.width*s,h=im.height*s;
-    x.save();x.beginPath();x.rect(0,0,W,ph);x.clip();x.drawImage(im,(W-w)/2,(ph-h)/2,w,h);x.restore();
-    const g=x.createLinearGradient(0,ph-280,0,ph);g.addColorStop(0,hexA(c,0));g.addColorStop(1,c);x.fillStyle=g;x.fillRect(0,ph-280,W,281);
-  }else{
-    const g=x.createRadialGradient(W*.85,H*.1,0,W*.85,H*.1,W);g.addColorStop(0,'rgba(255,255,255,.30)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
-    const g2=x.createRadialGradient(W*.1,H*.95,0,W*.1,H*.95,W*.8);g2.addColorStop(0,'rgba(0,0,0,.22)');g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,W,H);
-    const sc=GV.fmt==='story'?1.5:1.1;x.save();x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=30;x.lineJoin='round';x.translate(W-M-460*sc+40,M+130);x.scale(sc,sc);drawCatIcon(x,grupOf(l));x.restore();
-  }
-  if('letterSpacing' in x)x.letterSpacing='2px';
-  const pill=(txt,px,py,fill,color,stroke)=>{x.font='700 30px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';const w=x.measureText(txt).width+56,h=64;rr(x,px,py,w,h,32);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=3;x.stroke()}x.fillStyle=color;x.textBaseline='middle';x.fillText(txt,px+28,py+h/2+2);x.textBaseline='alphabetic';return w};
-  x.save();x.shadowColor='rgba(0,0,0,.22)';x.shadowBlur=24;const bw=pill(GV.tpl.toLocaleUpperCase('tr'),M,M,'rgba(255,255,255,.95)',c);x.restore();
-  pill((l.tur||'Satılık').toLocaleUpperCase('tr'),M+bw+16,M,'rgba(0,0,0,.22)','#fff','rgba(255,255,255,.7)');
-  if('letterSpacing' in x)x.letterSpacing='0px';
-  x.textAlign='left';let y=H-M;
-  if(SET.belge){x.font='500 24px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.62)';x.fillText(fit(x,'Taşınmaz Ticareti Yetki Belgesi No: '+SET.belge,W-2*M),M,y);y-=46}
-  x.font='700 32px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='#fff';if(SET.ofisAd||SET.danisman)x.fillText(fit(x,SET.ofisAd||SET.danisman,SET.tel?W-2*M-360:W-2*M),M,y);
-  if(SET.tel){x.textAlign='right';x.font='600 32px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillText(SET.tel,W-M,y);x.textAlign='left'}
-  y-=58;x.fillStyle='rgba(255,255,255,.35)';x.fillRect(M,y,W-2*M,2);y-=60;
-  const specs=specsOf(l).filter(([k,v])=>v).map(([k,v])=>k==='Oda'?v:k==='Kat'?'Kat '+v:k==='Yaş'?(v==='Sıfır'?'Sıfır bina':v+' yaşında'):k==='Net'?v:k+' '+v);
-  if(specs.length){x.font='600 36px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.92)';x.fillText(fit(x,specs.join('   ·   '),W-2*M),M,y);y-=80}
-  const pr=moneyU(num(l.fiyat),l.paraBirimi);x.font='700 112px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='#fff';x.fillText(pr,M,y);
-  if(l.tur==='Kiralık'){const pw=x.measureText(pr).width;x.font='600 44px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillText(' / ay',M+pw,y)}
-  y-=120;
-  const old=GV.tpl==='Fiyat düştü'?prevPrice(l):0;
-  if(old){x.font='600 46px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.7)';const ot=moneyU(old,l.paraBirimi);x.fillText(ot,M,y);x.fillRect(M,y-17,x.measureText(ot).width,4);y-=76}
-  const lc=['mahalle','ilce','il'].filter(k=>GV.konum[k]).map(k=>l[k]).filter(Boolean).join(', ');
-  if(lc){x.font='600 40px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='rgba(255,255,255,.88)';x.fillText(fit(x,lc,W-2*M),M,y);y-=80}
-  x.font='700 70px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';x.fillStyle='#fff';const lines=wrapLines(x,l.baslik,W-2*M,3);for(let i=lines.length-1;i>=0;i--){x.fillText(lines[i],M,y);y-=82}
+  // iletişim şeridi
+  const ben=(BULUT.acik&&myAgent())||{},ofis=SET.ofisAd||'',kisi=ben.ad||SET.danisman||'',unvan=ben.ad?ben.unvan||'':SET.unvan||'',tel=ben.tel||SET.tel||'',sh=hik?250:170,sy=H-sh,ort=sy+(hik?100:sh/2);
+  x.fillStyle=c;x.fillRect(0,sy,W,sh);
+  let telW=0;if(tel){F(700,40);telW=x.measureText(tel).width+92;x.fillStyle=ustu;rr(x,W-M-telW,ort-42,telW,84,42);x.fill();x.save();x.translate(W-M-telW+28,ort-15);x.scale(1.25,1.25);x.fillStyle=c;x.fill(new Path2D('M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'));x.restore();yaz(tel,W-M-telW+66,ort+14,700,40,c)}
+  const solW=IW-(telW?telW+32:0),alt=[ofis&&kisi&&kisi!==ofis?[kisi,unvan].filter(Boolean).join(' · '):unvan,SET.belge?'Yetki Belgesi No: '+SET.belge:''].filter(Boolean),ust=ofis||kisi;
+  if(ust){let y=ort-(alt.length*36)/2+14;yaz(ust,M,y,700,sigdir(ust,700,40,solW,30),ustu,solW);alt.forEach((t,i)=>{y+=i?34:38;x.globalAlpha=.88;yaz(t,M,y,500,i||t.startsWith('Yetki')?23:27,ustu,solW);x.globalAlpha=1})}
+
+  // özellik kutuları
+  let y=sy-(hik?56:40);const sp=gSpecs(l);
+  if(sp.length){const h=hik?128:112,g=14,w=(IW-g*(sp.length-1))/sp.length;y-=h;sp.forEach(([k,v],i)=>{const px=M+i*(w+g);x.fillStyle=R.k;rr(x,px,y,w,h,20);x.fill();const b=sigdir(v,700,36,w-40,24);yaz(k,px+20,y+h/2-14,500,23,R.s,w-40);yaz(v,px+20,y+h/2+30,700,b,R.y,w-40)});y-=hik?52:40}
+  // fiyat
+  const f=num(l.fiyat),pr=f?moneyU(f,l.paraBirimi):'Fiyat için arayın',ay=f&&l.tur==='Kiralık'?' / ay':'',eski=GV.tpl==='Fiyat düştü'?prevPrice(l):0,eskiT=eski?moneyU(eski,l.paraBirimi):'';
+  F(600,38);const eskiW=eski?x.measureText(eskiT).width+36:0,ayW=ay?100:0,ps=sigdir(pr,800,f?(hik?100:88):60,IW-eskiW-ayW,44);
+  {const w=yaz(pr,M,y,800,ps,vurgu);if(ay)yaz(ay,M+w,y,600,38,R.s);if(eski){const ex=M+w+ayW+36,ew=yaz(eskiT,ex,y,600,38,R.s);x.fillStyle=R.s;x.fillRect(ex-3,y-14,ew+6,4)}}
+  y-=ps*.78+(hik?56:42);
+  // başlık ve konum
+  F(700,hik?58:50);const satir=wrapLines(x,l.baslik,IW,2),lh=hik?68:59;for(let i=satir.length-1;i>=0;i--){yaz(satir[i],M,y,700,hik?58:50,R.y);y-=lh}
+  const lc=['mahalle','ilce','il'].filter(k=>GV.konum[k]&&l[k]).map(k=>l[k]).join(', ');
+  if(lc){y-=6;x.save();x.translate(M-3,y-28);x.scale(1.7,1.7);x.fillStyle=vurgu;x.fill(new Path2D('M10 18s-5.5-5.2-5.5-9.3a5.5 5.5 0 0 1 11 0C15.5 12.8 10 18 10 18zm0-7.4a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'),'evenodd');x.restore();yaz(lc,M+38,y,600,32,R.s,IW-38);y-=32}
+
+  // fotoğraflar
+  const alt2=y-(hik?44:30),ek=GV.img?GV.ek.filter(Boolean).slice(0,3):[],th=ek.length?(hik?210:156):0,g=14,hh=alt2-K-(th?th+g:0);
+  const foto=(im,px,py,w,h,r)=>{const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;x.save();rr(x,px,py,w,h,r);x.clip();x.imageSmoothingQuality='high';if(kapandi&&'filter' in x)x.filter='grayscale(.75)';x.drawImage(im,px+(w-iw)/2,py+(h-ih)/2,iw,ih);x.restore()},PW=W-2*K;
+  if(GV.img)foto(GV.img,K,K,PW,hh,36);
+  else{x.save();rr(x,K,K,PW,hh,36);x.clip();const gr=x.createLinearGradient(K,K,W-K,K+hh);gr.addColorStop(0,c);gr.addColorStop(1,'#14233C');x.fillStyle=gr;x.fillRect(K,K,PW,hh);const o=hh*.55/400;x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=14;x.lineJoin='round';x.translate(W/2-230*o,K+hh/2-190*o);x.scale(o,o);drawCatIcon(x,grupOf(l));x.restore()}
+  ek.forEach((im,i)=>{const w=(PW-g*(ek.length-1))/ek.length;foto(im,K+i*(w+g),K+hh+g,w,th,24)});
+  // etiketler
+  const ey=K+(hik?96:28);let ex=K+28;ara(1.5);
+  [[(l.tur||'Satılık').toLocaleUpperCase('tr'),c,ustu]].concat(kapandi?[]:[[GV.tpl.toLocaleUpperCase('tr'),'#FFFFFF','#14233C']]).forEach(([t,zemin,renk])=>{F(700,27);const w=x.measureText(t).width+52;x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=18;x.fillStyle=zemin;rr(x,ex,ey,w,60,30);x.fill();x.restore();yaz(t,ex+26,ey+40,700,27,renk);ex+=w+12});
+  if(kapandi){const t=GV.tpl.toLocaleUpperCase('tr');ara(8);F(800,96);const w=x.measureText(t).width+112,py=K+hh/2-86;x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=40;x.fillStyle=c;rr(x,(W-w)/2,py,w,172,28);x.fill();x.restore();yaz(t,(W-w)/2+60,py+120,800,96,ustu)}
+  ara(0);
 }
 const gName=()=>{const l=byId('listings',GV.id);return slug((l&&l.baslik)||'ilan')+'-'+slug(GV.tpl)+'-'+(GV.fmt==='story'?'hikaye':'gonderi')+'.png'};
 const gBlob=()=>new Promise(r=>$('#gv-c').toBlob(r,'image/png'));
 async function gDownload(){if(!$('#gv-c')||!GV)return;const n=gName(),b=await gBlob();if(b)saveFile(n,b)}
 /* Telefonun paylaş menüsü (WhatsApp, Instagram…); dosya paylaşamayan tarayıcıda düğme çıkmaz */
+const gKopyaVar=()=>!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+/* WhatsApp Web'e yapıştırmak için; söz verilen resim Safari'de de tıklama izniyle kopyalanır */
+async function gKopya(){if(!$('#gv-c')||!GV)return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':gBlob()})]);toast('Kart kopyalandı; mesaja yapıştırabilirsiniz')}catch(e){toast('Kopyalanamadı; resmi indirip gönderin.','bad')}}
 function canShareFile(){try{return !!navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})}catch(e){return false}}
 async function gShare(){if(!$('#gv-c')||!GV)return;const n=gName(),b=await gBlob();if(!b)return;try{await navigator.share({files:[new File([b],n,{type:'image/png'})]})}catch(e){if(e&&e.name!=='AbortError')toast('Paylaşılamadı; görseli indirip gönderin.','bad')}}
 
@@ -4294,7 +4316,7 @@ function listingDetail(r){
   const m=mapUrl(r);const links=(m?'<a class="lnk" href="'+esc(m)+'" target="_blank" rel="noopener">Haritada aç</a>':'')+PORTALS.filter(([k])=>safeUrl(r[k])).map(([k,l])=>'<a class="lnk" href="'+esc(safeUrl(r[k]))+'" target="_blank" rel="noopener">'+l+'</a>').join('');
   /* Sahibinden taslağı: konumu eksikse saklanan metinden, metin yoksa ilandan yeniden */
   const sb=r.kaynakPortal!=='Sahibinden'||!canEdit(r)?'':!r.sbMetin?'<button type="button" class="btn sm" data-act="sb-open" data-id="'+id+'">Sahibinden’den yeniden aktar</button>':!r.il||!r.ilce||!r.mahalle||Object.keys(sbFill(r,sbParse(r.portalSahibinden||'',r.sbMetin,''))).length?'<button type="button" class="btn sm" data-act="sb-reread" data-id="'+id+'">Sahibinden metnini yeniden oku</button>':'';
-  const tools='<div class="d-tools">'+sb+(canEdit(r)?'<button type="button" class="btn sm" data-act="yer-isaretle" data-id="'+id+'">'+(yerOku(r.yer)?'Haritadaki yerini düzelt':'Haritadan konum seç')+'</button>':'')+(canWrite?'<button class="btn sm" data-act="newtask" data-l="'+id+'">Görev ekle</button>':'')+'<button class="btn sm" data-act="cma" data-id="'+id+'">Pazar analizi</button><button class="btn sm" data-act="gorsel" data-id="'+id+'">Paylaşım görseli</button>'+(canShare(r)?'<button class="btn sm" data-act="paylas" data-id="'+id+'">Müşteriye link gönder</button><button class="btn sm" data-act="sunum-ac" data-id="'+id+'">Sunum görünümü</button>':'')+'</div>';
+  const tools='<div class="d-tools">'+sb+(canEdit(r)?'<button type="button" class="btn sm" data-act="yer-isaretle" data-id="'+id+'">'+(yerOku(r.yer)?'Haritadaki yerini düzelt':'Haritadan konum seç')+'</button>':'')+(canWrite?'<button class="btn sm" data-act="newtask" data-l="'+id+'">Görev ekle</button>':'')+'<button class="btn sm" data-act="cma" data-id="'+id+'">Pazar analizi</button><button class="btn sm" data-act="gorsel" data-id="'+id+'">Portföy kartı</button>'+(canShare(r)?'<button class="btn sm" data-act="paylas" data-id="'+id+'">Müşteriye link gönder</button><button class="btn sm" data-act="sunum-ac" data-id="'+id+'">Sunum görünümü</button>':'')+'</div>';
   const o=byId('clients',r.sahipId),ara=o?phoneActs(o.tel,{musteriId:o.id,ilanId:r.id}):r.sahipTel?phoneActs(r.sahipTel,{ilanId:r.id}):'';
   const ozet='<div class="d-hero"><div class="d-main"><div class="big-price">'+moneyU(num(r.fiyat),r.paraBirimi)+(r.tur==='Kiralık'?' <small class="muted">/ ay</small>':'')+'</div><p class="muted">'+loc(r)+(m2Fiyat(r)?' · '+m2Fiyat(r)+' / '+(g==='arazi'?'m²':'net m²'):'')+'</p>'+(ara?'<div class="d-contact d-sahip">'+kvList(kv('Mal sahibi'+(o||r.sahipAd?' · '+esc(o?o.ad:r.sahipAd):''),ara))+'</div>':'')+(links?'<div class="d-links">'+links+'</div>':'')+'</div>'+tools+'</div>'+factsHtml(specsOf(r));
   const gal=galHtml(r);
@@ -4463,7 +4485,7 @@ function cmaEditor(){const i=CMA.edit;const e=i!=null&&CMA.ems[i];if(!e)return '
     '<label class="field"><span>Fiyat (₺)</span><input class="inp num money" id="'+id+'fiyat" data-em="'+i+'" data-k="fiyat" inputmode="decimal" value="'+esc(e.fiyat===''||e.fiyat==null?'':moneyInput(e.fiyat))+'"></label><label class="field"><span>Alan (m²)</span><input class="inp num" id="'+id+'net" data-em="'+i+'" data-k="net" inputmode="decimal" value="'+esc(numInput(e.net))+'"></label><div class="field"><span>₺/m²</span><b class="num cma-ppm" id="'+id+'ppm">'+ppmTxt(e)+'</b></div></div>'+
     '<div class="cma-ed-f"><button type="button" class="btn sm pri" data-act="cma-ed-done">Tamam</button></div></div>'}
 
-/* ---------- paylaşım görseli: kategoriye uygun simge ---------- */
+/* ---------- portföy kartı: kategoriye uygun simge ---------- */
 function drawCatIcon(x,g){x.beginPath();
   if(g==='arazi'){x.rect(0,120,460,280);x.moveTo(0,260);x.lineTo(460,260);x.moveTo(230,120);x.lineTo(230,400);x.moveTo(330,120);x.lineTo(330,20);x.lineTo(420,50);x.lineTo(330,80)}
   else if(g==='ticari'){x.rect(20,150,420,250);x.moveTo(0,150);x.lineTo(40,40);x.lineTo(420,40);x.lineTo(460,150);x.closePath();x.moveTo(170,400);x.lineTo(170,260);x.lineTo(290,260);x.lineTo(290,400)}
@@ -4545,9 +4567,9 @@ document.addEventListener('click',async e=>{
   else if(a==='cma-save'){await cmaSave()}
   else if(a==='cma-dl'&&CMA){const l=byId('listings',CMA.id);if(l)saveFile('pazar-analizi-'+slug(l.baslik)+'.html',reportHtml(l,CMA.ems,PLAN.filter(p=>CMA.plan.includes(p))))}
   else if(a==='gorsel'){openGorsel(id)}
-  else if((a==='g-tpl'||a==='g-fmt')&&GV){if(a==='g-tpl')GV.tpl=t.dataset.v;else GV.fmt=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));drawGorsel()}
+  else if((a==='g-tpl'||a==='g-fmt'||a==='g-gor')&&GV){GV[a.slice(2)]=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));drawGorsel()}
   else if(a==='g-photo'){const f=$('#gv-photo');if(f)f.click()}
-  else if(a==='g-nophoto'&&GV){GV.img=null;t.hidden=true;drawGorsel()}
+  else if(a==='g-nophoto'&&GV){GV.img=null;GV.ek=[];GV.bos=true;t.hidden=true;drawGorsel()}
   else if(a==='g-dl'){gDownload()}
   else if(a==='sunum'){openSunum(id)}
   else if(a==='paylas'){openPaylas([id])}
@@ -4560,6 +4582,7 @@ document.addEventListener('click',async e=>{
   else if(a==='pl-wa'&&PL){plWa()}
   else if(a==='pl-gor'&&PL){openLink(plUrl(PL.link.id))}
   else if(a==='g-kon'&&GV){GV.konum[t.dataset.v]=!GV.konum[t.dataset.v];t.setAttribute('aria-pressed',String(GV.konum[t.dataset.v]));drawGorsel()}
+  else if(a==='g-kop'){await gKopya()}
   else if(a==='g-share'){await gShare()}
   else if(a==='s-dl'&&SUN){const c=byId('clients',SUN.cid);if(c&&SUN.sel.size){const ids=SUN.list.filter(x=>SUN.sel.has(x));t.disabled=true;const cov=await sunumCovers(ids);t.disabled=false;saveFile('alici-sunumu-'+slug(c.ad)+'.html',sunumHtml(c,ids,cov))}}
   else if(a==='import'){openImport(col)}
