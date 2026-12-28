@@ -84,6 +84,7 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 **Kayıt kuralları**
 - Silme yumuşaktır: `silindi: true` → çöp kutusu, 30 gün geri alınabilir.
 - Her kayıtta `olusturma`, `olusturan`, `guncelleme`, `guncelleyen`.
+- Taslak penceresinin altında Düzenle'nin yanında **Kaydet** vardır (`tas-ok`): kayıt zaten yazılıdır, düğme pencereyi kapatıp “Taslak kaydedildi” der; portföye yayınlamaz.
 - Taslak ilanlar: `listings` içinde `taslak: true`. Veri katmanında ayrı tutulur (`DRAFT`); Portföy, eşleştirme, Panel ve raporlarda görünmez.
 - İlan geçmişleri: `fiyatGecmisi` [{tarih, fiyat}], `durumGecmisi` [{tarih, durum, kim}] — durumlar: Taslak, Aktif, Opsiyonlu, Satıldı, Kiralandı, Pasif. Ekranda Aktif “Yayında”, Opsiyonlu “Rezerve” yazılır (`durAd`); kayıttaki değer değişmez.
 - Fırsat aşama geçmişi: `asamaGecmisi` [{asama, tarih}].
