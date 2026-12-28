@@ -324,7 +324,9 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   2. Müşterisi seçili gösterim görevi tamamlanınca `gosSor` “Müşteri ilgilendi mi?” diye sorar (`gosPlan`, `gosYaz`). Beğendi → Gösterim, Teklif verecek → Teklif; aynı müşteri ve ilanın açık takibi varsa ilerler, yoksa açılır, hiç geri gitmez. Kararsız ve Beğenmedi yalnızca geçmişe yazılır. Taslak, fiyatsız ya da satılmış ilana takip açılmaz. ✕ hiçbir şey yazmaz.
   3. Ajanda satırında müşteri ve ilan adı, Ara, WhatsApp, Yol tarifi, Yarına ertele (`gorevKisi`, `gorevIs`, `ertele`). Müşteri seçili değilse ilanın mal sahibi aranır.
   4. Raporlar “Kısaca” ile başlar (`rpOzet`); dönem bir öncekinin aynı günleriyle karşılaştırılır (`oncekiDonem`), yarım ay tam ayla kıyaslanmaz.
-  5. Kalıcı test: `testler/satis.e2e.cjs`.
+  5. Ajanda süzgeci (`ajSuz`, `ajGorev`; `UI.f.ajDan`, `UI.f.ajTur`): danışman ve tür; Liste, Hafta ve Ay'da geçerli. Ekip genelindeki danışman seçiminden ayrıdır, o seçiliyken danışman kutusu çıkmaz. Takvime ve CSV'ye aktarma süzgece bakmaz.
+  6. Raporlar › “Portföy durumu” (`rpPortfoy`): seçili döneme değil bugüne bakar, yalnızca Aktif ilanlar. Satılıkta 90, kiralıkta 30 günden uzun; en az 14 gün yayında olup gösterilmemiş ve planlı gösterimi olmayan; pazar analizinin %12 ya da aynı ilçedeki en az 4 benzer ilanın %25 üzerinde. Arazide yalnızca pazar analizi. Kısıtlı danışmana başkasının ilanı için “gösterilmedi” denmez, çünkü o gösterimler ona gönderilmez.
+  7. Kalıcı testler: `testler/satis.e2e.cjs`, `testler/portfoy-durum.e2e.cjs`.
 
 ---
 

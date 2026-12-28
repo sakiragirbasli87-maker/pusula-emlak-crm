@@ -1325,6 +1325,9 @@ html:root[data-theme="light"] .set-nav .set-tabs button[aria-selected="true"]{co
 @media (max-width:860px){.task>.t-act{grid-column:1/-1;grid-row:3}.t-act .btn.sm{min-height:44px}}@media (max-width:389px){.t-act .btn.sm{padding-inline:5px;min-width:44px}.t-act,.t-act .pacts{gap:4px}}
 .gos-s{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gos-s .btn{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;height:auto;min-height:64px;padding:12px 14px;text-align:left;white-space:normal;border-radius:var(--r-md)}.gos-s .hint{font-weight:400}
 .rp-oz{gap:8px}.rp-oz p{margin:0}.rp-oz .rp-b{font-size:1.2rem;font-weight:700;color:var(--fg-strong);line-height:1.35}.rp-oz .art{color:var(--ok)}.rp-oz .azal{color:var(--bad)}
+.aj-f{display:flex;flex-wrap:wrap;gap:8px}.aj-f select.inp{width:auto;max-width:15rem;min-height:40px;text-overflow:ellipsis}.cal-bar .aj-f{flex:1 1 100%}
+@media (max-width:860px){.aj-f{flex:1 1 100%}.aj-f select.inp{flex:1 1 0;min-width:0;min-height:44px;padding-inline:10px 2px}.aj-f .btn{min-height:44px}}
+.rp-pf p{margin:0}.rpp-s,.rpp-n{display:flex;flex-wrap:wrap;gap:6px}.rpp-n{margin-top:6px}.rpp-n .chip{white-space:normal}.rpp-s .btn[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent);border-color:var(--accent)!important}.rp-pf .row>.linkish{display:block;width:100%}@media (max-width:860px){.rpp-s .btn{min-height:44px}}
 .dlg-h{max-height:40dvh;overflow-y:auto}.dlg-h>[data-act="close"]{position:sticky;top:0}
 @media (max-width:600px){.act-row{flex-wrap:wrap;align-items:center;row-gap:2px}.act-row>.grow{order:3;flex-basis:100%}.act-row>.btn{margin-left:auto}.ob-step .grow{flex-basis:calc(100% - 46px)}.ob-step>.chip{margin-left:46px}}
 #main .tablewrap:not(.flat,.mtable) td .t{min-width:170px}
@@ -1952,20 +1955,26 @@ async function moveDeal(id,stage){
 }
 
 /* ---------- AJANDA ---------- */
+/* Yalnızca Ajanda'yı daraltır; ekip genelindeki danışman seçimi (UI.f.danisman) ayrıdır */
+const ajDan=()=>{const d=UI.f.ajDan;return d&&!UI.f.danisman&&(d==='_none'||agent(d))?d:''};
+const ajGorev=()=>{const d=ajDan(),t=UI.f.ajTur;return !d&&!t?D.tasks:D.tasks.filter(x=>(!t||x.tur===t)&&(!d||(d==='_none'?!agent(x.danismanId):x.danismanId===d)))};
+function ajSuz(){
+  const kim=TEAM.filter(a=>D.tasks.some(t=>t.danismanId===a.id)||a.id===UI.f.ajDan),bos=D.tasks.some(t=>!agent(t.danismanId)),var2=!UI.f.danisman&&(kim.length+(bos?1:0)>1||ajDan());
+  return '<div class="aj-f" role="group" aria-label="Görev süzgeci">'+(var2?sel('aj-dan','ajDan',kim.map(a=>[a.id,a.ad]).concat(bos||UI.f.ajDan==='_none'?[['_none','Atanmamış']]:[]),'Danışman'):'')+sel('aj-tur','ajTur',SCHEMA.tasks.find(f=>f.k==='tur').o,'Görev türü')+(ajDan()||UI.f.ajTur?'<button type="button" class="btn" data-act="aj-tem">Temizle</button>':'')+'</div>'}
 function vAjanda(){
   let h=head('Ajanda','Gösterimler, aramalar ve tapu randevuları',moreMenu([dl?mItem('ics-all','Açık görevleri takvime aktar (.ics)'):'',dl&&yetkim().csv?mItem('csv','CSV indir',' data-col="tasks"'):''])+addBtn('tasks','Yeni görev')),bitti='<button class="btn aj-bitti" data-act="togdone" aria-pressed="'+UI.showDone+'">'+'<span>Tamamlananlar<span class="tl-g">'+(UI.showDone?'ı gizle':'ı göster')+'</span></button>';
   if(!allLoaded())return h+'<div class="toolbar">'+calSeg()+'</div>'+loadingBox();
-  if(UI.cal==='hafta'||UI.cal==='ay'){const [nav,v]=UI.cal==='hafta'?vWeek():vMonth();return h+'<div class="cal-bar">'+calSeg()+nav+bitti+'</div>'+v}
-  h+='<div class="toolbar">'+calSeg()+bitti+'</div>';
+  if(UI.cal==='hafta'||UI.cal==='ay'){const [nav,v]=UI.cal==='hafta'?vWeek():vMonth();return h+'<div class="cal-bar">'+calSeg()+nav+bitti+ajSuz()+'</div>'+v}
+  h+='<div class="toolbar">'+calSeg()+bitti+(D.tasks.length?ajSuz():'')+'</div>';const gor=ajGorev();
   if(!D.tasks.length)return h+emptyBox('Ajandanız boş','Gösterim, müşteri araması veya tapu randevusu ekleyerek günü planlayın.','tasks','Yeni görev');
   const groups=[['Gecikmiş',t=>daysFrom(t.tarih)<0],['Bugün',t=>daysFrom(t.tarih)===0],['Yarın',t=>daysFrom(t.tarih)===1],['Bu hafta',t=>{const d=daysFrom(t.tarih);return d>=2&&d<=7}],['Daha sonra',t=>daysFrom(t.tarih)>7],['Tarihsiz',t=>daysFrom(t.tarih)===null]];
-  const openAll=D.tasks.filter(t=>!t.tamam).sort(taskSort);const open=openAll.slice(0,lim('ajanda'));
+  const openAll=gor.filter(t=>!t.tamam).sort(taskSort);const open=openAll.slice(0,lim('ajanda'));
   h+='<div class="agenda">';
   let any=false;
   groups.forEach(([g,fn])=>{const ts=open.filter(fn);if(!ts.length)return;any=true;h+='<section class="group"><h3>'+g+' <span class="num">'+ts.length+'</span></h3>'+ts.map(taskRow).join('')+'</section>'});
-  if(!any)h+='<div class="empty"><b>Açık görev kalmadı</b><span>Tüm görevler tamamlandı.</span></div>';
+  if(!any)h+=gor!==D.tasks&&D.tasks.some(t=>!t.tamam)?'<div class="empty"><b>Bu süzgece uyan açık görev yok</b><span>Başka danışman ya da tür seçin veya süzgeci temizleyin.</span></div>':'<div class="empty"><b>Açık görev kalmadı</b><span>Tüm görevler tamamlandı.</span></div>';
   h+=moreBtn('ajanda',openAll.length);
-  if(UI.showDone){const dn=D.tasks.filter(t=>t.tamam).sort((a,b)=>taskSort(b,a));if(dn.length)h+='<section class="group"><h3>Tamamlananlar <span class="num">'+dn.length+'</span></h3>'+dn.map(taskRow).join('')+'</section>'}
+  if(UI.showDone){const dn=gor.filter(t=>t.tamam).sort((a,b)=>taskSort(b,a));if(dn.length)h+='<section class="group"><h3>Tamamlananlar <span class="num">'+dn.length+'</span></h3>'+dn.map(taskRow).join('')+'</section>'}
   return h+'</div>';
 }
 /* Görevden aranacak kişi: müşteri; müşteri yoksa ilanın mal sahibi */
@@ -3680,7 +3689,7 @@ function vWeek(){
   const ws=weekStart(UI.wk||0);const mob=matchMedia('(max-width:860px)').matches;const H0=7,H1=22,PX=44;
   let days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d});
   if(mob){const di=Math.min(6,Math.max(0,UI.wday==null?((new Date().getDay()+6)%7):UI.wday));days=[days[di]]}
-  const vis=UI.showDone?D.tasks:D.tasks.filter(t=>!t.tamam);
+  const vis=ajGorev().filter(t=>UI.showDone||!t.tamam);
   const nav='<div class="cal-nav"><button class="btn sm" data-act="'+(mob?'wday':'wk')+'" data-v="-1" aria-label="Önceki">‹</button><b>'+(mob?days[0].toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'}):ws.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})+' – '+new Date(ws.getTime()+6*864e5).toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'}))+'</b><button class="btn sm" data-act="'+(mob?'wday':'wk')+'" data-v="1" aria-label="Sonraki">›</button><button class="btn sm ghost" data-act="wk-today">Bugün</button></div>';
   const hours=[...Array(H1-H0)].map((_,i)=>'<div class="cal-h" style="top:'+(i*PX)+'px">'+String(H0+i).padStart(2,'0')+':00</div>').join('');
   const cols=days.map(d=>{const k=iso(d);const ts=vis.filter(t=>t.tarih===k);const allday=ts.filter(t=>!t.saat);const timed=ts.filter(t=>t.saat).sort(taskSort);
@@ -3692,7 +3701,7 @@ function vWeek(){
 function vMonth(){
   const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+(UI.mo||0));base.setHours(0,0,0,0);
   const first=new Date(base);const lead=(first.getDay()+6)%7;first.setDate(1-lead);
-  const vis=UI.showDone?D.tasks:D.tasks.filter(t=>!t.tamam);
+  const vis=ajGorev().filter(t=>UI.showDone||!t.tamam);
   const cells=[...Array(42)].map((_,i)=>{const d=new Date(first);d.setDate(first.getDate()+i);const k=iso(d);const n=vis.filter(t=>t.tarih===k).length;const late=vis.some(t=>t.tarih===k&&!t.tamam&&daysFrom(k)<0);
     return '<button class="cal-cell'+(d.getMonth()!==base.getMonth()?' out':'')+(k===isoToday()?' today':'')+(UI.selDay===k?' sel':'')+'" data-act="cal-day" data-v="'+k+'" aria-label="'+d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+': '+n+' görev'+(late?', gecikmiş var':'')+'"><span>'+d.getDate()+'</span>'+(n?'<b class="cal-n'+(late?' late':'')+'">'+n+(late?'!':'')+'</b>':'')+'</button>'}).join('');
   const sel=UI.selDay&&vis.filter(t=>t.tarih===UI.selDay).sort(taskSort);
@@ -3751,6 +3760,29 @@ function rpOzet(P){
   const har=[[D.clients.filter(c=>inP(c.olusturma,P)).length,'yeni müşteri'],[D.listings.filter(l=>inP(l.yayinTarihi||l.olusturma,P)).length,'yeni ilan'],[gosterimler(P).length,'gösterim']].map(x=>x.join(' ')).join(', ');
   const ac=D.deals.filter(d=>OPEN_STAGES.includes(d.asama||'Yeni talep'));
   return '<section class="panel rp-oz"><div class="panel-h"><h2>Kısaca'+(agent(UI.f.danisman)?' · '+esc(agentName(UI.f.danisman)):'')+'</h2><a href="#firsatlar">Satış Takibi →</a></div><p class="rp-b">'+bas+' '+(s.n?isl(s)+' yapıldı'+(kg?', '+moneyC(s.kom)+' komisyon kazanıldı':''):'satış ya da kiralama yapılmadı')+'.</p><p>'+kars+'</p><p>'+har+'.</p><p>'+(ac.length?'Şu an '+ac.length+' satış takibi sürüyor'+(kg?'; beklenen komisyon '+moneyC(ac.reduce((a,d)=>a+kTL(d),0)):''):'Şu an süren satış takibi yok')+'.</p></section>'}
+/* İlgi bekleyen ilanlar: bugünkü durum, seçili döneme bağlı değil. Yalnızca yayındaki (Aktif) ilanlara bakılır */
+const RPP=[['uzun','Uzun süredir yayında'],['gos','Hiç gösterilmedi'],['fiyat','Fiyatı yüksek']];
+/* Piyasada geçen gün: portaldeki ilan tarihi daha eskiyse o sayılır */
+const yayinGun=l=>Math.max(0,...[l.ilanTarihi,l.yayinTarihi||l.olusturma].filter(Boolean).map(t=>-(daysFrom(trZaman(t).slice(0,10))||0)));
+/* Fiyat: pazar analizi varsa ona, yoksa aynı ilçe, işlem ve kategorideki en az 4 ilanın orta m² fiyatına göre. Arazide imar farkı büyük olduğundan yalnızca analiz */
+function fiyatYuksek(l){
+  if(Array.isArray(l.emsaller)&&l.emsaller.length){const a=cmaCalc(l,l.emsaller);if(a.pos!=null)return a.pos>12?'Fiyatı pazar analizinin %'+Math.round(a.pos)+' üzerinde':''}
+  const m=x=>{const n=alanOf(x),f=num(x.fiyat);return n>0&&f>0?f/n:0},b=m(l),pb=x=>x.paraBirimi||'TL';if(!b||grupOf(l)==='arazi'||!l.ilce)return '';
+  const e=S.listings.filter(x=>x.id!==l.id&&(x.durum||'Aktif')==='Aktif'&&x.tur===l.tur&&x.kategori===l.kategori&&pb(x)===pb(l)&&lower(x.ilce)===lower(l.ilce)&&lower(x.il)===lower(l.il)&&m(x)).map(m).sort((x,y)=>x-y);if(e.length<4)return '';
+  const o=e.length%2?e[e.length>>1]:(e[e.length/2-1]+e[e.length/2])/2,y=Math.round((b/o-1)*100);return y>25?'m² fiyatı aynı ilçedeki benzer '+e.length+' ilanın %'+y+' üzerinde':''}
+function rpPortfoy(){
+  const yazili=new Set(S.activities.map(x=>x.gorevId)),say={},plan=new Set();S.activities.forEach(x=>{if(x.tur==='Gösterim'&&x.ilanId)say[x.ilanId]=(say[x.ilanId]||0)+1});
+  S.tasks.forEach(t=>{if(t.tur!=='Gösterim'||!t.ilanId)return;if(!t.tamam)plan.add(t.ilanId);else if(!yazili.has(t.id))say[t.ilanId]=(say[t.ilanId]||0)+1});
+  /* Kısıtlı danışmana başkasının gösterimleri gönderilmez; başkasının ilanına “gösterilmedi” denmez */
+  const kis=kisitli(),ben=meTag(),akt=D.listings.filter(l=>(l.durum||'Aktif')==='Aktif');
+  const hep=akt.map(l=>{const g=yayinGun(l),n=say[l.id]||0,bil=!kis||l.danismanId===ben,f=fiyatYuksek(l),k={};
+    if(g>(l.tur==='Kiralık'?30:90))k.uzun=g+' gündür yayında';if(bil&&!n&&!plan.has(l.id)&&g>=14)k.gos=kis?'Kayıtlarınızda gösterim yok':'Hiç gösterilmedi';if(f)k.fiyat=f;return {l,g,n,bil,k}}).filter(x=>Object.keys(x.k).length).sort((a,b)=>Object.keys(b.k).length-Object.keys(a.k).length||b.g-a.g);
+  const sec=RPP.some(([k])=>k===UI.rpp)?UI.rpp:'',ls=sec?hep.filter(x=>x.k[sec]):hep,gor=UI.rppHep?ls:ls.slice(0,5);
+  return '<section class="panel rp rp-pf"><div class="panel-h"><h2>Portföy durumu</h2>'+(ls.length>5?'<button type="button" class="linkish lnk-h" data-act="rpp-hep" aria-expanded="'+!!UI.rppHep+'">'+(UI.rppHep?'Daha az göster':'Tümü ('+ls.length+')')+'</button>':'<span class="hint">Bugün itibarıyla</span>')+'</div>'+
+    (!akt.length?'<p class="muted">Yayında ilan yok.</p>':'<p>Yayındaki '+akt.length+' ilandan '+(hep.length?'<b>'+hep.length+'</b> tanesi ilgi bekliyor.':'ilgi bekleyen yok.')+'</p>'+
+    (hep.length?'<div class="rpp-s" role="group" aria-label="İlgi bekleme nedeni">'+RPP.map(([k,a])=>{const n=hep.filter(x=>x.k[k]).length;return '<button type="button" class="btn sm" data-act="rpp" data-v="'+k+'" aria-pressed="'+(sec===k)+'"'+(n||sec===k?'':' disabled')+'>'+a+' <b class="num">'+n+'</b></button>'}).join('')+'</div>'+
+      '<div class="rows">'+gor.map(x=>'<div class="row"><button type="button" class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(x.l.id)+'"><div class="t">'+esc(x.l.baslik)+ex(x.l)+'</div><div class="m">'+[moneyU(num(x.l.fiyat),x.l.paraBirimi),esc(x.l.mahalle||x.l.ilce||''),esc(agentName(x.l.danismanId)||'Danışman atanmadı'),x.k.uzun?'':x.g+' gündür yayında',x.n?x.n+' gösterim':''].filter(Boolean).join(' · ')+'</div><div class="rpp-n">'+RPP.filter(([k])=>x.k[k]).map(([k])=>'<span class="chip warn">'+x.k[k]+'</span>').join('')+'</div></button></div>').join('')+'</div>':'')+
+    '<p class="hint">Satılıkta 90, kiralıkta 30 günden uzun yayında kalan; en az 14 gündür yayında olup hiç gösterilmeyen; fiyatı pazar analizinin %12 ya da aynı ilçedeki en az 4 benzer ilanın %25 üzerinde olan ilanlar.</p>')+'</section>'}
 function vRaporlar(){
   const P=period();
   const ps=[['ay','Bu ay'],['3ay','Son 3 ay'],['yil','Bu yıl'],['ozel','Özel']];
@@ -3766,6 +3798,7 @@ function vRaporlar(){
   const durs=won.map(d=>{const l=byId('listings',d.ilanId);const st=new Date((l&&l.olusturma)||d.olusturma);const en=new Date(d.kapanis||d.guncelleme);return isNaN(st)||isNaN(en)?null:Math.max(0,Math.round((en-st)/864e5))}).filter(x=>x!=null);
   const avg=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):null;
   h+='<div class="kpis">'+kpi('Satış ve kiralama',won.length,lost.length+' kaybedildi')+(komGor()?kpi('Kazanılan komisyon',moneyC(komW),'KDV hariç, TL'):'')+kpi('Ortalama satış süresi',avg!=null?avg+' gün':'—',avg!=null?durs.length+' satıştan · ilan girişinden kapanışa':(won.length?'Kazanılan satışlarda başlangıç tarihi yok':'Dönemde kazanılan satış yok'))+kpi('Yeni müşteri',newClients.length,created.length+' yeni satış takibi')+'</div>';
+  h+=rpPortfoy();
   // dönüşüm
   if(created.length<3)h+=rpCard('Aşamalar arası dönüşüm','',emptyBox('Yeterli veri yok','Dönüşüm oranı için bu dönemde en az 3 satış takibi açılmış olmalı ('+created.length+' var).'));
   else{const names=STAGES.slice(0,6).map(s=>s.k);const cnt=names.map((n,i)=>created.filter(d=>reached(d)>=i).length);
@@ -4608,6 +4641,9 @@ document.addEventListener('click',async e=>{
   else if(a==='hrt-k')haritaKume(t.dataset.ids.split(' '));
   else if(a==='hrt-dene')haritaCiz();
   else if(a==='view'){UI.view=t.dataset.v;try{localStorage.setItem('pm-view',UI.view)}catch(x){}render()}
+  else if(a==='aj-tem'){UI.f.ajDan=UI.f.ajTur='';render();const n=$('#aj-tur');if(n)n.focus({preventScroll:true})}
+  else if(a==='rpp'){UI.rpp=UI.rpp===t.dataset.v?'':t.dataset.v;render()}
+  else if(a==='rpp-hep'){UI.rppHep=!UI.rppHep;render()}
   else if(a==='togdone'){UI.showDone=!UI.showDone;render()}
   else if(a==='cak-al'){const st=modalState,m=formRec(st.col),k=t.dataset.k;m[k]=k==='talepler'?talepsOf(st.rec):st.rec[k];cakGoster(st.col,st.rec,m,st.cak.filter(x=>x!==k))}
   else if(a==='devir-ok'){await devirYap(t)}
