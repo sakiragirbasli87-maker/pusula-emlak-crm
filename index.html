@@ -4952,9 +4952,10 @@ async function sbAdd(){const st=modalState;
   toast(!hedef?'İlan Taslak Portföy’e eklendi. Eksikleri tamamlayıp portföye yayınlayın.':n?n+' alan güncellendi.':'Yeni bilgi bulunamadı.');
   if(acikti){if(!hedef&&UI.route!=='taslak')location.hash='taslak';setTimeout(()=>openDetail('listings',id),60)}
   if(!imgs.length&&!files.length)return;
-  toast('Fotoğraflar yükleniyor…');
+  /* Sahibinden'in fotoğraf vermemesi olağandır, söylenmez; kişinin kendi seçtiği dosyanın hatası söylenir */
+  if(files.length)toast('Fotoğraflar yükleniyor…');
   const r=await sbUploadPhotos(id,imgs,files);
-  toast((r.ok?r.ok+' fotoğraf eklendi. ':'')+(r.fail?r.fail+' fotoğrafı Sahibinden indirmeye izin vermedi; fotoğrafları bilgisayarınıza kaydedip taslakta “Fotoğraf ekle” ile yükleyin.':''),r.fail&&!r.ok?'bad':undefined);
+  if(r.ok||r.hata)toast([r.ok?r.ok+' fotoğraf eklendi.':'',r.hata].filter(Boolean).join(' '),r.hata?'bad':undefined);
 }
 /* kayıttaki boş alanlar için aktarımdan gelen değerler */
 function sbFill(l,p){const dolu={},cop=isJunkTitle(String(l.baslik||''));Object.keys(p).forEach(k=>{if(k==='taslak'||k==='sbMetin'||k[0]==='_'||p[k]===''||p[k]==null)return;const c=l[k];
@@ -5039,15 +5040,15 @@ async function sbFetchImg(u){const ac=new AbortController();const t=setTimeout((
   try{const r=await fetch(u,{mode:'cors',signal:ac.signal,referrerPolicy:'no-referrer'});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;return new File([b],'sahibinden.jpg',{type:b.type})}catch(e){return null}finally{clearTimeout(t)}}
 function sbPhotoUi(){const urls=(SBP&&SBP._imgs)||[];
   return '<section class="d-box sb-box sb-photos"><h3>Fotoğraflar</h3>'+
-    (urls.length?'<p class="hint">Sayfada <b>'+urls.length+'</b> fotoğraf adresi bulundu. Taslağa eklerken indirmeyi deneyeceğim; Sahibinden izin vermezse aşağıdan dosya olarak ekleyebilirsiniz.</p>':'<p class="hint">Metinde fotoğraf bulunamadı. İlan fotoğraflarını bilgisayarınıza kaydedip buradan seçebilirsiniz.</p>')+
+    (urls.length?'<p class="hint">Sayfada <b>'+urls.length+'</b> fotoğraf var. İlan fotoğraflarını buradan dosya olarak ekleyebilirsiniz.</p>':'<p class="hint">Metinde fotoğraf bulunamadı. İlan fotoğraflarını bilgisayarınıza kaydedip buradan seçebilirsiniz.</p>')+
     (ASSETS&&canWrite?'<label class="sb-drop" id="sb-drop"><input type="file" id="sb-files" accept="image/*" multiple hidden><span>'+ic('plus',14)+' Fotoğraf seç ya da sürükleyip bırakın</span><b id="sb-fc">'+(SBFILES.length?SBFILES.length+' dosya seçildi':'')+'</b></label><p class="hint">Fotoğraflar 1:1 (kare) kırpılarak yüklenir; en çok 12.</p>':'<p class="hint">Bu tarayıcı fotoğraf saklamayı desteklemiyor.</p>')+'</section>'}
 
-async function sbUploadPhotos(id,imgs,files){const l=byId('listings',id);if(!l||!ASSETS)return {ok:0,fail:imgs.length};
-  const cur=fotos(l).slice();let ok=0,fail=0;
-  for(const u of imgs){if(cur.length>=12)break;const f=await sbFetchImg(u);if(!f){fail++;continue}try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){fail++}}
-  for(const f of files){if(cur.length>=12)break;try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){toast(assetErr(e),'bad');break}}
+async function sbUploadPhotos(id,imgs,files){const l=byId('listings',id);if(!l||!ASSETS)return {ok:0,hata:''};
+  const cur=fotos(l).slice();let ok=0,hata='';
+  for(const u of imgs){if(cur.length>=12)break;const f=await sbFetchImg(u);if(!f)continue;try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){hata=assetErr(e)}}
+  for(const f of files){if(cur.length>=12)break;try{const r=await fotoYolla(await cropSquare(f));cur.push({id:r.id});ok++}catch(e){hata=assetErr(e);break}}
   if(ok)await saveRec('listings',Object.assign({},byId('listings',id)||l,{fotolar:cur}),{quiet:true});
-  return {ok,fail}}
+  return {ok,hata}}
 
 document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='sb-text')return;try{const h=e.clipboardData&&e.clipboardData.getData('text/html');SBHTML=h||'';
   if(!h){const t=e.clipboardData&&e.clipboardData.getData('text/plain');if(t)SBHTML=''}}catch(x){SBHTML=''}setTimeout(()=>{if($('#sb-text')&&$('#sb-text').value.trim())sbPreview()},30)},true);
