@@ -38,7 +38,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     await y.unroute('**/api/**'); await ayar(y); await y.click('[data-act="exekle"]'); await bitti(y, 'Örnekler eklendi'); const g = await hep(), s = ['listings', 'clients', 'deals', 'tasks', 'activities'].map(k => kol(g, k));
     ok('yeniden deneme çift kayıt üretmez', s.join() === '8,8,6,7,5' && g['settings/ekip'].veri.uyeler.length === 5, s);
     const fo = ornekler(g).flatMap(x => (x.veri.fotolar || []).map(f => f.id)); ok('her fotoğraf bir ilanda, artık dosya yok', new Set(fo).size === fo.length && await dosya() === fo.length + 1 && fo.length >= 16, [fo.length, await dosya()]);
-    ok('sayıları yazar', /8 ilan, 8 müşteri, 6 fırsat, 7 görev, 5 etkileşim, 3 danışman/.test(await bolge(y)), await bolge(y)); await y.locator('#ex-zone').scrollIntoViewIfNeeded(); await y.screenshot({ path: CIK + '/or-ayar.png' });
+    ok('sayıları yazar', /8 ilan, 8 müşteri, 6 satış takibi, 7 görev, 5 etkileşim, 3 danışman/.test(await bolge(y)), await bolge(y)); await y.locator('#ex-zone').scrollIntoViewIfNeeded(); await y.screenshot({ path: CIK + '/or-ayar.png' });
   });
   await bolum('içerik', async () => {
     const g = await hep(), o = ornekler(g), v = i => (o.find(x => x.id.endsWith('-' + i)) || {}).veri;

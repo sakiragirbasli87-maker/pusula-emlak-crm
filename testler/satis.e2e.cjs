@@ -1,0 +1,63 @@
+// Satış Takibi: gösterim sonucu takibi açar ya da ilerletir; Ajanda'dan arama, yol tarifi, erteleme; Raporlar'ın kısa özeti. Yerel sunucu boş veritabanıyla çalışıyor olmalı (bkz. api.test.mjs).
+const { chromium } = require('playwright');
+const K = process.env.ADRES || 'http://localhost:8799', CIK = process.env.CIKTI || '.';
+let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' : '✘', a, x || e === undefined ? '' : JSON.stringify(e)); };
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ locale: 'tr-TR', viewport: { width: 1366, height: 900 } }), y = await c.newPage(), hata = []; y.setDefaultTimeout(8000); y.on('pageerror', e => hata.push(e.message));
+  const api = (m, u, v, p = y) => p.evaluate(async ([m, u, v]) => { const r = await fetch('/api/' + u, { method: m, headers: v ? { 'content-type': 'application/json' } : {}, body: v ? JSON.stringify(v) : undefined }); return { s: r.status, d: await r.json().catch(() => null) }; }, [m, u, v]);
+  const dur = n => y.waitForTimeout(n), git = async (h, p = y) => { await p.goto(K + '/?r=' + Math.random() + '#' + h); await p.waitForSelector('html.pm-ready'); await p.waitForTimeout(450); }, cek = (a, p = y) => p.screenshot({ path: `${CIK}/st-${a}.png` });
+  await y.goto(K); await api('POST', 'kurulum', { kod: 'yerel-kod', ad: 'Ada Kurucu', eposta: 'ada@ornek.com', sifre: 'ada-sifre-12' }); await api('POST', 'auth/sign-in/email', { email: 'ada@ornek.com', password: 'ada-sifre-12' });
+  const A = (await api('GET', 'oturum')).d.kisi.danismanId, koy = async (k, id, v) => { const r = await api('PUT', `kayit/${k}/${id}`, { veri: { danismanId: A, ...v } }); if (r.s > 299) ok(id + ' eklenir', false, r); };
+  const hep = async kol => (await api('GET', 'senkron?sonra=0')).d.satirlar.filter(x => x.kol === kol && x.veri && !x.veri.silindi).map(x => ({ id: x.id, ...x.veri })), G = n => new Date(Date.now() + n * 864e5 + 3 * 36e5).toISOString().slice(0, 10);
+  const ilan = o => ({ tur: 'Satılık', kategori: 'Daire', durum: 'Aktif', fiyat: 3000000, il: 'Manisa', ilce: 'Akhisar', mahalle: 'Paşa', oda: '3+1', net: 110, taslak: false, ...o });
+  await koy('clients', 'm1', { ad: 'Ali Alıcı', tel: '0532 100 45 67', tip: 'Alıcı' }); await koy('clients', 'm2', { ad: 'Telefonsuz Veli', tip: 'Alıcı' }); await koy('clients', 's1', { ad: 'Sevim Satıcı', tel: '0533 200 45 67', tip: 'Satıcı' });
+  await koy('listings', 'l1', ilan({ baslik: 'Bahçeli ev', yer: '38.9,27.8' })); await koy('listings', 'l2', ilan({ baslik: 'Kiralık daire', tur: 'Kiralık', fiyat: 20000 })); await koy('listings', 'l3', ilan({ baslik: 'Satılmış ev', durum: 'Satıldı' })); await koy('listings', 'l4', ilan({ baslik: 'Yetkili ev', sahipId: 's1', adres: 'Paşa Mah. 1. Sok.' }));
+  const gos = (id, o) => koy('tasks', id, { baslik: 'Gösterim ' + id, tur: 'Gösterim', tarih: G(0), saat: '10:00', ...o });
+  await gos('g1', { musteriId: 'm1', ilanId: 'l1' }); await gos('g2', { musteriId: 'm1', ilanId: 'l1', saat: '11:00' }); await gos('g3', { musteriId: 'm1', ilanId: 'l1', saat: '12:00' }); await gos('g4', { musteriId: 'm1', ilanId: 'l2', saat: '13:00' }); await gos('g5', { musteriId: 'm2', ilanId: 'l3', saat: '14:00' }); await gos('g6', { musteriId: 'm2', saat: '15:00' });
+  await koy('tasks', 'e1', { baslik: 'Yetki yenile', tur: 'Takip', tarih: G(-3), ilanId: 'l4' }); await koy('tasks', 'e2', { baslik: 'İleri iş', tur: 'Takip', tarih: G(3), musteriId: 'm2' });
+  const sat = id => y.locator(`.task:has([data-done="${id}"])`), bitir = async id => { await y.check(`[data-done="${id}"]`); await y.waitForSelector('#modal[open] [data-act="gos"]'); }, sec = async v => { await y.click(`#modal [data-act="gos"][data-v="${v}"]`); await y.waitForFunction(() => !document.querySelector('#modal').open); await dur(500); }, not = () => y.textContent('#toast');
+
+  // 1) ad
+  await git('firsatlar'); ok('bölümün adı Satış Takibi', /^Satış Takibi/.test((await y.textContent('#main h1')).trim()) && /Satış Takibi/.test(await y.textContent('.side')));
+  for (const h of ['panel', 'portfoy', 'musteriler', 'firsatlar', 'ajanda', 'raporlar']) { await git(h); const t = await y.evaluate(() => document.body.innerText + [...document.querySelectorAll('[aria-label],[title],[placeholder]')].map(e => ['aria-label', 'title', 'placeholder'].map(a => e.getAttribute(a) || '').join(' ')).join(' ')); ok(h + ': eski ad kalmadı', !/fırsat/i.test(t.toLocaleLowerCase('tr')), (t.match(/.{0,30}fırsat.{0,30}/i) || [])[0]); }
+
+  // 2) Ajanda satırı
+  await git('ajanda'); await cek('ajanda');
+  ok('satırda müşteri, ilan ve dört düğme', await sat('g1').evaluate(e => { const t = e.innerText, l = e.querySelector('a[href*="maps/dir"]'); return /Ali Alıcı/.test(t) && /Bahçeli ev/.test(t) && !!e.querySelector('a[href="tel:+905321004567"]') && !!e.querySelector('[data-act="wa"]') && decodeURIComponent(l.href).endsWith('destination=38.9,27.8') && /Yarına ertele/.test(t); }), await sat('g1').innerText());
+  ok('müşterisiz görevde mal sahibi aranır', /Mal sahibi: Sevim Satıcı/.test(await sat('e1').innerText()) && await sat('e1').locator('a[href="tel:+905332004567"]').count() === 1);
+  ok('telefonu olmayan müşteride arama düğmesi yok', !await sat('e2').locator('[data-act="call"]').count() && /1 gün ertele/.test(await sat('e2').innerText()));
+  await sat('e1').locator('[data-act="ertele"]').click(); await dur(900); let t = await hep('tasks'); ok('geciken görev yarına ertelenir', t.find(x => x.id === 'e1').tarih === G(1), t.find(x => x.id === 'e1').tarih);
+  await y.click('#toast [data-act="toast-act"]'); await dur(900); t = await hep('tasks'); ok('erteleme geri alınır', t.find(x => x.id === 'e1').tarih === G(-3));
+  await sat('e2').locator('[data-act="ertele"]').click(); await dur(900); t = await hep('tasks'); ok('ileri tarihli görev bir gün ertelenir', t.find(x => x.id === 'e2').tarih === G(4));
+
+  // 3) gösterim sonucu
+  await bitir('g1'); await cek('sonuc'); ok('ne olacağı düğmede yazar', /Satış takibi başlar: Gösterim/.test(await y.textContent('#modal [data-v="Beğendi"]')) && /Geçmişe yazılır/.test(await y.textContent('#modal [data-v="Beğenmedi"]')));
+  await y.fill('#gos-not', 'Balkonu sevdi'); await sec('Beğendi'); let d = await hep('deals'), a = await hep('activities');
+  ok('beğenince takip açılır', d.length === 1 && d[0].asama === 'Gösterim' && d[0].tutar === 3000000 && d[0].komisyon === 2 && d[0].musteriId === 'm1' && d[0].ilanId === 'l1' && d[0].asamaGecmisi.length === 1, d);
+  ok('sonuç ve not geçmişe yazılır', a.length === 1 && a[0].sonuc === 'Beğendi' && a[0].sonucNot === 'Balkonu sevdi' && a[0].firsatId === d[0].id && a[0].gorevId === 'g1', a);
+  await y.click('#toast [data-act="toast-act"]'); await dur(400); ok('bildirimden takip açılır', /Bahçeli ev – Ali Alıcı/.test(await y.textContent('#modal .dlg-h'))); await y.click('#modal .dlg-h [data-act="close"]'); await dur(300);
+  await bitir('g2'); ok('var olan takip ilerler yazar', /Satış takibi ilerler: Teklif/.test(await y.textContent('#modal [data-v="Teklif verecek"]')) && /“Gösterim” aşamasında kalır/.test(await y.textContent('#modal [data-v="Beğendi"]'))); await sec('Teklif verecek'); d = await hep('deals'); t = await hep('tasks');
+  ok('ikinci takip açılmaz, Teklif’e geçer', d.length === 1 && d[0].asama === 'Teklif' && d[0].asamaGecmisi.length === 2, d); ok('teklif takip görevi de oluşur', t.some(x => /^Teklif takibi/.test(x.baslik) && x.tarih === G(2)));
+  await bitir('g3'); await sec('Beğendi'); d = await hep('deals'); ok('aşama geri gitmez', d.length === 1 && d[0].asama === 'Teklif');
+  await bitir('g4'); await sec('Beğenmedi'); ok('beğenmeyince takip açılmaz, geçmişe yazılır', (await hep('deals')).length === 1 && (await hep('activities')).some(x => x.gorevId === 'g4' && x.sonuc === 'Beğenmedi'));
+  await bitir('g5'); await sec('Beğendi'); ok('satılmış ilana takip açılmaz', (await hep('deals')).length === 1);
+  await bitir('g6'); ok('ilansız görevde açıklama', /ilan seçili olmadığı/.test(await y.textContent('#modal'))); const n = (await hep('activities')).length; await y.click('#modal .dlg-h [data-act="close"]'); await dur(500); ok('✕ sormadan kapatır, bir şey yazmaz', !await y.evaluate(() => document.querySelector('#modal').open) && (await hep('activities')).length === n && (await hep('tasks')).find(x => x.id === 'g6').tamam === true, await not());
+  await y.check('[data-done="e1"]'); await dur(700); ok('başka türde görev eskisi gibi', !await y.evaluate(() => document.querySelector('#modal').open) && /Geçmişe eklensin mi/.test(await not()));
+
+  // 4) rapor özeti
+  const once = new Date(Date.now() + 3 * 36e5), gecen = new Date(Date.UTC(once.getUTCFullYear(), once.getUTCMonth() - 1, 1)).toISOString().slice(0, 10), gecenSon = new Date(Date.UTC(once.getUTCFullYear(), once.getUTCMonth(), 0)).toISOString().slice(0, 10), son = once.getUTCDate() < +gecenSon.slice(8);
+  await git('raporlar'); ok('satış yokken özet', /satış ya da kiralama yapılmadı/.test(await y.textContent('.rp-oz')) && /de satış ya da kiralama yoktu/.test(await y.textContent('.rp-oz')), await y.textContent('.rp-oz'));
+  const kaz = (id, tutar, gun, o) => koy('deals', id, { baslik: id, asama: 'Kazanıldı', islem: 'Satış', tutar, komisyon: 2, taraf: 'Tek taraf', kapanis: gun + 'T00:30:00.000Z', olusturma: gun + 'T00:00:00.000Z', ...o });
+  await kaz('k1', 5000000, G(0)); await kaz('k2', 4000000, gecen); if (son) await kaz('k3', 9000000, gecenSon);
+  await git('raporlar'); await cek('rapor'); const oz = await y.textContent('.rp-oz'); ok('özet satışı ve komisyonu söyler', /Bu ay 1 satış yapıldı, 100.bin.₺ komisyon kazanıldı/.test(oz), oz); ok('geçen ayın aynı günleriyle kıyaslar', /Geçen ayın aynı günlerinde 1 satış, 80.bin.₺ komisyon vardı: komisyon %25 arttı/.test(oz), oz); ok('süren takip ve beklenen komisyon', /Şu an 1 satış takibi sürüyor; beklenen komisyon 60.bin.₺/.test(oz), oz); ok('özet en üstte, grafikler duruyor', await y.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].map(x => x.textContent); return h[0] === 'Kısaca' && h.includes('Danışman performansı') && h.includes('Kayıp nedenleri'); }));
+  await y.click('[data-act="rp"][data-v="yil"]'); await dur(200); ok('dönem değişince özet değişir', /^.*Bu yıl .*Geçen yılın aynı günlerinde/s.test(await y.textContent('.rp-oz')), await y.textContent('.rp-oz')); await y.click('[data-act="rp"][data-v="ozel"]'); await dur(200); ok('özel tarihte hata yok', /Önceki \d+ günde/.test(await y.textContent('.rp-oz')));
+
+  // 5) telefon
+  for (const [w, r] of [[360, 'light'], [390, 'dark']]) { const c2 = await b.newContext({ locale: 'tr-TR', viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true, colorScheme: r, storageState: await c.storageState() }), p = await c2.newPage(); p.on('pageerror', e => hata.push(e.message)); await p.addInitScript(r => localStorage.setItem('pm-theme', r), r);
+    await koy('tasks', 't' + w, { baslik: 'Telefon gösterimi', tur: 'Gösterim', tarih: G(0), saat: '09:00', musteriId: 'm1', ilanId: 'l1' });
+    await git('ajanda', p); await cek('ajanda-' + w, p); const o = await p.evaluate(() => ({ t: document.documentElement.scrollWidth <= innerWidth, k: [...document.querySelectorAll('.t-act .btn')].filter(e => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 42).length, s: [...document.querySelectorAll('.tabbar a span')].every(e => e.scrollWidth <= e.clientWidth + 1 && e.getClientRects().length === 1) })); ok(w + ': taşma yok, düğmeler 44 pikselden küçük değil', o.t && !o.k && o.s, o); ok(w + ': dört düğme tek satırda', await p.locator('.task:has([data-done="t' + w + '"]) .t-act').evaluate(e => e.getBoundingClientRect().height < 60));
+    await p.check('[data-done="t' + w + '"]'); await p.waitForSelector('#modal[open] [data-act="gos"]'); await p.waitForTimeout(400); await cek('sonuc-' + w, p); ok(w + ': sonuç penceresi sığar, klavye kendiliğinden açılmaz', await p.evaluate(() => { const e = document.querySelector('#modal .dlg-b'); return e.scrollWidth <= e.clientWidth + 1 && document.activeElement.tagName !== 'INPUT'; }));
+    await git('raporlar', p); await cek('rapor-' + w, p); ok(w + ': raporda taşma yok', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await c2.close(); }
+  await y.setViewportSize({ width: 1024, height: 800 }); await git('ajanda'); await cek('ajanda-1024'); ok('tablette taşma yok', await y.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  ok('sayfa hatası yok', !hata.length, hata); await b.close(); process.exit(kalan ? 1 : 0);
+})().catch(e => { console.log('✘', e.message); process.exit(1); });

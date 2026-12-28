@@ -59,11 +59,11 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 - Durumlar her zaman renk + yazı ile gösterilir. Koyu temada sarı/uyarı yazıları açık ton (`#F2C66B`) kullanır.
 
 **Yerleşim**
-- Masaüstü: solda yüzen yan menü (Panel, Portföy, Taslak Portföy, Müşteriler, Fırsatlar, Ajanda, Raporlar; altta Ayarlar, tema).
-- Mobil (≤ 860 px): üstte ince çubuk, altta 5 sekmeli çubuk (Panel, Portföy, Müşteriler, Fırsatlar, Ajanda). Taslak Portföy'e Portföy sayfasındaki bağlantıyla gidilir.
+- Masaüstü: solda yüzen yan menü (Panel, Portföy, Taslak Portföy, Müşteriler, Satış Takibi, Ajanda, Raporlar; altta Ayarlar, tema).
+- Mobil (≤ 860 px): üstte ince çubuk, altta 5 sekmeli çubuk (Panel, Portföy, Müşteriler, Satışlar, Ajanda). Taslak Portföy'e Portföy sayfasındaki bağlantıyla gidilir.
 - Dokunma hedefleri ≥ 44 px. 360 / 390 / 768 / 1366 / 1920 px'de yatay taşma olmamalı.
 
-**İkonlar** (çizgi stili): Panel = dört bloklu pano, Portföy = ev, Taslak = kalemli belge, Müşteriler = kişiler, Fırsatlar = el sıkışma, Ajanda = takvim, Raporlar = çubuk grafik.
+**İkonlar** (çizgi stili): Panel = dört bloklu pano, Portföy = ev, Taslak = kalemli belge, Müşteriler = kişiler, Satış Takibi = el sıkışma, Ajanda = takvim, Raporlar = çubuk grafik.
 
 ---
 
@@ -318,6 +318,13 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   6. **Yerel test:** `npx wrangler r2 object put pusula-dosyalar/harita/2026-12c.pmtiles --file testler/harita-ornek.pmtiles --local` (yalnızca Akhisar merkezi).
   7. **İş yeri ve tesis adları** (28 Aralık; kullanıcı istedi; yalnızca Akhisar ilçesi, yaklaşık 2.850 yer): `harita/isyeri.py` → karelerde `yer` katmanı (`k`: kamu, saglik, yeme, alis, site; `z`: görünmeye başladığı yakınlık). Kaynak Overture 'place' ve OpenStreetMap'te adı yazan binalar. Güveni 0,55'in altında olan, şehir merkezine yığılmış ve tekrar eden kayıtlar alınmaz; yalnızca ad ve yer alınır, telefon alınmaz. Kapanmış ya da eksik iş yeri olabilir. Müşteri linkindeki bölge resmi bu katmanı kullanmaz.
 - Tanıtım videosu (30 sn) ve seslendirme metni hazırlandı; ElevenLabs seslendirmesi ücretsiz kota yoğunluğu nedeniyle üretilemedi. Bu dosyalar depoda yok.
+
+**Satış Takibi, Ajanda, Rapor özeti (28 Aralık 2026; kullanıcı istedi)**
+  1. “Fırsatlar”ın ekrandaki adı “Satış Takibi” (telefon çubuğunda “Satışlar”), tek kayıt “takip”. Koddaki adlar değişmedi: `deals`, `#firsatlar`, `firsatId`, yetki anahtarı `firsat`. Bu notlarda “fırsat” geçen yerler aynı kaydı anlatır.
+  2. Müşterisi seçili gösterim görevi tamamlanınca `gosSor` “Müşteri ilgilendi mi?” diye sorar (`gosPlan`, `gosYaz`). Beğendi → Gösterim, Teklif verecek → Teklif; aynı müşteri ve ilanın açık takibi varsa ilerler, yoksa açılır, hiç geri gitmez. Kararsız ve Beğenmedi yalnızca geçmişe yazılır. Taslak, fiyatsız ya da satılmış ilana takip açılmaz. ✕ hiçbir şey yazmaz.
+  3. Ajanda satırında müşteri ve ilan adı, Ara, WhatsApp, Yol tarifi, Yarına ertele (`gorevKisi`, `gorevIs`, `ertele`). Müşteri seçili değilse ilanın mal sahibi aranır.
+  4. Raporlar “Kısaca” ile başlar (`rpOzet`); dönem bir öncekinin aynı günleriyle karşılaştırılır (`oncekiDonem`), yarım ay tam ayla kıyaslanmaz.
+  5. Kalıcı test: `testler/satis.e2e.cjs`.
 
 ---
 

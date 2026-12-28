@@ -41,14 +41,14 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     await git(y, 'firsatlar'); await det(y, 'd1'); await y.click('#modal [data-act="edit"]'); await y.selectOption('#fld-asama', 'Kazanıldı'); await y.click('#frm button[type=submit]');
     await y.waitForTimeout(700); await cek(y, 'satis'); h = await hep(); const kap = h['deals/d1'].veri.kapanis;
     ok('formdan Kazanıldı: kapanış tarihi yazılır', !!kap); ok('ilan kendiliğinden değişmez', h['listings/l1'].veri.durum === 'Aktif');
-    if (await y.locator('[data-act="sold"]').count()) { ok('diğer açık fırsat söylenir', /1 açık fırsat/.test(await y.textContent('#modal'))); await y.click('[data-act="sold"]'); } else await y.click('#toast [data-act="toast-act"]');
+    if (await y.locator('[data-act="sold"]').count()) { ok('diğer açık fırsat söylenir', /1 açık takip/.test(await y.textContent('#modal'))); await y.click('[data-act="sold"]'); } else await y.click('#toast [data-act="toast-act"]');
     await y.waitForTimeout(500); h = await hep(); ok('onaylanınca ilan Satıldı', h['listings/l1'].veri.durum === 'Satıldı', h['listings/l1'].veri.durum);
     await git(y, 'firsatlar'); await y.selectOption('[data-stage-of="d1"]', 'Teklif'); await y.waitForTimeout(400); ok('yeniden açılınca kapanış silinir', !(await hep())['deals/d1'].veri.kapanis);
     await y.selectOption('[data-stage-of="d3"]', 'Kazanıldı'); await y.click('[data-act="sold"]'); await y.waitForTimeout(400); h = await hep();
     ok('panodan kiralama: ilan Kiralandı', h['listings/l2'].veri.durum === 'Kiralandı' && !!h['deals/d3'].veri.kapanis, h['listings/l2'].veri.durum);
   });
   await bolum('silme', async () => {
-    await git(y, 'musteriler'); await det(y, 'c5'); await y.click('#modal [data-act="delask"]'); const u = await y.textContent('#delzone'); ok('silmeden önce bağlı kayıtlar söylenir', /1 açık fırsat, 1 açık görev/.test(u), u); await cek(y, 'silme');
+    await git(y, 'musteriler'); await det(y, 'c5'); await y.click('#modal [data-act="delask"]'); const u = await y.textContent('#delzone'); ok('silmeden önce bağlı kayıtlar söylenir', /1 açık takip, 1 açık görev/.test(u), u); await cek(y, 'silme');
     await y.click('#modal [data-act="delyes"]'); await y.waitForTimeout(500); await git(y, 'firsatlar'); ok('fırsat kartında silinen müşterinin adı durur', /Silinecek Kişi \(silinmiş\)/.test(await y.textContent('.dcard[data-id="d5"]')));
     await det(y, 'd5'); await y.click('#modal [data-act="edit"]'); await y.click('#frm button[type=submit]'); await y.waitForTimeout(500); ok('fırsat kaydedilince müşteri bağı kopmaz', (await hep())['deals/d5'].veri.musteriId === 'c5');
   });

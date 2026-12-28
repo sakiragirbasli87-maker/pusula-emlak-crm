@@ -14,7 +14,7 @@ Emlak ofisleri için Türkçe bir müşteri ve portföy yönetim uygulaması. Ar
 - **Sahibinden'den aktarım:** ilan sayfası metni yapıştırılarak alanlar, konum ve fotoğraf adresleri okunur
 - **İlan detayı:** 1:1 fotoğraf galerisi, fiyat ve durum geçmişi, uygun müşteriler, pazar analizi, paylaşım görseli
 - **Müşteriler:** çoklu talep, KVKK izinleri, müşteri–ilan eşleştirme, mükerrer kontrolü, CSV içe aktarma, geçmiş hareketler
-- **Fırsatlar:** aşama panosu (Yeni talep → Gösterim → Teklif → Kapora → Tapu / Sözleşme → Kazanıldı / Kaybedildi), komisyon hesabı
+- **Satış Takibi:** aşama panosu (Yeni talep → Gösterim → Teklif → Kapora → Tapu / Sözleşme → Kazanıldı / Kaybedildi), komisyon hesabı
 - **Ajanda:** görevler, hatırlatmalar, tekrar, otomatik görev kuralları
 - **Raporlar:** dönüşüm, kaynak, kayıp nedenleri, aylık komisyon, danışman performansı
 - **Ayarlar:** ofis profili, ekip ve roller (Yönetici / Danışman), komisyon ve kurlar, bildirimler, şablonlar, yedek ve çöp kutusu
