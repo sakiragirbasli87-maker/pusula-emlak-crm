@@ -250,7 +250,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   2. Beklemeden sonra pencere `closeModal(st)` ile kapanır: yalnızca o pencere hâlâ açıksa. Düz `closeModal()` araya giren başka formu kapatır.
   3. Yeni kaydın kimliği form açılırken belirlenir (`yeniId`) ve yarım formda da saklanır. Yanıt kaybolunca aynı kimlikle yeniden denenir, ikinci kayıt oluşmaz.
   4. Form kapatıldıktan sonra kayıt başarısız olursa yazılanlar "Yarım kalan form" şeridine döner.
-  5. Panel'de bugünün işleri her zaman görünür, gecikmişlerden en yeni üçü yazılır; dikkat listesi Acil, Takip, Kapanış sırasındadır.
+  5. Panel'de “Önümüzdeki 7 gün” ve “Dikkat gerektirenler” aynı boydadır ve en çok 3 satırdır (28 Aralık; kullanıcı istedi); kalanlar sağ üstteki bağlantıdan görülür. Önce bugünün işi, yer kalırsa en yeni gecikmiş, sonra yaklaşan; dikkat listesi Acil, yeni aktarılan, Takip, Kapanış sırasındadır.
   6. Yapılmış görüşme ileri tarihe yazılamaz.
 - ✔ **Ayarlar kendiliğinden kaydeder** (26 Aralık; kullanıcı istedi; `testler/ayarlar.e2e.cjs`). Geçerli kurallar:
   1. Seçimler hemen, yazılar kutudan çıkınca kaydedilir (`ofisIste`); alt çubukta yalnızca durum ve Kapat var. Her seferinde yalnızca değişen alan yazılır (`ofisDiff`).

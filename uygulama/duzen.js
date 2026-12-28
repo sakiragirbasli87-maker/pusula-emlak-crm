@@ -129,7 +129,7 @@ addEventListener('keydown', e => { if (tut && e.key === 'Escape') { e.preventDef
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .dz{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px 16px;align-items:start}.dz>*{grid-column:1/-1;min-width:0}.dz>.dz-g{display:none!important}
-@media (min-width:861px){.dz:not(.dz-duz)>.dz-y{grid-column:auto}}
+@media (min-width:861px){.dz:not(.dz-duz)>.dz-y{grid-column:auto;align-self:stretch}}
 .dz-ac{padding-inline:11px;min-width:40px;justify-content:center}.dz-ac[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}@media (max-width:860px){.dz-ac{min-width:44px;min-height:44px}}
 .dz-soz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dz-duz{position:relative;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;user-select:none;-webkit-user-select:none}
