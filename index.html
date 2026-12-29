@@ -1500,9 +1500,12 @@ const SCHEMA={
     {k:'fiyat',l:'Fiyat',t:'number',money:1,req:1},
     {k:'paraBirimi',l:'Para birimi',t:'select',o:['TL','USD','EUR']},
     {k:'yetki',l:'Yetki bitişi',t:'date'},
+    {k:'ilanTarihi',l:'İlan tarihi',t:'date'},
     {k:'eids',l:'EİDS yetkisi',t:'select',o:['','Alındı','Bekleniyor','Gerekmiyor'],hint:'Mal sahibi e-Devlet’ten ofisinize verir.'},
     {k:'eidsBitis',l:'EİDS bitişi',t:'date',hint:'e-Devlet’te yazan bitiş tarihi'},
-    {k:'ilanTarihi',l:'İlan tarihi',t:'date'},
+    /* portal adresi EİDS'in hemen altında: yetki gelince ilan portala konur, ikisi birlikte girilir */
+    {k:'portalSahibinden',l:'Sahibinden ilan adresi',t:'url',span:'span2',ph:'https://www.sahibinden.com/ilan/…'},
+    {k:'portalNo',l:'Sahibinden ilan no',ph:'1345959874'},
     {k:'kimden',l:'Kimden',t:'select',o:['','Sahibinden','Emlak ofisinden','İnşaat firmasından','Bankadan']},
     {k:'takas',l:'Takas',t:'select',o:['','Evet','Hayır']},
     {k:'isOrtagi',l:'İş ortağı',ph:'Örn. Deniz Emlak',hint:'İlan başka bir ofisten geldiyse. Müşteriye gösterilmez.'},
@@ -1536,9 +1539,7 @@ const SCHEMA={
     {k:'cephe',l:'Cephe',t:'select',o:['','Kuzey','Güney','Doğu','Batı','Kuzeydoğu','Kuzeybatı','Güneydoğu','Güneybatı']},
     {k:'kullanim',l:'Kullanım durumu',t:'select',o:['','Boş','Kiracılı','Mal sahibi oturuyor']},
     {k:'ozellikler',l:'Özellik işaretleri',t:'multi',o:OZELLIK_LIST,span:'span3'},
-    {sec:'Portal bağlantıları'},
-    {k:'portalSahibinden',l:'Sahibinden',t:'url',ph:'https://'},
-    {k:'portalNo',l:'Sahibinden ilan no',ph:'1345959874'},
+    {sec:'Diğer portallar'},
     {k:'portalHepsiemlak',l:'Hepsiemlak',t:'url',ph:'https://'},
     {k:'portalEmlakjet',l:'Emlakjet',t:'url',ph:'https://'},
     {sec:'Mal sahibi ve sorumlu'},
@@ -2872,9 +2873,9 @@ function openSunum(cid){
   const others=S.listings.filter(l=>!mset.has(l.id)&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif')&&(l.tur||'Satılık')===want);
   SUN={cid,list:ms.map(m=>m.l.id).concat(others.map(l=>l.id)),sel:new Set(ms.slice(0,6).map(m=>m.l.id))};
   const rows=SUN.list.map(id=>{const l=byId('listings',id);return '<label class="pick"><input type="checkbox" class="check" id="pk-'+esc(id)+'" data-pick="'+esc(id)+'"'+(SUN.sel.has(id)?' checked':'')+'><span class="grow" style="min-width:0"><span style="display:block;font-weight:600">'+esc(l.baslik)+'</span><span class="hint">'+loc(l)+(l.oda?' · '+esc(l.oda):'')+'</span></span>'+(mset.has(id)?'<span class="chip ok">Eşleşiyor</span>':'')+'<b class="num">'+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık')+'</b></label>'}).join('');
-  openModal('<div class="dlg-h"><div class="grow"><span class="label">Alıcı sunumu</span><h2>'+esc(c.ad)+'</h2><p class="muted">Sunuma eklenecek ilanları seçin. Mal sahibi bilgileri ve iç notlar sunuma eklenmez.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
-    '<div class="dlg-b">'+(rows?'<div>'+rows+'</div>':'<div class="empty"><b>Sunulacak aktif '+want.toLocaleLowerCase('tr')+' ilan yok</b></div>')+'</div>'+
-    '<div class="dlg-f esit"><div class="left"><span class="hint" id="sun-n"></span></div><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn'+(BULUT.acik?'':' pri')+'" data-act="s-dl" id="sun-dl">Sunumu indir</button>':'')+(BULUT.acik?'<button class="btn pri" data-act="s-link" id="sun-link">Link gönder</button>':'')+'</div>',false,{kind:'sunum'});
+  openModal('<div class="dlg-h"><div class="grow"><span class="label">'+(BULUT.acik?'İlan gönder':'Alıcı sunumu')+'</span><h2>'+esc(c.ad)+'</h2><p class="muted">'+(BULUT.acik?'Gönderilecek ilanları seçin':'Sunuma eklenecek ilanları seçin')+'. Mal sahibi bilgileri ve iç notlar müşteriye gösterilmez.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
+    '<div class="dlg-b">'+(rows?(BULUT.acik?plSure('sun-gun'):'')+'<div>'+rows+'</div>':'<div class="empty"><b>Sunulacak aktif '+want.toLocaleLowerCase('tr')+' ilan yok</b></div>')+'</div>'+
+    '<div class="dlg-f esit"><div class="left"><span class="hint" id="sun-n"></span></div><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn'+(BULUT.acik?'':' pri')+'" data-act="s-dl" id="sun-dl">Sunumu indir</button>':'')+(BULUT.acik?'<button class="btn pri" data-act="s-link" id="sun-link">Link oluştur</button>':'')+'</div>',false,{kind:'sunum'});
   updSun();
 }
 function updSun(){const n=SUN.sel.size,e=$('#sun-n'),b=$('#sun-dl');if(e)e.textContent=n+' ilan seçildi';if(b)b.disabled=!n;const k=$('#sun-link');if(k)k.disabled=!n}
@@ -2890,6 +2891,7 @@ function sunumHtml(c,ids,covers){covers=covers||{};
 /* ---------- müşteri linki ve sunum görünümü (yalnızca ortak kullanımda; sayfayı sunucu/paylasim.js üretir) ---------- */
 const canShare=l=>BULUT.acik&&!l.taslak&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif');
 let PL=null;
+const plSure=id=>'<label class="field"><span>Link ne kadar açık kalsın?</span><select class="inp" id="'+id+'" data-nosnap><option value="7">1 hafta</option><option value="15">15 gün</option><option value="30" selected>1 ay</option></select></label>';
 const plUrl=id=>location.origin+'/p/'+id;
 function openPaylas(ids,cid){
   const ls=ids.map(id=>byId('listings',id)).filter(l=>l&&canShare(l)),c=byId('clients',cid);
@@ -2899,9 +2901,9 @@ function openPaylas(ids,cid){
   openModal('<div class="dlg-h"><div class="grow"><span class="label">Müşteriye link</span><h2>'+(ls.length===1?esc(ls[0].baslik):ls.length+' ilan')+'</h2></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b"><p>Linki alan kişi giriş yapmadan ilanın fotoğraflarını, fiyatını, özelliklerini, mahallesini ve açıklamasını görür. Haritada işaretli ilanlarda yaklaşık bölge de görünür, tam yeri görünmez. Açık adres, mal sahibi, iç notlar, belgeler ve iş ortağı gösterilmez.</p>'+
     (PL.atlanan?'<p class="hint">'+PL.atlanan+' ilan yayında olmadığı için linke eklenmedi.</p>':'')+
-    '<div id="pl-yeni"><label class="field"><span>Link ne kadar açık kalsın?</span><select class="inp" id="pl-gun"><option value="7">1 hafta</option><option value="15">15 gün</option><option value="30" selected>1 ay</option></select></label></div>'+
+    '<div id="pl-yeni">'+plSure('pl-gun')+'</div>'+
     '<section class="vstack" id="pl-list" hidden></section></div><div class="dlg-f"><button class="btn" data-act="close">Kapat</button><button class="btn pri" data-act="pl-ac" id="pl-btn">Link oluştur</button></div>',true,{kind:'paylas'});
-  plLoad();
+  plLoad();return true;
 }
 async function plLoad(){const p=PL;try{const r=(await bApi('GET','paylasim')).linkler;if(PL===p){p.list=r;plRender()}}catch(e){}}
 function plRender(){
@@ -2909,10 +2911,11 @@ function plRender(){
   e.innerHTML='<h3>Bu ilanların açık linkleri</h3><div class="rows">'+l.map(x=>'<div class="row"><div class="grow"><div class="t">'+(x.kime?esc(x.kime):x.ilanlar.length+' ilan')+'</div><div class="m">'+fmtDate(x.bitis.slice(0,10))+' tarihine kadar açık'+(x.kime?' · '+x.ilanlar.length+' ilan':'')+(agentName(x.olusturan)?' · '+esc(agentName(x.olusturan)):'')+'</div></div><button class="btn sm" data-act="copy" data-v="'+esc(plUrl(x.id))+'">Kopyala</button><button class="btn sm danger" data-act="pl-sil" data-id="'+esc(x.id)+'">Linki kapat</button></div>').join('')+'</div>';
 }
 async function plCreate(btn){
-  const c=byId('clients',PL.cid);btn.disabled=true;
-  try{PL.link=await bApi('POST','paylasim',{ilanlar:PL.ids,gun:+$('#pl-gun').value,kime:c?c.ad:''})}catch(e){btn.disabled=false;toast(bHata(e),'bad');return}
-  const u=plUrl(PL.link.id);if(!$('#pl-yeni'))return;btn.hidden=true;
-  $('#pl-yeni').innerHTML='<label class="field"><span>Link hazır, '+fmtDate(PL.link.bitis.slice(0,10))+' tarihine kadar açık</span><input class="inp" id="pl-url" readonly value="'+esc(u)+'"></label><div class="tools pl-t"><button class="btn pri" data-act="copy" data-v="'+esc(u)+'">Kopyala</button><button class="btn" data-act="pl-wa">WhatsApp ile gönder</button>'+(c&&c.tel?consentWarn({musteriId:c.id},'SMS'):'')+'<button class="btn" data-act="pl-gor">Önizle</button></div>';
+  const p=PL,c=byId('clients',p.cid),wa=!!(c&&c.tel);btn.disabled=true;
+  try{p.link=await bApi('POST','paylasim',{ilanlar:p.ids,gun:+$('#pl-gun').value,kime:c?c.ad:''})}catch(e){btn.disabled=false;toast(bHata(e),'bad');return}
+  const u=plUrl(p.link.id);if(PL!==p||!btn.isConnected)return;btn.hidden=true;plRender();
+  const kb='<button class="btn'+(wa?'':' pri')+'" data-act="copy" data-v="'+esc(u)+'">Kopyala</button>',wb='<button class="btn'+(wa?' pri':'')+'" data-act="pl-wa">WhatsApp ile gönder</button>'+(wa?consentWarn({musteriId:c.id},'SMS'):'');
+  $('#pl-yeni').innerHTML='<label class="field"><span>Link hazır, '+fmtDate(p.link.bitis.slice(0,10))+' tarihine kadar açık</span><input class="inp" id="pl-url" readonly value="'+esc(u)+'"></label><div class="tools pl-t">'+(wa?wb+kb:kb+wb)+''+'<button class="btn" data-act="pl-gor">Önizle</button></div>';
   modalSnap=snapModal();$('#pl-url').focus();$('#pl-url').select();
 }
 async function plClose(btn,id){
@@ -4540,7 +4543,7 @@ function listingDetail(r){
 }
 function clientDetail(r){
   const ctx={musteriId:r.id};
-  const tools='<div class="d-tools">'+(canWrite?'<button class="btn sm" data-act="talked" data-id="'+esc(r.id)+'">Bugün görüşüldü</button><button class="btn sm" data-act="newtask" data-c="'+esc(r.id)+'">Görev ekle</button>':'')+(dl?'<button class="btn sm" data-act="sunum" data-id="'+esc(r.id)+'">Alıcı sunumu</button><button class="btn sm" data-act="yg" data-id="'+esc(r.id)+'">Yer gösterme belgesi</button>':'')+'</div>';
+  const tools='<div class="d-tools">'+(canWrite?'<button class="btn sm" data-act="talked" data-id="'+esc(r.id)+'">Bugün görüşüldü</button><button class="btn sm" data-act="newtask" data-c="'+esc(r.id)+'">Görev ekle</button>':'')+(dl?'<button class="btn sm" data-act="sunum" data-id="'+esc(r.id)+'">'+(BULUT.acik?'İlan gönder':'Alıcı sunumu')+'</button><button class="btn sm" data-act="yg" data-id="'+esc(r.id)+'">Yer gösterme belgesi</button>':'')+'</div>';
   const noP=[['izinArama','Arama'],['izinSms','SMS / WhatsApp'],['izinEposta','E-posta']].filter(([k])=>r[k]!==true).map(x=>x[1]);
   const contact=kvList(kv('Telefon',r.tel?phoneActs(r.tel,ctx):'<span class="muted">Girilmedi</span>')+kv('E-posta',r.eposta?mailActs(r.eposta,ctx):'<span class="muted">Girilmedi</span>'))+((r.tel||r.eposta)&&noP.length?'<p class="d-consent">⚠ Ticari ileti izni yok: '+noP.join(', ')+'. Tanıtım amaçlı iletişimden önce izin alın.</p>':'');
   let b='<div class="d-hero"><div class="d-main d-contact">'+contact+'</div>'+tools+'</div>';
@@ -4781,7 +4784,7 @@ document.addEventListener('click',async e=>{
   else if(a==='g-dl'){gDownload()}
   else if(a==='sunum'){openSunum(id)}
   else if(a==='paylas'){openPaylas([id])}
-  else if(a==='s-link'&&SUN){openPaylas(SUN.list.filter(x=>SUN.sel.has(x)),SUN.cid)}
+  else if(a==='s-link'&&SUN){const g=$('#sun-gun').value;if(openPaylas(SUN.list.filter(x=>SUN.sel.has(x)),SUN.cid)){$('#pl-gun').value=g;await plCreate($('#pl-btn'))}} /* süre ilk pencerede seçildi, ikinci kez sorulmaz */
   else if(a==='bk-paylas'){openPaylas([...UI.sel.listings])}
   else if(a==='sunum-ac'){openSunumGorunum([id])}
   else if(a==='bk-sunum'){openSunumGorunum([...UI.sel.listings])}

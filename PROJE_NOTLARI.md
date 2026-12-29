@@ -335,7 +335,8 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
      - Yeni görevin başlığı tür, müşteri ve ilandan önerilir (`gorevAd`); elle yazılana ve var olan göreve dokunulmaz.
      - Arama ve mesaj sonrası not sorusu cevaplanana kadar durur (`SORU`, `toastBitti`); araya giren bildirim bitince geri gelir. Sayfa yenilenince kaybolur.
      - Telefonda Ajanda satırında başlığın ve altındaki adların dokunma alanları üst üste binmez.
-     - Önerilip sonraya bırakılanlar: portal adresi EİDS'in yanına, “Alıcı sunumu”ndan ilan göndermeyi bir adım kısaltmak.
+     - Sahibinden adresi ve ilan no ilan formunda EİDS'in hemen altındadır; Hepsiemlak ve Emlakjet “Diğer portallar” bölümündedir.
+     - Müşteri penceresindeki “Alıcı sunumu” düğmesinin adı “İlan gönder”dir. Süre ilan seçilen pencerede sorulur, “Link oluştur” hazır linki getirir (`s-link`); ikinci pencere yeniden sormaz. Müşterinin telefonu varsa WhatsApp düğmesi öndedir. Sunumu indirme durur.
 
 ---
 
