@@ -342,7 +342,11 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
      - Odası hiçbir talebe uymayan ilan eşleşmede kalır ama “Oda farklı” ya da “Oda yazılmamış” diye işaretlenir (`of`, `odaChip`) ve gönderime kendiliğinden seçilmez.
      - Link penceresi açıkken “Geçmişe kaydet” not formunu açar, kapanınca müşteriye dönülür. Tek ilan gönderildiyse not ilana da bağlanır.
      - EİDS bitiş tarihi yazılınca durum boş ya da “Bekleniyor” ise “Alındı” olur; “Gerekmiyor” değişmez.
-     - Bulunup yapılmayanlar: müşteriden açılan ilan kapanınca müşteriye dönülmüyor; Hızlı ekle “Ad:” yazmayan kısa notta adı boş bırakıyor; aynı saate ikinci gösterimde uyarı yok; belge inince bildirim yok.
+  11. **Tık ölçümünün kalan dört eksiği** (29 Aralık; kullanıcı istedi; `testler/donus.e2e.cjs`):
+     - Bir kaydın penceresinden başka kayda geçilince (müşteri → ilan) kapatmak öncekine, kaldığı yere döndürür (`detGec`, `RET.det`, zincir `ust`). Yalnızca kayıt penceresi kapanınca; ondan açılan form kaydedilince eskisi gibi hepsi kapanır. Yarım yazılmış not dönüşte yerinde durur.
+     - Aynı danışmanın aynı gün saati çakışan açık gösterimi varsa kaydetmeden önce sorulur (`gosCakis`), “Yine de ekle” ile geçilir. Süre yoksa 30 dakika. Görev türü yalnızca Gösterim; “1 gün ertele” sormaz.
+     - Hızlı ekle, “Ad:” yazmasa da telefonun hemen yanındaki büyük harfle başlayan iki üç sözcüğü ya da “Ahmet Bey”i ad sayar (`leadAdTel`). Yer adı, firma ya da ilan sözü geçerse, tek sözcükse ya da küçük harfliyse boş kalır; soyadı mahalle adıyla aynı olan (Eroğlu gibi) da boş kalır.
+     - Yer gösterme belgesi inince bildirim çıkar; geçmişe kayıt düşmez.
 
 ---
 

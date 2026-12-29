@@ -166,6 +166,8 @@ r = await dan.i('GET', '/api/senkron'); ok('çıkarılan erişemez', r.s === 403
 // kurucu kurtarma kodu
 r = await yab.i('GET', '/api/kurtarma/kod'); ok('girişsiz kurtarma kodu yok', r.s === 401, r);
 r = await yon.i('GET', '/api/kurtarma/kod'); ok('başta kod yok', r.s === 200 && r.d.tarih === null, r);
+{ await yon.i('POST', '/api/hata', { mesaj: 'surum denemesi rakam', surum: '12345678' }); await yon.i('POST', '/api/hata', { mesaj: 'surum denemesi telefon', surum: '05320000001' }); const h = (await yon.i('GET', '/api/hata')).d.hatalar, s = ad => h.find(x => x.mesaj === 'surum denemesi ' + ad)?.surum;
+  ok('yalnız rakamdan oluşan sürüm kodu gizlenmez, telefon gizlenir', s('rakam') === '12345678' && s('telefon') === '[sayı]', [s('rakam'), s('telefon')]); await yon.i('DELETE', '/api/hata'); }
 r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yanlis-sifre' }); ok('kod için şifre gerekir', r.s === 400 && r.d.hata === 'sifre_yanlis', r);
 r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); const kk1 = r.d.kod; ok('kod oluşur', /^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(kk1), r);
 r = await yon.i('POST', '/api/kurtarma/kod', { sifre: 'yonetici-123' }); const kk2 = r.d.kod; r = await yon.i('GET', '/api/kurtarma/kod'); ok('kod geri okunamaz', r.d.tarih && !JSON.stringify(r.d).includes(kk2), r);
