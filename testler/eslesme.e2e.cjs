@@ -39,7 +39,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     await koy('clients', 'yb', { ad: 'yb', tip: 'Alıcı', danismanId: A, talepler: [{ islem: 'Satılık', butceMax: 5000000, aktif: true }] }); const x = await uygun('yb'); ok('yalnızca bütçe yazılı talep aşan ilanı kaybetmez', x.includes('AK-ucuz') && x.includes('AK-cokasan') && x.length === 7, x);
   });
   await bolum('sunum ve ofis adı', async () => {
-    await det(y, 'musteriler', 'akh'); await y.click('#modal [data-act="sunum"]'); await y.waitForTimeout(400); const s = await y.evaluate(() => [...document.querySelectorAll('[data-pick]:checked')].map(x => x.dataset.pick).sort()); ok('sunumda yanlış bölge seçili gelmez', JSON.stringify(s) === JSON.stringify([...AK].sort()), s);
+    await det(y, 'musteriler', 'akh'); await y.click('#modal [data-act="sunum"]'); await y.waitForTimeout(400); const s = await y.evaluate(() => [...document.querySelectorAll('[data-pick]:checked')].map(x => x.dataset.pick).sort()); ok('sunumda yanlış bölge ve odası uymayan (AK-mahsiz, 2+1) seçili gelmez', JSON.stringify(s) === JSON.stringify(AK.filter(x => x !== 'AK-mahsiz').sort()), s);
     await git(y, 'panel'); ok('ofis adı boşken başlık aynı', /Novakent Gayrimenkul/.test(await y.textContent('#main'))); await koy('settings', 'ofis', { ofisAd: 'Örnek <b>Emlak</b> ve Gayrimenkul Danışmanlık Hizmetleri' }); for (const p of [y, B]) { await git(p, 'panel'); const t = await p.textContent('#main'); ok('başlık ayardaki ofis adı', t.includes('Örnek <b>Emlak</b> ve') && !/Novakent/.test(t)); }
     ok('uzun ad telefonda taşmaz', await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await B.screenshot({ path: CIK + '/es-tel.png' });
   });

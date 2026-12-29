@@ -1751,8 +1751,8 @@ const allLoaded=()=>COLS.every(c=>loaded[c]);
 const MC={L:null,A:[],C:null,k:'',fc:new WeakMap(),fl:new WeakMap()};
 function mcFresh(){const k=JSON.stringify(SET.kur||{});if(MC.L!==S.listings||MC.C!==S.clients||MC.k!==k){MC.L=S.listings;MC.C=S.clients;MC.k=k;MC.fc=new WeakMap();MC.fl=new WeakMap();
   /* yalnızca satılabilir ilanlar taranır, ön hesapları yanlarında durur */MC.A=S.listings.filter(l=>num(l.fiyat)>0&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif')).map(l=>({l,LP:lPre(l)}))}}
-const matchesForClient=c=>{mcFresh();let r=MC.fc.get(c);if(!r){r=[];if(activeTC(c).length)for(const {l,LP} of MC.A){const b=bestTalep(c,l,LP);if(b)r.push({l,s:b.s,t:b.t})}r.sort((a,b)=>b.s-a.s);MC.fc.set(c,r)}return r};
-const matchesForListing=l=>{mcFresh();let r=MC.fl.get(l);if(!r){r=S.clients.map(c=>{const b=bestTalep(c,l);return b?{c,s:b.s,t:b.t}:null}).filter(Boolean).sort((a,b)=>b.s-a.s);MC.fl.set(l,r)}return r};
+const matchesForClient=c=>{mcFresh();let r=MC.fc.get(c);if(!r){r=[];if(activeTC(c).length)for(const {l,LP} of MC.A){const b=bestTalep(c,l,LP);if(b)r.push({l,s:b.s,t:b.t,of:b.of})}r.sort((a,b)=>b.s-a.s);MC.fc.set(c,r)}return r};
+const matchesForListing=l=>{mcFresh();let r=MC.fl.get(l);if(!r){r=S.clients.map(c=>{const b=bestTalep(c,l);return b?{c,s:b.s,t:b.t,of:b.of}:null}).filter(Boolean).sort((a,b)=>b.s-a.s);MC.fl.set(l,r)}return r};
 
 /* ---------- UI durumu ---------- */
 const ROUTES={panel:'Panel',portfoy:'Portföy',taslak:'Taslak Portföy',musteriler:'Müşteriler',firsatlar:'Satış Takibi',ajanda:'Ajanda',raporlar:'Raporlar'};
@@ -2869,10 +2869,10 @@ function reportHtml(l,ems,plan){
 let SUN=null;
 function openSunum(cid){
   const c=byId('clients',cid);if(!c)return;
-  const ms=matchesForClient(c),mset=new Set(ms.map(m=>m.l.id)),want=c.tip==='Kiracı'?'Kiralık':'Satılık';
+  const ms=matchesForClient(c),mset=new Map(ms.map(m=>[m.l.id,m])),want=c.tip==='Kiracı'?'Kiralık':'Satılık';
   const others=S.listings.filter(l=>!mset.has(l.id)&&['Aktif','Opsiyonlu'].includes(l.durum||'Aktif')&&(l.tur||'Satılık')===want);
-  SUN={cid,list:ms.map(m=>m.l.id).concat(others.map(l=>l.id)),sel:new Set(ms.slice(0,6).map(m=>m.l.id))};
-  const rows=SUN.list.map(id=>{const l=byId('listings',id);return '<label class="pick"><input type="checkbox" class="check" id="pk-'+esc(id)+'" data-pick="'+esc(id)+'"'+(SUN.sel.has(id)?' checked':'')+'><span class="grow" style="min-width:0"><span style="display:block;font-weight:600">'+esc(l.baslik)+'</span><span class="hint">'+loc(l)+(l.oda?' · '+esc(l.oda):'')+'</span></span>'+(mset.has(id)?'<span class="chip ok">Eşleşiyor</span>':'')+'<b class="num">'+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık')+'</b></label>'}).join('');
+  SUN={cid,list:ms.map(m=>m.l.id).concat(others.map(l=>l.id)),sel:new Set(ms.filter(m=>!m.of).slice(0,6).map(m=>m.l.id))};
+  const rows=SUN.list.map(id=>{const l=byId('listings',id);return '<label class="pick"><input type="checkbox" class="check" id="pk-'+esc(id)+'" data-pick="'+esc(id)+'"'+(SUN.sel.has(id)?' checked':'')+'><span class="grow" style="min-width:0"><span style="display:block;font-weight:600">'+esc(l.baslik)+'</span><span class="hint">'+loc(l)+(l.oda?' · '+esc(l.oda):'')+'</span></span>'+(mset.has(id)?odaChip(mset.get(id),l)||'<span class="chip ok">Eşleşiyor</span>':'')+'<b class="num">'+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık')+'</b></label>'}).join('');
   openModal('<div class="dlg-h"><div class="grow"><span class="label">'+(BULUT.acik?'İlan gönder':'Alıcı sunumu')+'</span><h2>'+esc(c.ad)+'</h2><p class="muted">'+(BULUT.acik?'Gönderilecek ilanları seçin':'Sunuma eklenecek ilanları seçin')+'. Mal sahibi bilgileri ve iç notlar müşteriye gösterilmez.</p></div><button class="btn ghost" data-act="close" aria-label="Kapat">✕</button></div>'+
     '<div class="dlg-b">'+(rows?(BULUT.acik?plSure('sun-gun'):'')+'<div>'+rows+'</div>':'<div class="empty"><b>Sunulacak aktif '+want.toLocaleLowerCase('tr')+' ilan yok</b></div>')+'</div>'+
     '<div class="dlg-f esit"><div class="left"><span class="hint" id="sun-n"></span></div><button class="btn" data-act="close">Kapat</button>'+(dl?'<button class="btn'+(BULUT.acik?'':' pri')+'" data-act="s-dl" id="sun-dl">Sunumu indir</button>':'')+(BULUT.acik?'<button class="btn pri" data-act="s-link" id="sun-link">Link oluştur</button>':'')+'</div>',false,{kind:'sunum'});
@@ -2925,7 +2925,7 @@ async function plClose(btn,id){
 }
 function plWa(){const c=byId('clients',PL.cid),n=PL.link.ilanlar.length;
   const no=c&&c.tel?telNorm(c.tel).e164||'':'';openLink('https://wa.me/'+no+'?text='+encodeURIComponent((c?'Merhaba '+c.ad+', ':'Merhaba, ')+'sizin için seçtiğim '+(n>1?n+' ilanı':'ilanı')+' buradan inceleyebilirsiniz: '+plUrl(PL.link.id)));
-  if(c)logPrompt('WhatsApp',{musteriId:c.id})}
+  if(c)logPrompt('WhatsApp',{musteriId:c.id,ilanId:n===1?PL.ids[0]:''})}
 function openSunumGorunum(ids){const a=ids.filter(i=>{const l=byId('listings',i);return l&&canShare(l)});if(!a.length){toast('Yalnızca yayındaki ilanlar gösterilebilir.','bad');return}openLink('/sunum?i='+a.slice(0,20).map(encodeURIComponent).join(','))}
 
 /* ---------- portföy kartı: müşteriye resim olarak gönderilir ---------- */
@@ -3324,7 +3324,9 @@ const _lpre=new WeakMap(),_tpre=new WeakMap(),_atc=new WeakMap();
 function lPre(l){let x=_lpre.get(l);if(!x||x.k!==MC.k){x={k:MC.k,lc:' '+sade([l.il,l.ilce,l.mahalle].join(' ')),g:grupOf(l),ilce:l.mahalle?'':sade(l.ilce),p:toTL(num(l.fiyat),l.paraBirimi)};_lpre.set(l,x)}return x}
 function tPre(t){let x=_tpre.get(t);if(!x||x.k!==MC.k){x={k:MC.k,parts:t.bolge?bolgeler(t.bolge):null,mn:toTL(num(t.butceMin),t.paraBirimi),mx:toTL(num(t.butceMax),t.paraBirimi)};_tpre.set(t,x)}return x}
 function activeTC(c){let a=_atc.get(c);if(!a){a=activeTaleps(c);_atc.set(c,a)}return a}
-function bestTalep(c,l,LP=lPre(l)){/* mcFresh çağırandadır: çift başına çağrılırsa büyük ofiste açılış saniyeler sürer */let best=null;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc<3)continue;const s=sc-butceAsim(t,LP);if(!best||s>best.s)best={s,t}}return best}
+function bestTalep(c,l,LP=lPre(l)){/* mcFresh çağırandadır: çift başına çağrılırsa büyük ofiste açılış saniyeler sürer */let best=null,of=true;for(const t of activeTC(c)){const sc=scoreFast(t,l,LP);if(sc<3)continue;if(!t.oda||t.oda===l.oda)of=false;const s=sc-butceAsim(t,LP);if(!best||s>best.s)best={s,t}}if(best)best.of=of;return best}
+/* Odası hiçbir talebe uymayan ilan listede kalır ama işaretlenir ve gönderime kendiliğinden seçilmez */
+const odaChip=(m,l)=>m.of?'<span class="chip warn">'+(l.oda?'Oda farklı':'Oda yazılmamış')+'</span>':'';
 /* Üst bütçeyi %10'a kadar aşan ilan listede kalır ama uyanların altına iner; ne kadar aşarsa o kadar aşağı */
 const butceAsim=(t,LP)=>{const m=tPre(t).mx;return m&&LP.p>m?1+(LP.p/m-1)*5:0};
 /* Hiç eşleşme yoksa: yalnızca bölgesi tutmadığı için dışarıda kalan ilan sayısı */
@@ -3404,7 +3406,9 @@ function logPrompt(tur,ctx){
   if(!canWrite)return;
   const c=byId('clients',ctx.musteriId),q={m:(c?c.ad+': ':'')+(tur==='Arama'?'arama':'mesaj')+' sonrası not almak ister misiniz?'};q.m=q.m[0].toLocaleUpperCase('tr')+q.m.slice(1);
   q.a=[{label:'Geçmişe kaydet',fn:()=>{
-    const s=modalState;if(s&&s.kind==='det')pushReturn(()=>openDetail(s.col,s.id));else if($('#modal').open){SORU=q;toast('Önce açık pencereyi kapatın.','bad');return}
+    const s=modalState;if(s&&s.kind==='det')pushReturn(()=>openDetail(s.col,s.id));
+    else if(s&&s.kind==='paylas'){if(!RET&&c)RET={reopen:()=>openDetail('clients',c.id),vals:[],top:0,act:''}} /* link penceresinde kaydedilmemiş bilgi yok; not formu yerine açılır, kapanınca müşteriye dönülür */
+    else if($('#modal').open){SORU=q;toast('Önce açık pencereyi kapatın.','bad');return}
     openForm('activities',null,{tur,tarih:isoToday(),saat:nowHM(),musteriId:ctx.musteriId||'',ilanId:ctx.ilanId||'',firsatId:ctx.firsatId||''})}},{label:'Kapat'}];
   setTimeout(()=>{SORU=q;actionToast(q.m,q.a,-1)},400);
 }
@@ -4298,7 +4302,7 @@ function eidsOf(l){if(l.taslak||(l.durum||'Aktif')!=='Aktif'||l.eids==='Gerekmiy
 const eidsEksik=l=>!!(eidsOf(l)||{}).yok,eidsChip=l=>{const e=eidsOf(l);return e?'<span class="chip '+e.k+'">'+e.c+'</span>':''};
 function eidsBanner(l){const e=eidsOf(l);if(!e)return '';
   return '<div class="banner warn compact" role="note"><span class="grow"><b>⚠ '+e.m+'.</b> '+(e.yok?'Mal sahibinin e-Devlet’ten ofisinize ilan yetkisi vermesi gerekir.':'Mal sahibinden e-Devlet’te süreyi uzatmasını isteyin.')+'</span>'+(canEdit(l)?'<button class="btn sm" data-act="fix-eids" data-id="'+esc(l.id)+'">EİDS bilgisini gir</button>':'')+'</div>'}
-document.addEventListener('change',e=>{if(e.target.id==='fld-eidsBitis'&&e.target.value){const s=$('#fld-eids');if(s&&!s.value)s.value='Alındı'}});
+document.addEventListener('change',e=>{if(e.target.id==='fld-eidsBitis'&&e.target.value){const s=$('#fld-eids');if(s&&(!s.value||s.value==='Bekleniyor'))s.value='Alındı'}});
 function eksikOf(l){const g=grupOf(l),m=[];
   if(!l.il&&!l.ilce&&!l.mahalle)m.push('Konum (il / ilçe)');
   if(g==='arazi'){if(!num(l.yuzolcum))m.push('Yüzölçümü');if(!l.adaParsel)m.push('Ada / parsel');if(!l.imar)m.push('İmar durumu')}
@@ -4538,7 +4542,7 @@ function listingDetail(r){
   if(Array.isArray(r.emsaller)&&r.emsaller.length){const a=cmaCalc(r,r.emsaller);if(a.n)b+=dBox('Pazar analizi'+(r.analizTarihi?' <span class="muted">· '+fmtDate(r.analizTarihi)+'</span>':''),'<div class="stats two">'+stat('Önerilen fiyat',a.mid?moneyC(a.lo)+' – '+moneyC(a.hi):'—',a.n+' emsal')+stat('Medyan ₺/m²',TRY.format(Math.round(a.base)),a.soldN>=2?'Satış kayıtlarına göre':'Tüm emsallere göre')+'</div>'+(a.pos!=null?'<div>'+posChip(a.pos)+'</div>':''))}
   b+=extraInfoBox(r)+(r.aciklama?dKat(r.id,'aciklama','İlan açıklaması','<p class="d-note">'+esc(r.aciklama)+'</p>'):'')+priceStatusBox(r);
   const ms=matchesForListing(r);
-  b+=!ms.length?'<p class="d-empty"><b>Uygun müşteriler</b>Bu ilanın kriterlerine uyan müşteri yok.</p>':dBox('Uygun müşteriler <span class="muted">'+ms.length+'</span>',tumRows(ms.map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="clients" data-id="'+esc(x.c.id)+'"><div class="t">'+esc(x.c.ad)+'</div><div class="m">'+esc(talepLabel(x.t))+' · '+budgetT(x.t)+'</div></button>'+heat(x.c.sicaklik)+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(x.c.id)+'" data-l="'+id+'">Takip başlat</button>':'')+'</div>'))+(r.taslak?'<p class="hint">İlan yayınlanınca bu müşterilerin uygun ilanlarında görünür.</p>':''));
+  b+=!ms.length?'<p class="d-empty"><b>Uygun müşteriler</b>Bu ilanın kriterlerine uyan müşteri yok.</p>':dBox('Uygun müşteriler <span class="muted">'+ms.length+'</span>',tumRows(ms.map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="clients" data-id="'+esc(x.c.id)+'"><div class="t">'+esc(x.c.ad)+'</div><div class="m">'+esc(talepLabel(x.t))+' · '+budgetT(x.t)+' '+odaChip(x,r)+'</div></button>'+heat(x.c.sicaklik)+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(x.c.id)+'" data-l="'+id+'">Takip başlat</button>':'')+'</div>'))+(r.taslak?'<p class="hint">İlan yayınlanınca bu müşterilerin uygun ilanlarında görünür.</p>':''));
   return b+related('ilanId',r.id)+filesBox(r)+histSection('ilanId',r.id,{ilanId:r.id})+auditLine(r);
 }
 function clientDetail(r){
@@ -4554,7 +4558,7 @@ function clientDetail(r){
   b+=dBox('Talepler',talep)+'<div class="d-two even">'+dBox('Takip',kvList(takip))+dBox('KVKK ve ticari ileti',kvList(izin))+'</div>';
   if(r.not)b+=dBox('Notlar','<p class="d-note">'+esc(r.not)+'</p>');
   const ms=matchesForClient(r);
-  b+=!ms.length?'<p class="d-empty"><b>Uygun ilanlar</b>Taleplere uyan aktif ilan yok.'+(bolgeDisi(r)?' Başka bölgelerde öteki kriterlere uyan '+bolgeDisi(r)+' ilan var; talepteki bölgenin yazımını kontrol edin.':'')+'</p>':dBox('Uygun ilanlar <span class="muted">'+ms.length+'</span>',tumRows(ms.map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(x.l.id)+'"><div class="t">'+esc(x.l.baslik)+'</div><div class="m">'+loc(x.l)+(grupOf(x.l)==='konut'&&x.l.oda?' · '+esc(x.l.oda):'')+' · '+esc(talepLabel(x.t))+'</div></button><b class="num">'+fiyatK(x.l.fiyat,x.l.paraBirimi,x.l.tur==='Kiralık')+'</b>'+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(r.id)+'" data-l="'+esc(x.l.id)+'">Takip başlat</button>':'')+'</div>')));
+  b+=!ms.length?'<p class="d-empty"><b>Uygun ilanlar</b>Taleplere uyan aktif ilan yok.'+(bolgeDisi(r)?' Başka bölgelerde öteki kriterlere uyan '+bolgeDisi(r)+' ilan var; talepteki bölgenin yazımını kontrol edin.':'')+'</p>':dBox('Uygun ilanlar <span class="muted">'+ms.length+'</span>',tumRows(ms.map(x=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(x.l.id)+'"><div class="t">'+esc(x.l.baslik)+'</div><div class="m">'+loc(x.l)+(grupOf(x.l)==='konut'&&x.l.oda?' · '+esc(x.l.oda):'')+' · '+esc(talepLabel(x.t))+' '+odaChip(x,x.l)+'</div></button><b class="num">'+fiyatK(x.l.fiyat,x.l.paraBirimi,x.l.tur==='Kiralık')+'</b>'+(canShare(x.l)?'<button class="btn sm" data-act="pl-tek" data-c="'+esc(r.id)+'" data-id="'+esc(x.l.id)+'" aria-label="'+esc(x.l.baslik)+' ilanını gönder">Gönder</button>':'')+(canWrite?'<button class="btn sm" data-act="mkdeal" data-c="'+esc(r.id)+'" data-l="'+esc(x.l.id)+'">Takip başlat</button>':'')+'</div>')));
   const own=ownedListings(r.id);if(own.length)b+=dBox('Sahip olduğu ilanlar <span class="muted">'+own.length+'</span>','<div class="rows">'+own.map(l=>'<div class="row"><button class="linkish grow" data-act="det" data-col="listings" data-id="'+esc(l.id)+'"><div class="t">'+esc(l.baslik)+'</div><div class="m">'+esc(durAd(l.durum))+' · '+loc(l)+'</div></button><b class="num">'+fiyatK(l.fiyat,l.paraBirimi,l.tur==='Kiralık')+'</b></div>').join('')+'</div>');
   b+=related('musteriId',r.id)+timelineBox(r,ctx)+auditLine(r);
   return b;
@@ -4608,7 +4612,7 @@ function pushReturn(reopen){const m=$('#modal');if(!m||!m.open)return;
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act]');if(!t||!modalState)return;const a=t.dataset.act;
   if(a==='ekip'&&modalState.kind==='ofis')pushReturn(()=>{UI.setTab='ekip';openOfis()});
   else if(a==='ofis'&&modalState.kind==='yg'&&YG){const {cid,elle}=YG;pushReturn(()=>{openYerGosterme(cid);YG.elle=elle})}
-  else if((a==='cma'||a==='gorsel'||a==='paylas')&&modalState.kind==='det'){const {col,id}=modalState;pushReturn(()=>openDetail(col,id))}
+  else if((a==='cma'||a==='gorsel'||a==='paylas'||a==='pl-tek')&&modalState.kind==='det'){const {col,id}=modalState;pushReturn(()=>openDetail(col,id))}
 },true);
 
 /* şablonlar: özet liste + tek düzenleyici */
@@ -4788,6 +4792,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bk-paylas'){openPaylas([...UI.sel.listings])}
   else if(a==='sunum-ac'){openSunumGorunum([id])}
   else if(a==='bk-sunum'){openSunumGorunum([...UI.sel.listings])}
+  else if(a==='pl-tek'){if(openPaylas([id],t.dataset.c))await plCreate($('#pl-btn'))} /* müşterinin uygun ilanından: link 1 aylık, hemen hazır */
   else if(a==='pl-ac'&&PL){await plCreate(t)}
   else if(a==='pl-sil'&&PL){await plClose(t,id)}
   else if(a==='pl-wa'&&PL){plWa()}

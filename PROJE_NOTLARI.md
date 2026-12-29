@@ -337,6 +337,12 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
      - Telefonda Ajanda satırında başlığın ve altındaki adların dokunma alanları üst üste binmez.
      - Sahibinden adresi ve ilan no ilan formunda EİDS'in hemen altındadır; Hepsiemlak ve Emlakjet “Diğer portallar” bölümündedir.
      - Müşteri penceresindeki “Alıcı sunumu” düğmesinin adı “İlan gönder”dir. Süre ilan seçilen pencerede sorulur, “Link oluştur” hazır linki getirir (`s-link`); ikinci pencere yeniden sormaz. Müşterinin telefonu varsa WhatsApp düğmesi öndedir. Sunumu indirme durur.
+  10. **Müşteriye tek ilan ve oda uyumu** (29 Aralık; iki ajanlı ikinci tık ölçümünden; `testler/gonder.e2e.cjs`):
+     - Müşterinin “Uygun ilanlar” satırındaki “Gönder” (`pl-tek`) o ilanın 1 aylık linkini hemen oluşturur; süre sorulmaz. Başka süre için “İlan gönder” kullanılır.
+     - Odası hiçbir talebe uymayan ilan eşleşmede kalır ama “Oda farklı” ya da “Oda yazılmamış” diye işaretlenir (`of`, `odaChip`) ve gönderime kendiliğinden seçilmez.
+     - Link penceresi açıkken “Geçmişe kaydet” not formunu açar, kapanınca müşteriye dönülür. Tek ilan gönderildiyse not ilana da bağlanır.
+     - EİDS bitiş tarihi yazılınca durum boş ya da “Bekleniyor” ise “Alındı” olur; “Gerekmiyor” değişmez.
+     - Bulunup yapılmayanlar: müşteriden açılan ilan kapanınca müşteriye dönülmüyor; Hızlı ekle “Ad:” yazmayan kısa notta adı boş bırakıyor; aynı saate ikinci gösterimde uyarı yok; belge inince bildirim yok.
 
 ---
 
