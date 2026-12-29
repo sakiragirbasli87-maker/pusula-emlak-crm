@@ -7,11 +7,15 @@
 <meta name="description" content="Pusula; portföyü, müşterileri, satış takibini ve ajandayı tek yerde toplayan, emlak ofisleri için Türkçe CRM.">
 <!-- Fiyatlar kesinleşip site yayına alınınca bu satır kaldırılır -->
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#E9B53C">
+<meta name="theme-color" content="#EAF0FA" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#101C33" media="(prefers-color-scheme:dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23E9B53C'/%3E%3Ccircle cx='32' cy='32' r='18.6' fill='none' stroke='%2313233D' stroke-width='3.2'/%3E%3Cpath d='M40.4 23.4 34.6 34.6 23.6 40.6 29.4 29.4Z' fill='%2313233D'/%3E%3C/svg%3E">
 <style>
 /* Renkler uygulamayla aynı (PROJE_NOTLARI.md, bölüm 3). Yazı tipi indirilmez. */
-:root{color-scheme:light dark;--altin:#E9B53C;--lacivert:#13233D;
+:root{color-scheme:light dark;
+  /* Altın yalnızca logoda. Açılış alanı: --u- ile başlayanlar */
+  --u-zemin:light-dark(#EAF0FA,#101C33);--u-yazi:light-dark(#33435C,#C9D4E6);--u-bas:light-dark(#13233D,#FFFFFF);--u-halka:light-dark(#DAE5F7,#182846);--u-ibre1:light-dark(#BCD0F2,#2A447A);--u-ibre2:light-dark(#9FBBEB,#203661);--u-btn:light-dark(#2558B8,#3A70D4);--cerceve:light-dark(#13233D,#33476B);
+ 
   --zemin:light-dark(#fff,#0D1524);--yuzey:light-dark(#EEF2F8,#16213A);--cizgi:light-dark(#C7D0DD,#2F3F58);
   --baslik:light-dark(#13233D,#F3F6FB);--yazi:light-dark(#1B2A41,#DCE4F0);--ikincil:light-dark(#4E5D73,#A3B0C3);
   --mavi:light-dark(#2558B8,#2E63C4);--bag:light-dark(#2558B8,#8FB3F2);--hata:light-dark(#B3261E,#FFB4AB)}
@@ -29,39 +33,39 @@ a{color:var(--bag)}:focus-visible{outline:3px solid var(--bag);outline-offset:3p
 .bolum{padding:clamp(64px,8vw,112px) max(20px,4vw)}
 .giris{max-width:42rem;margin-bottom:clamp(32px,4vw,56px)}.giris p{margin-top:14px;font-size:1.125rem;color:var(--ikincil)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:0;border-radius:99px;font:inherit;font-weight:650;text-decoration:none;cursor:pointer;background:var(--mavi);color:#fff}
-.btn:hover{filter:brightness(1.12)}.btn.koyu{background:#13233D;color:#fff}.btn.cizgi{background:none;box-shadow:inset 0 0 0 2px currentColor;color:var(--baslik)}
+.btn:hover{filter:brightness(1.12)}.btn.acik{background:#fff;color:#13233D}.btn.cizgi{background:none;box-shadow:inset 0 0 0 2px currentColor;color:var(--baslik)}
 .atla{position:absolute;left:-999px}.atla:focus{left:16px;top:12px;z-index:9;background:#fff;color:#13233D;padding:12px}
 
 /* Üst çubuk */
-.ust{position:sticky;top:0;z-index:5;background:var(--altin);color:#13233D;padding-inline:max(20px,4vw)}
+.ust{position:sticky;top:0;z-index:5;background:var(--u-zemin);color:var(--u-bas);padding-inline:max(20px,4vw)}
 .ust .ic{display:flex;align-items:center;gap:20px;min-height:72px}
-.marka{display:flex;align-items:center;gap:10px;font-weight:780;font-size:1.3rem;letter-spacing:-.02em;color:inherit;text-decoration:none;min-height:44px}
+.marka{display:flex;align-items:center;gap:10px;font-weight:780;font-size:1.45rem;letter-spacing:-.02em;color:inherit;text-decoration:none;min-height:44px}
 .ust nav{margin-left:auto}
 .menu a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;font-weight:600;border-radius:99px}
-.menu a:hover{background:#13233D1a}
-.ust :focus-visible,.kahraman :focus-visible{outline-color:#13233D}
-.ac{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:#13233D;color:#fff;font:inherit;font-weight:650;cursor:pointer}
-.menu[popover]{position:fixed;inset:80px 16px auto auto;margin:0;width:min(300px,calc(100vw - 32px));padding:10px;border:0;border-radius:20px;background:#fff;color:#13233D;box-shadow:0 0 0 1px #C7D0DD,0 18px 40px #13233d33}
-.menu .bas{background:#13233D;color:#fff}.menu .bas:hover{background:#22385e}
+.menu a:hover{background:light-dark(#13233D14,#FFFFFF1F)}
+.ust :focus-visible,.kahraman :focus-visible{outline-color:var(--u-bas)}
+.ac{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--u-btn);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.menu[popover]{position:fixed;inset:80px 16px auto auto;margin:0;width:min(300px,calc(100vw - 32px));padding:10px;border:0;border-radius:20px;background:light-dark(#fff,#16213A);color:var(--baslik);box-shadow:0 0 0 1px var(--cizgi),0 18px 40px #13233d33}
+.menu .bas{background:var(--u-btn);color:#fff}.menu .bas:hover{background:var(--u-btn);filter:brightness(1.12)}
 .genis .ac{display:none}.genis .menu{display:flex;align-items:center;gap:2px}.genis .bas{margin-left:10px}
 
 /* Açılış */
-.kahraman{position:relative;background:var(--altin);color:#13233D;padding:clamp(36px,5vw,72px) max(20px,4vw) 0;overflow:clip}
-.kahraman h1{color:#13233D;max-width:16ch}.kahraman p{font-size:clamp(1.1rem,1.6vw,1.3rem);max-width:36rem;margin:20px 0 28px;line-height:1.5}
-.kahraman .btn.cizgi{color:#13233D}.dugmeler{display:flex;flex-wrap:wrap;gap:12px}
+.kahraman{position:relative;background:var(--u-zemin);color:var(--u-yazi);padding:clamp(36px,5vw,72px) max(20px,4vw) 0;overflow:clip}
+.kahraman h1{color:var(--u-bas);max-width:16ch}.kahraman p{font-size:clamp(1.1rem,1.6vw,1.3rem);max-width:36rem;margin:20px 0 28px;line-height:1.5}
+.kahraman .btn.cizgi{color:var(--u-bas)}.kahraman .btn.koyu{background:var(--u-btn)}.dugmeler{display:flex;flex-wrap:wrap;gap:12px}
 .ibre{position:absolute;width:min(760px,95vw);right:-90px;top:-130px}
 .sahne{position:relative;margin-top:clamp(40px,5vw,64px);padding-right:clamp(0px,9vw,120px)}
-.ekran{border-radius:20px 20px 0 0;box-shadow:0 0 0 8px #13233D;overflow:hidden;background:#EEF2F8}
-.telefon{border-radius:34px;border:8px solid #13233D;overflow:hidden;background:#EEF2F8}
-.sahne .telefon{position:absolute;right:0;bottom:-70px;width:clamp(120px,21vw,264px);box-shadow:-14px 0 0 #E9B53C}
+.ekran{border-radius:20px 20px 0 0;box-shadow:0 0 0 8px var(--cerceve);overflow:hidden;background:#EEF2F8}
+.telefon{border-radius:34px;border:8px solid var(--cerceve);overflow:hidden;background:#EEF2F8}
+.sahne .telefon{position:absolute;right:0;bottom:-70px;width:clamp(120px,21vw,264px);box-shadow:-10px 14px 36px #13233d47}
 .not{font-size:.9rem;color:var(--ikincil)}
 
 /* Satışın yolu */
 .yol{display:grid;grid-template-columns:repeat(5,1fr);gap:28px;counter-reset:a}
 .yol li{position:relative;padding-top:44px}
-.yol li::before{content:"";position:absolute;top:8px;left:0;width:20px;height:20px;border-radius:50%;background:var(--altin);box-shadow:inset 0 0 0 5px var(--lacivert)}
-.yol li::after{content:"";position:absolute;top:16px;left:28px;right:-20px;height:4px;border-radius:4px;background:var(--altin)}
-.yol li:last-child::before{background:var(--lacivert);box-shadow:inset 0 0 0 5px var(--altin)}.yol li:last-child::after{display:none}
+.yol li::before{content:"";position:absolute;top:8px;left:0;width:20px;height:20px;border-radius:50%;background:var(--zemin);box-shadow:inset 0 0 0 5px var(--bag)}
+.yol li::after{content:"";position:absolute;top:16px;left:28px;right:-20px;height:4px;border-radius:4px;background:light-dark(#BCD0F2,#2F4C85)}
+.yol li:last-child::before{background:var(--bag)}.yol li:last-child::after{display:none}
 .yol p{margin-top:8px;font-size:1rem;color:var(--ikincil)}
 
 /* Özellikler */
@@ -70,7 +74,7 @@ a{color:var(--bag)}:focus-visible{outline:3px solid var(--bag);outline-offset:3p
 .kutu p{margin-top:10px;max-width:34rem}
 .kutu .res{margin-top:auto;padding-top:28px}
 .k12{grid-column:span 12}.k7{grid-column:span 7}.k5{grid-column:span 5}
-.k-altin{background:#F9E3A6;color:#13233D}.k-altin h3{color:#13233D}
+.k-mavi{background:light-dark(#D5E3FA,#1E3764)}
 .k-lac{background:#1C3157;color:#E3EAF5}.k-lac h3{color:#fff}
 .kutu h3{font-size:clamp(1.4rem,2.2vw,1.8rem)}
 .alt{margin-bottom:calc(-1*clamp(24px,3vw,40px))}
@@ -78,7 +82,7 @@ a{color:var(--bag)}:focus-visible{outline:3px solid var(--bag);outline-offset:3p
 .k-ajanda .telefon{width:min(270px,82%);margin:0 auto -130px}
 .yan{display:grid;grid-template-columns:5fr 8fr;gap:40px;align-items:center}
 .yan img{border-radius:16px}
-.esles{display:grid;gap:12px}
+.kutu .esles{display:grid;gap:12px;margin-block:auto}
 .fis{background:#fff;color:#1B2A41;border-radius:20px;padding:18px 20px;box-shadow:0 0 0 1px #13233d1f}
 .fis b{display:block;color:#13233D;font-size:1.06rem}.fis span{color:#4E5D73;font-size:.95rem}
 .fis.ilan{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:12px}.fis.ilan img{border-radius:12px}
@@ -95,11 +99,10 @@ dt{font-weight:700;color:var(--baslik);font-size:1.1rem}dd{margin:4px 0 0;color:
 .donem{display:inline-flex;margin:0 0 28px;padding:5px;border:0;border-radius:99px;background:var(--yuzey);box-shadow:0 0 0 1px var(--cizgi)}
 .donem label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;font-weight:650;cursor:pointer}
 .donem input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.donem label:has(:checked){background:#13233D;color:#fff}.donem label:has(:focus-visible){outline:3px solid var(--bag);outline-offset:2px}
-@media(prefers-color-scheme:dark){.donem label:has(:checked){background:#E9B53C;color:#13233D}}
+.donem label:has(:checked){background:var(--mavi);color:#fff}.donem label:has(:focus-visible){outline:3px solid var(--bag);outline-offset:2px}
 .paket{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .paket article{display:flex;flex-direction:column;border-radius:28px;padding:32px;background:var(--yuzey)}
-.paket .one{background:var(--altin);color:#13233D}.paket .one :is(h3,.tutar){color:#13233D}.paket .one :is(.kime,.fat,.birim){color:#33435c}
+.paket .one{background:light-dark(#1C3157,#24427A);color:#E3EAF5}.paket .one :is(h3,.tutar){color:#fff}.paket .one :is(.kime,.fat,.birim){color:#C3D0E6}
 .kime,.fat,.birim{color:var(--ikincil)}.kime{margin-top:6px}
 .tutar{margin-top:22px;font-size:clamp(2.2rem,3.6vw,3rem);font-weight:780;letter-spacing:-.03em;line-height:1.1;color:var(--baslik);font-variant-numeric:tabular-nums;white-space:nowrap}
 .birim{font-size:1rem;font-weight:500;letter-spacing:0}.fat{font-size:.95rem;min-height:3.2em;margin-top:6px}
@@ -121,7 +124,7 @@ summary::before{content:"";flex:none;width:9px;height:9px;margin:0 2px;border:so
 details[open] summary::before{rotate:45deg}
 
 /* Başvuru */
-.basvuru{background:#13233D;color:#DCE4F0;--bag:#F2C66B;--hata:#FFB4AB}.basvuru h2{color:#fff}
+.basvuru{background:#13233D;color:#DCE4F0;--bag:#A9C6FA;--hata:#FFB4AB}.basvuru h2{color:#fff}
 .basvuru .ic{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,88px);align-items:start}
 .basvuru .sol p{margin-top:16px;font-size:1.125rem}
 form{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tam{grid-column:1/-1}
@@ -129,7 +132,7 @@ form label{display:block;font-weight:600;color:#fff;margin-bottom:6px}
 input.al,select.al{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #8494AD;border-radius:12px;background:#fff;color:#13233D;font:inherit;color-scheme:light}
 .al:user-invalid{border-color:#FFB4AB;box-shadow:0 0 0 2px #FFB4AB}
 .uyari{display:none;margin-top:6px;font-size:.95rem;color:var(--hata)}.al:user-invalid+.uyari{display:block}
-form .btn{background:var(--altin);color:#13233D}
+form .btn{background:#fff;color:#13233D}
 #sonuc:not(:empty){padding:14px 18px;border-radius:12px;background:#22385e;color:#fff}
 footer{background:#0D1A30;color:#A9B6CA;padding:36px max(20px,4vw);font-size:.95rem}
 footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer .marka{color:#fff}footer p{max-width:44rem}
@@ -151,7 +154,7 @@ footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-betwe
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
 <header class="ust"><div class="ic">
-  <a class="marka" href="#icerik"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#13233D"/><circle cx="32" cy="32" r="18.6" fill="none" stroke="#E9B53C" stroke-width="3.2"/><path d="M40.4 23.4 34.6 34.6 29.4 29.4Z" fill="#F7D774"/><path d="M23.6 40.6 29.4 29.4 34.6 34.6Z" fill="#7FA3DE"/></svg>Pusula</a>
+  <a class="marka" href="#icerik"><svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE08A"/><stop offset="1" stop-color="#E9B53C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lg-bg)"/><circle cx="32" cy="32" r="18.6" fill="none" stroke="#13294D" stroke-width="3.2"/><path d="M40.4 23.4 34.6 34.6 29.4 29.4Z" fill="#0E2448"/><path d="M23.6 40.6 29.4 29.4 34.6 34.6Z" fill="#3E6299"/><circle cx="32" cy="32" r="1.6" fill="#F7D774"/></svg>Pusula</a>
   <nav aria-label="Site"><button class="ac" type="button" popovertarget="menu">Menü</button>
   <ul class="menu" id="menu" popover>
     <li><a href="#akis">Nasıl çalışır</a></li><li><a href="#ozellikler">Özellikler</a></li><li><a href="#fiyatlar">Fiyatlar</a></li><li><a href="#sorular">Sorular</a></li><li><a class="bas" href="#basvuru">Erken erişim</a></li>
@@ -160,7 +163,7 @@ footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-betwe
 
 <main id="icerik">
 <section class="kahraman">
-  <svg class="ibre" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="178" fill="none" stroke="#F3CB66" stroke-width="30"/><path d="M286 108 226 226 174 174Z" fill="#F7D98C"/><path d="M114 292 174 174 226 226Z" fill="#DCA62B"/></svg>
+  <svg class="ibre" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="178" fill="none" style="stroke:var(--u-halka)" stroke-width="30"/><path d="M286 108 226 226 174 174Z" style="fill:var(--u-ibre1)"/><path d="M114 292 174 174 226 226Z" style="fill:var(--u-ibre2)"/></svg>
   <div class="ic" style="position:relative">
     <h1>Emlak ofisinizin bütün işi tek yerde</h1>
     <p>Portföy, müşteri, satış takibi ve ajanda birbirine bağlı. Ekibiniz aynı kayıtla çalışır; ofiste bilgisayardan, sahada telefondan.</p>
@@ -188,7 +191,7 @@ footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-betwe
   <div class="oz">
     <article class="kutu k12"><h3>Hangi satış nerede, bir bakışta</h3><p>Kartı sürükleyin, aşaması değişsin. Her aşamada toplam tutar ve beklenen komisyon yazar.</p>
       <div class="res alt"><div class="kaydir" tabindex="0" role="group" aria-label="Satış Takibi ekranı, yana kaydırılabilir"><div class="ekran"><img loading="lazy" src="gorsel/satis.webp" width="1800" height="729" alt="Satış Takibi panosu: Yeni talep, Gösterim, Teklif, Kapora, Tapu ve Kapananlar sütunlarında satış kartları"></div></div></div></article>
-    <article class="kutu k7 k-altin"><h3>Doğru ilanı doğru müşteriye</h3><p>Bölge, oda, tür ve bütçe karşılaştırılır. Yeni ilan girince uyan müşteriler, yeni müşteri girince uyan ilanlar listelenir.</p>
+    <article class="kutu k7 k-mavi"><h3>Doğru ilanı doğru müşteriye</h3><p>Bölge, oda, tür ve bütçe karşılaştırılır. Yeni ilan girince uyan müşteriler, yeni müşteri girince uyan ilanlar listelenir.</p>
       <div class="res esles"><div class="fis"><b>Aylin’in talebi</b><span>Satılık daire · 3+1 · Akhisar · 3,5–4,5 milyon ₺</span></div><div class="bagla">Talebe uygun</div><div class="fis ilan"><img loading="lazy" src="gorsel/ilan.webp" width="500" height="500" alt=""><div><b>Hürriyet’te geniş balkonlu 3+1</b><span>Hürriyet, Akhisar · 125 m² net · 4.250.000 ₺</span></div></div></div></article>
     <article class="kutu k5 k-lac k-ajanda"><h3>Saha işi telefonda</h3><p>Müşteriyi arayın, WhatsApp’tan yazın, yol tarifi alın, işi yarına erteleyin. Hatırlatma telefonunuza gelir.</p>
       <div class="res alt"><div class="telefon"><img loading="lazy" src="gorsel/telefon-ajanda.webp" width="640" height="1313" alt="Telefonda Ajanda: görevlerin altında Ara, WhatsApp, Yol tarifi ve Yarına ertele düğmeleri"></div></div></article>
@@ -246,7 +249,7 @@ footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-betwe
   </form>
 </div></section>
 </main>
-<footer><div class="ic"><a class="marka" href="#icerik">Pusula</a><p>Emlak ofisleri için CRM. Sahibinden, WhatsApp ve diğer adlar kendi sahiplerinin markalarıdır; Pusula’nın bu şirketlerle bağlantısı yoktur.</p></div></footer>
+<footer><div class="ic"><a class="marka" href="#icerik"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE08A"/><stop offset="1" stop-color="#E9B53C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lg-bg2)"/><circle cx="32" cy="32" r="18.6" fill="none" stroke="#13294D" stroke-width="3.2"/><path d="M40.4 23.4 34.6 34.6 29.4 29.4Z" fill="#0E2448"/><path d="M23.6 40.6 29.4 29.4 34.6 34.6Z" fill="#3E6299"/><circle cx="32" cy="32" r="1.6" fill="#F7D774"/></svg>Pusula</a><p>Emlak ofisleri için CRM. Sahibinden, WhatsApp ve diğer adlar kendi sahiplerinin markalarıdır; Pusula’nın bu şirketlerle bağlantısı yoktur.</p></div></footer>
 
 <script>
 {
@@ -262,7 +265,7 @@ const KARSI=[['Kullanıcı','1','5','20'],['Yayındaki ilan','50','300','Sınır
 /* ------------------------------ */
 const $=s=>document.querySelector(s),tl=n=>'₺'+n.toLocaleString('tr-TR');
 const ciz=()=>{const yil=$('[name=donem]:checked').value==='yil';
-  $('#paket').innerHTML=PAKET.map(p=>{const y=p.ay*YILLIK_AY;return `<article class="${p.one?'one':''}"><h3>${p.ad}</h3><p class="kime">${p.kime}</p><p class="tutar">${tl(yil?Math.round(y/12):p.ay)}<span class="birim"> / ay</span></p><p class="fat">${yil?`Yılda ${tl(y)} tek ödeme. ${tl(p.ay*12-y)} daha az.`:'Her ay ödenir.'}</p><ul>${p.m.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.one?'koyu':'cizgi'}" href="#basvuru" data-paket="${p.ad}">${p.ad} için yer ayırt</a></article>`}).join('')};
+  $('#paket').innerHTML=PAKET.map(p=>{const y=p.ay*YILLIK_AY;return `<article class="${p.one?'one':''}"><h3>${p.ad}</h3><p class="kime">${p.kime}</p><p class="tutar">${tl(yil?Math.round(y/12):p.ay)}<span class="birim"> / ay</span></p><p class="fat">${yil?`Yılda ${tl(y)} tek ödeme. ${tl(p.ay*12-y)} daha az.`:'Her ay ödenir.'}</p><ul>${p.m.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.one?'acik':'cizgi'}" href="#basvuru" data-paket="${p.ad}">${p.ad} için yer ayırt</a></article>`}).join('')};
 $('#karsi').innerHTML=KARSI.map(([a,...d])=>`<tr><th scope="row">${a}</th>${d.map(x=>x===1?'<td>Var</td>':x===0?'<td class="yok">Yok</td>':`<td>${x}</td>`).join('')}</tr>`).join('');
 document.querySelectorAll('[name=donem]').forEach(e=>e.addEventListener('change',ciz));ciz();
 $('#paket').addEventListener('click',e=>{const a=e.target.closest('[data-paket]');if(a)$('#f-pk').value=a.dataset.paket});
