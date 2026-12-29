@@ -335,7 +335,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   3. Fiyatlar (990 / 2.490 / 5.990 ₺; yıllık = 10 aylık ücret) ve paket sınırları **temsilidir**; sayfadaki betiğin başındaki `PAKET`, `KARSI`, `YILLIK_AY` ile değişir. Uygulamada paket, kota, ödeme ve çoklu ofis ayrımı yoktur.
   4. Form bağlı değil: `EPOSTA` boşken hiçbir şey göndermez ve bunu söyler. Form açılmadan önce e-posta adresi, KVKK aydınlatma metni gerekir.
   5. Ekran görüntüleri uygulamanın kendi örnek kayıtlarıyla alındı; ekranlar belirgin değişince yenilenmeli.
-  6. Renk (29 Aralık; kullanıcı sarıyı fazla, logoyu seçilmez buldu): altın yalnızca logoda, logo uygulamadakiyle aynı. Alanlar açık mavi, vurgu mavi, öne çıkan paket ve form lacivert. Sarı zemin geri konmaz. Açılış renkleri `--u-…` değişkenlerinde.
+  6. Renk (29 Aralık; kullanıcı sarıyı fazla, logoyu seçilmez buldu): altın yalnızca logoda, logo uygulamadakiyle aynı. Üst çubuk ve açılış iki temada da lacivert (üç seçenekten kullanıcı seçti); öteki alanlar beyaz ve açık mavi, vurgu mavi, öne çıkan paket ve form lacivert. Sarı zemin geri konmaz. Açılış renkleri `--u-…` değişkenlerinde.
 
 ---
 

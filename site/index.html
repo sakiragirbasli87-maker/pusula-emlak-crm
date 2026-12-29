@@ -7,14 +7,13 @@
 <meta name="description" content="Pusula; portföyü, müşterileri, satış takibini ve ajandayı tek yerde toplayan, emlak ofisleri için Türkçe CRM.">
 <!-- Fiyatlar kesinleşip site yayına alınınca bu satır kaldırılır -->
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#EAF0FA" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#101C33" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#13233D">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23E9B53C'/%3E%3Ccircle cx='32' cy='32' r='18.6' fill='none' stroke='%2313233D' stroke-width='3.2'/%3E%3Cpath d='M40.4 23.4 34.6 34.6 23.6 40.6 29.4 29.4Z' fill='%2313233D'/%3E%3C/svg%3E">
 <style>
 /* Renkler uygulamayla aynı (PROJE_NOTLARI.md, bölüm 3). Yazı tipi indirilmez. */
 :root{color-scheme:light dark;
   /* Altın yalnızca logoda. Açılış alanı: --u- ile başlayanlar */
-  --u-zemin:light-dark(#EAF0FA,#101C33);--u-yazi:light-dark(#33435C,#C9D4E6);--u-bas:light-dark(#13233D,#FFFFFF);--u-halka:light-dark(#DAE5F7,#182846);--u-ibre1:light-dark(#BCD0F2,#2A447A);--u-ibre2:light-dark(#9FBBEB,#203661);--u-btn:light-dark(#2558B8,#3A70D4);--cerceve:light-dark(#13233D,#33476B);
+  --u-zemin:#13233D;--u-yazi:#C9D4E6;--u-bas:#fff;--u-halka:#1B3054;--u-ibre1:#34528C;--u-ibre2:#27406F;--u-btn:#3A70D4;--cerceve:light-dark(#0A1528,#33476B);
  
   --zemin:light-dark(#fff,#0D1524);--yuzey:light-dark(#EEF2F8,#16213A);--cizgi:light-dark(#C7D0DD,#2F3F58);
   --baslik:light-dark(#13233D,#F3F6FB);--yazi:light-dark(#1B2A41,#DCE4F0);--ikincil:light-dark(#4E5D73,#A3B0C3);
@@ -42,7 +41,7 @@ a{color:var(--bag)}:focus-visible{outline:3px solid var(--bag);outline-offset:3p
 .marka{display:flex;align-items:center;gap:10px;font-weight:780;font-size:1.45rem;letter-spacing:-.02em;color:inherit;text-decoration:none;min-height:44px}
 .ust nav{margin-left:auto}
 .menu a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;font-weight:600;border-radius:99px}
-.menu a:hover{background:light-dark(#13233D14,#FFFFFF1F)}
+.menu a:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .ust :focus-visible,.kahraman :focus-visible{outline-color:var(--u-bas)}
 .ac{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--u-btn);color:#fff;font:inherit;font-weight:650;cursor:pointer}
 .menu[popover]{position:fixed;inset:80px 16px auto auto;margin:0;width:min(300px,calc(100vw - 32px));padding:10px;border:0;border-radius:20px;background:light-dark(#fff,#16213A);color:var(--baslik);box-shadow:0 0 0 1px var(--cizgi),0 18px 40px #13233d33}
