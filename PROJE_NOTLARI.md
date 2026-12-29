@@ -18,14 +18,40 @@ Bu dosya, projeye yeni bir oturumda kaldığı yerden devam edebilmek için tutu
 
 ---
 
-## 2. Değişmez kurallar
+## 2. Genel Kurallar
 
-- Mevcut kayıtlar, hesaplar ve iş kuralları bozulmaz; özellik kaldırılmaz.
-- Gerçek kullanıcı kayıtları test için değiştirilmez veya silinmez. Testler yerel örnek veriyle yapılır.
-- Gerçek geri yükleme ve kalıcı silme test amacıyla çalıştırılmaz.
-- Canlı veride yalnızca `ornek: true` işaretli örnek kayıtlara dokunulabilir (`ex-l1` … `ex-l5` ilanları vb.).
-- Tüm arayüz metinleri Türkçe.
-- Doğrulanamayan her şey açıkça söylenir.
+Kullanıcı onayladı (29 Aralık 2026). Eski “Değişmez kurallar” bölümünün yerine geçer.
+
+**Kayıtlar**
+1. Mevcut kayıtlar, hesaplar ve iş kuralları bozulmaz; var olan özellik kaldırılmaz.
+2. Gerçek kayıtlar test için değiştirilmez ya da silinmez; testler yerel örnek veriyle yapılır.
+   - Gerçek geri yükleme ve kalıcı silme test amacıyla çalıştırılmaz.
+   - Canlı veride yalnızca `ornek: true` işaretli örnek kayıtlara dokunulabilir (`ex-l1` … `ex-l5` ilanları vb.).
+3. Kayıt silen ya da veri yapısını geri dönülmez biçimde değiştiren işlerde önce kullanıcıya sorulur.
+
+**Yayın**
+
+4. Yayından önce testler çalışır. Küçük görünüm ve yazı işlerinde ilgili testler ve `kayit.e2e.cjs` yeter, diğerlerinde hepsi (bölüm 7).
+5. Testler geçince ortak site ayrıca sorulmadan güncellenir ve kullanıcıya haber verilir.
+
+**Gizlilik**
+
+6. Şifre ve anahtar gibi gizli değerler depoya yazılmaz; depo herkese açık.
+7. Mal sahibi bilgisi, özel not, belgeler ve açık adres müşteriye giden link ve kartlarda yer almaz.
+8. Yetkiler ekranda gizlemekle kalmaz, sunucuda da denetlenir. `rapor` ve `csv` yetkileri bunun dışındadır, yalnızca arayüzde denetlenir (bölüm 8).
+
+**Ekran ve kullanım**
+
+9. Bütün arayüz yazıları ve kullanıcıyla iletişim Türkçedir.
+10. Yeni menü açılmaz; yeni özellik var olan ekrana düğme ya da alan olarak eklenir.
+11. Her değişiklik bilgisayarda ve telefonda, açık ve koyu temada denenir.
+12. Pencereler “Vazgeçilsin mi?” diye sormadan kapanır; yazılanlar “Geri aç” ile döner.
+
+**Çalışma biçimi**
+
+13. Doğrulanamayan ya da yapılamayan şey açıkça söylenir.
+14. Hukuki metin uydurulmaz; sözleşme metinlerini ofis verir.
+15. Önemli kararlar bu dosyaya yazılır.
 
 ---
 
