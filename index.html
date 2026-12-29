@@ -1087,7 +1087,7 @@ html{-webkit-tap-highlight-color:transparent}
 .lc-loc{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.86rem}
 .lc-loc svg{color:#E9B53C;flex:none}
 .lc-specs{font-size:.82rem;color:var(--fg)}
-.lc-warn{display:flex;flex-wrap:wrap;gap:5px}
+.lc-warn{display:flex;flex-wrap:wrap;gap:5px}.lc-warn .lc-ek{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.4;padding:3px 9px;border-radius:12px;text-align:left}
 .lc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:.84rem}
 /* galeri */
 .gx{position:relative;border-radius:16px;overflow:hidden;background:var(--surface-2);flex-shrink:0}
@@ -1908,7 +1908,7 @@ const NIL='<i class="nil" aria-label="Girilmedi">—</i>';
 function lcard(l){
   const yd=daysFrom(l.yetki);const mc=matchesForListing(l).length;const f0=fotos(l)[0],cv=f0?kucukUrl(f0.id):'';const ek=eksikOf(l);const g=grupOf(l);
   const st=l.taslak?['warn','Taslak']:DUR_ST[l.durum||'Aktif']||DUR_ST.Aktif;const sp=specsOf(l).filter(([k,v])=>v).map(([k,v])=>k==='Oda'||k==='Net'?v:k==='Kat'?'Kat '+v:k==='Yaş'?v+' yaş':k+' '+v);
-  const warn=[(yd!==null&&yd<=15&&(l.durum||'Aktif')==='Aktif')?'<span class="chip '+(yd<0?'bad':'warn')+'">Yetki '+(yd<0?'bitti':yd+' gün')+'</span>':'',eidsChip(l),ek.length?'<span class="chip warn" title="'+esc('Eksik: '+ek.join(', '))+'">⚠ Eksik bilgi</span>':'',l.ornek?'<span class="chip ex">Örnek</span>':''].join('');
+  const warn=[(yd!==null&&yd<=15&&(l.durum||'Aktif')==='Aktif')?'<span class="chip '+(yd<0?'bad':'warn')+'">Yetki '+(yd<0?'bitti':yd+' gün')+'</span>':'',eidsChip(l),ek.length?(l.taslak?'<span class="chip warn" title="'+esc('Eksik: '+ek.join(', '))+'">⚠ Eksik bilgi</span>':'<span class="chip warn lc-ek">⚠ Eksik: '+esc(ek.map(x=>x.replace(' (il / ilçe)','')).join(', '))+'</span>'):'',l.ornek?'<span class="chip ex">Örnek</span>':''].join('');
   return '<button class="lcard lc2" data-act="det" data-col="listings" data-id="'+esc(l.id)+'">'+
     '<div class="lc-media">'+(cv?'<img class="lc-cover" src="'+esc(cv)+'" alt="" loading="lazy" data-gor="sil">':'')+lcPlaceholder(g)+
       '<div class="lc-tags"><span class="lc-tag dark">'+esc((l.tur||'Satılık').toLocaleUpperCase('tr'))+'</span><span class="lc-tag gold">'+esc((l.kategori&&g!=='konut'?l.kategori:GRP_LBL[g]).toLocaleUpperCase('tr'))+'</span></div>'+
