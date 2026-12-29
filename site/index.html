@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pusula — Emlak ofisleri için CRM</title>
+<meta name="description" content="Pusula; portföyü, müşterileri, satış takibini ve ajandayı tek yerde toplayan, emlak ofisleri için Türkçe CRM.">
+<!-- Fiyatlar kesinleşip site yayına alınınca bu satır kaldırılır -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E9B53C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23E9B53C'/%3E%3Ccircle cx='32' cy='32' r='18.6' fill='none' stroke='%2313233D' stroke-width='3.2'/%3E%3Cpath d='M40.4 23.4 34.6 34.6 23.6 40.6 29.4 29.4Z' fill='%2313233D'/%3E%3C/svg%3E">
+<style>
+/* Renkler uygulamayla aynı (PROJE_NOTLARI.md, bölüm 3). Yazı tipi indirilmez. */
+:root{color-scheme:light dark;--altin:#E9B53C;--lacivert:#13233D;
+  --zemin:light-dark(#fff,#0D1524);--yuzey:light-dark(#EEF2F8,#16213A);--cizgi:light-dark(#C7D0DD,#2F3F58);
+  --baslik:light-dark(#13233D,#F3F6FB);--yazi:light-dark(#1B2A41,#DCE4F0);--ikincil:light-dark(#4E5D73,#A3B0C3);
+  --mavi:light-dark(#2558B8,#2E63C4);--bag:light-dark(#2558B8,#8FB3F2);--hata:light-dark(#B3261E,#FFB4AB)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:1.0625rem/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{color:var(--baslik);line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.35rem,5.4vw,3.9rem);font-weight:780;letter-spacing:-.035em}
+h2{font-size:clamp(1.8rem,3.6vw,2.7rem);font-weight:750}
+h3{font-size:1.25rem;font-weight:700}
+p{margin:0;text-wrap:pretty}img{display:block;max-width:100%;height:auto}ul,ol{margin:0;padding:0;list-style:none}
+a{color:var(--bag)}:focus-visible{outline:3px solid var(--bag);outline-offset:3px;border-radius:8px}
+.ic{max-width:1200px;margin-inline:auto}
+.bolum{padding:clamp(64px,8vw,112px) max(20px,4vw)}
+.giris{max-width:42rem;margin-bottom:clamp(32px,4vw,56px)}.giris p{margin-top:14px;font-size:1.125rem;color:var(--ikincil)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:0;border-radius:99px;font:inherit;font-weight:650;text-decoration:none;cursor:pointer;background:var(--mavi);color:#fff}
+.btn:hover{filter:brightness(1.12)}.btn.koyu{background:#13233D;color:#fff}.btn.cizgi{background:none;box-shadow:inset 0 0 0 2px currentColor;color:var(--baslik)}
+.atla{position:absolute;left:-999px}.atla:focus{left:16px;top:12px;z-index:9;background:#fff;color:#13233D;padding:12px}
+
+/* Üst çubuk */
+.ust{position:sticky;top:0;z-index:5;background:var(--altin);color:#13233D;padding-inline:max(20px,4vw)}
+.ust .ic{display:flex;align-items:center;gap:20px;min-height:72px}
+.marka{display:flex;align-items:center;gap:10px;font-weight:780;font-size:1.3rem;letter-spacing:-.02em;color:inherit;text-decoration:none;min-height:44px}
+.ust nav{margin-left:auto}
+.menu a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;font-weight:600;border-radius:99px}
+.menu a:hover{background:#13233D1a}
+.ust :focus-visible,.kahraman :focus-visible{outline-color:#13233D}
+.ac{min-height:44px;padding:0 18px;border:0;border-radius:99px;background:#13233D;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.menu[popover]{position:fixed;inset:80px 16px auto auto;margin:0;width:min(300px,calc(100vw - 32px));padding:10px;border:0;border-radius:20px;background:#fff;color:#13233D;box-shadow:0 0 0 1px #C7D0DD,0 18px 40px #13233d33}
+.menu .bas{background:#13233D;color:#fff}.menu .bas:hover{background:#22385e}
+.genis .ac{display:none}.genis .menu{display:flex;align-items:center;gap:2px}.genis .bas{margin-left:10px}
+
+/* Açılış */
+.kahraman{position:relative;background:var(--altin);color:#13233D;padding:clamp(36px,5vw,72px) max(20px,4vw) 0;overflow:clip}
+.kahraman h1{color:#13233D;max-width:16ch}.kahraman p{font-size:clamp(1.1rem,1.6vw,1.3rem);max-width:36rem;margin:20px 0 28px;line-height:1.5}
+.kahraman .btn.cizgi{color:#13233D}.dugmeler{display:flex;flex-wrap:wrap;gap:12px}
+.ibre{position:absolute;width:min(760px,95vw);right:-90px;top:-130px}
+.sahne{position:relative;margin-top:clamp(40px,5vw,64px);padding-right:clamp(0px,9vw,120px)}
+.ekran{border-radius:20px 20px 0 0;box-shadow:0 0 0 8px #13233D;overflow:hidden;background:#EEF2F8}
+.telefon{border-radius:34px;border:8px solid #13233D;overflow:hidden;background:#EEF2F8}
+.sahne .telefon{position:absolute;right:0;bottom:-70px;width:clamp(120px,21vw,264px);box-shadow:-14px 0 0 #E9B53C}
+.not{font-size:.9rem;color:var(--ikincil)}
+
+/* Satışın yolu */
+.yol{display:grid;grid-template-columns:repeat(5,1fr);gap:28px;counter-reset:a}
+.yol li{position:relative;padding-top:44px}
+.yol li::before{content:"";position:absolute;top:8px;left:0;width:20px;height:20px;border-radius:50%;background:var(--altin);box-shadow:inset 0 0 0 5px var(--lacivert)}
+.yol li::after{content:"";position:absolute;top:16px;left:28px;right:-20px;height:4px;border-radius:4px;background:var(--altin)}
+.yol li:last-child::before{background:var(--lacivert);box-shadow:inset 0 0 0 5px var(--altin)}.yol li:last-child::after{display:none}
+.yol p{margin-top:8px;font-size:1rem;color:var(--ikincil)}
+
+/* Özellikler */
+.oz{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.kutu{border-radius:28px;overflow:hidden;padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;background:var(--yuzey)}
+.kutu p{margin-top:10px;max-width:34rem}
+.kutu .res{margin-top:auto;padding-top:28px}
+.k12{grid-column:span 12}.k7{grid-column:span 7}.k5{grid-column:span 5}
+.k-altin{background:#F9E3A6;color:#13233D}.k-altin h3{color:#13233D}
+.k-lac{background:#1C3157;color:#E3EAF5}.k-lac h3{color:#fff}
+.kutu h3{font-size:clamp(1.4rem,2.2vw,1.8rem)}
+.alt{margin-bottom:calc(-1*clamp(24px,3vw,40px))}
+.alt .ekran{box-shadow:0 0 0 1px #C7D0DD;border-radius:16px 16px 0 0}
+.k-ajanda .telefon{width:min(270px,82%);margin:0 auto -130px}
+.yan{display:grid;grid-template-columns:5fr 8fr;gap:40px;align-items:center}
+.yan img{border-radius:16px}
+.esles{display:grid;gap:12px}
+.fis{background:#fff;color:#1B2A41;border-radius:20px;padding:18px 20px;box-shadow:0 0 0 1px #13233d1f}
+.fis b{display:block;color:#13233D;font-size:1.06rem}.fis span{color:#4E5D73;font-size:.95rem}
+.fis.ilan{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:12px}.fis.ilan img{border-radius:12px}
+.bagla{justify-self:center;background:#13233D;color:#fff;border-radius:99px;padding:6px 18px;font-weight:650;font-size:.95rem}
+.diger{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 40px;margin-top:clamp(40px,5vw,64px)}
+.diger h3{font-size:1.1rem}.diger p{margin-top:6px;font-size:1rem;color:var(--ikincil)}
+
+/* Güven */
+.guven{background:var(--yuzey)}.guven .ic{display:grid;grid-template-columns:5fr 7fr;gap:clamp(32px,6vw,88px)}
+.guven dl{margin:0}.guven dl>div{padding:20px 0;border-top:1px solid var(--cizgi)}.guven dl>div:first-child{border:0;padding-top:0}
+dt{font-weight:700;color:var(--baslik);font-size:1.1rem}dd{margin:4px 0 0;color:var(--ikincil)}
+
+/* Fiyatlar */
+.donem{display:inline-flex;margin:0 0 28px;padding:5px;border:0;border-radius:99px;background:var(--yuzey);box-shadow:0 0 0 1px var(--cizgi)}
+.donem label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;font-weight:650;cursor:pointer}
+.donem input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.donem label:has(:checked){background:#13233D;color:#fff}.donem label:has(:focus-visible){outline:3px solid var(--bag);outline-offset:2px}
+@media(prefers-color-scheme:dark){.donem label:has(:checked){background:#E9B53C;color:#13233D}}
+.paket{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.paket article{display:flex;flex-direction:column;border-radius:28px;padding:32px;background:var(--yuzey)}
+.paket .one{background:var(--altin);color:#13233D}.paket .one :is(h3,.tutar){color:#13233D}.paket .one :is(.kime,.fat,.birim){color:#33435c}
+.kime,.fat,.birim{color:var(--ikincil)}.kime{margin-top:6px}
+.tutar{margin-top:22px;font-size:clamp(2.2rem,3.6vw,3rem);font-weight:780;letter-spacing:-.03em;line-height:1.1;color:var(--baslik);font-variant-numeric:tabular-nums;white-space:nowrap}
+.birim{font-size:1rem;font-weight:500;letter-spacing:0}.fat{font-size:.95rem;min-height:3.2em;margin-top:6px}
+.paket ul{margin:18px 0 28px;display:grid;gap:10px}.paket li{padding-left:28px;position:relative}
+.paket li::before{content:"";position:absolute;left:3px;top:.42em;width:13px;height:7px;border:solid currentColor;border-width:0 0 2.5px 2.5px;rotate:-45deg}
+.paket .btn{margin-top:auto}
+.temsili{margin-top:20px}
+table{width:100%;border-collapse:collapse;margin-top:56px;font-size:1rem}
+caption{text-align:left;font-size:1.25rem;font-weight:700;color:var(--baslik);padding-bottom:14px}
+table{table-layout:fixed}th,td{padding:14px 10px;border-bottom:1px solid var(--cizgi);text-align:left;vertical-align:top}
+thead th{color:var(--baslik)}tbody th{font-weight:500}thead th:first-child{width:34%}.yok{color:var(--ikincil)}
+
+/* Sorular */
+.sss .ic{display:grid;grid-template-columns:5fr 7fr;gap:clamp(24px,6vw,88px)}
+details{border-bottom:1px solid var(--cizgi)}details p{padding:0 0 22px 28px;color:var(--ikincil)}
+summary{display:flex;gap:14px;align-items:center;min-height:64px;padding:12px 0;font-weight:650;color:var(--baslik);cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";flex:none;width:9px;height:9px;margin:0 2px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:-45deg}
+details[open] summary::before{rotate:45deg}
+
+/* Başvuru */
+.basvuru{background:#13233D;color:#DCE4F0;--bag:#F2C66B;--hata:#FFB4AB}.basvuru h2{color:#fff}
+.basvuru .ic{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,88px);align-items:start}
+.basvuru .sol p{margin-top:16px;font-size:1.125rem}
+form{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tam{grid-column:1/-1}
+form label{display:block;font-weight:600;color:#fff;margin-bottom:6px}
+input.al,select.al{width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #8494AD;border-radius:12px;background:#fff;color:#13233D;font:inherit;color-scheme:light}
+.al:user-invalid{border-color:#FFB4AB;box-shadow:0 0 0 2px #FFB4AB}
+.uyari{display:none;margin-top:6px;font-size:.95rem;color:var(--hata)}.al:user-invalid+.uyari{display:block}
+form .btn{background:var(--altin);color:#13233D}
+#sonuc:not(:empty){padding:14px 18px;border-radius:12px;background:#22385e;color:#fff}
+footer{background:#0D1A30;color:#A9B6CA;padding:36px max(20px,4vw);font-size:.95rem}
+footer .ic{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}footer .marka{color:#fff}footer p{max-width:44rem}
+
+@media(max-width:900px){
+  .k7,.k5{grid-column:span 12}.yan,.guven .ic,.sss .ic,.basvuru .ic{grid-template-columns:1fr}
+  .paket{grid-template-columns:1fr}.fat{min-height:0}.diger{grid-template-columns:1fr 1fr}
+  .yol{grid-template-columns:1fr;gap:0}.yol li{padding:0 0 30px 44px}.yol li::before{top:3px}
+  .yol li::after{top:30px;bottom:4px;left:8px;right:auto;width:4px;height:auto}
+}
+@media(max-width:600px){
+  .diger,form{grid-template-columns:1fr}.dugmeler .btn{flex:1 1 100%}.ibre{top:40px;right:-240px;width:640px}
+  .sahne{margin-right:-60px;padding-right:0}.sahne .ekran{width:150%}.sahne .telefon{right:76px;width:150px;bottom:-60px;border-width:6px;border-radius:26px}
+  table{font-size:.85rem}th,td{padding:12px 5px}thead th:first-child{width:31%}
+  .kaydir{overflow-x:auto;margin-right:calc(-1*clamp(24px,3vw,40px))}.kaydir .ekran,.kaydir>img{width:720px;max-width:none}
+}
+</style>
+</head>
+<body>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+<header class="ust"><div class="ic">
+  <a class="marka" href="#icerik"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#13233D"/><circle cx="32" cy="32" r="18.6" fill="none" stroke="#E9B53C" stroke-width="3.2"/><path d="M40.4 23.4 34.6 34.6 29.4 29.4Z" fill="#F7D774"/><path d="M23.6 40.6 29.4 29.4 34.6 34.6Z" fill="#7FA3DE"/></svg>Pusula</a>
+  <nav aria-label="Site"><button class="ac" type="button" popovertarget="menu">Menü</button>
+  <ul class="menu" id="menu" popover>
+    <li><a href="#akis">Nasıl çalışır</a></li><li><a href="#ozellikler">Özellikler</a></li><li><a href="#fiyatlar">Fiyatlar</a></li><li><a href="#sorular">Sorular</a></li><li><a class="bas" href="#basvuru">Erken erişim</a></li>
+  </ul></nav>
+</div></header>
+
+<main id="icerik">
+<section class="kahraman">
+  <svg class="ibre" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="178" fill="none" stroke="#F3CB66" stroke-width="30"/><path d="M286 108 226 226 174 174Z" fill="#F7D98C"/><path d="M114 292 174 174 226 226Z" fill="#DCA62B"/></svg>
+  <div class="ic" style="position:relative">
+    <h1>Emlak ofisinizin bütün işi tek yerde</h1>
+    <p>Portföy, müşteri, satış takibi ve ajanda birbirine bağlı. Ekibiniz aynı kayıtla çalışır; ofiste bilgisayardan, sahada telefondan.</p>
+    <div class="dugmeler"><a class="btn koyu" href="#basvuru">Erken erişim iste</a><a class="btn cizgi" href="#fiyatlar">Fiyatlara bak</a></div>
+    <div class="sahne">
+      <div class="ekran"><img src="gorsel/portfoy.webp" srcset="gorsel/portfoy-k.webp 1000w, gorsel/portfoy.webp 2000w" sizes="(max-width:600px) 150vw, (max-width:1200px) 88vw, 1080px" width="2000" height="1081" fetchpriority="high" alt="Pusula’nın Portföy ekranı: fotoğraflı ilan kartları, fiyatlar, yayın durumu ve sorumlu danışman"></div>
+      <div class="telefon"><img src="gorsel/telefon-panel.webp" width="640" height="1313" alt="Telefonda Pusula’nın Panel ekranı: önümüzdeki 7 günün işleri ve dikkat gerektirenler"></div>
+    </div>
+  </div>
+</section>
+
+<section class="bolum" id="akis"><div class="ic">
+  <div class="giris"><h2>Bir satış, talepten tapuya aynı kayıtta ilerler</h2><p>Aylin 3+1 daire arıyor. Pusula’da olan biten şu:</p></div>
+  <ol class="yol">
+    <li><h3>Talep</h3><p>Akhisar’da 3+1, 3,5–4,5 milyon ₺. Müşteri kaydına bir kez yazılır.</p></li>
+    <li><h3>Eşleşme</h3><p>Portföyde talebe uyan ilan, müşterinin kaydında kendiliğinden görünür.</p></li>
+    <li><h3>Gösterim</h3><p>Randevu ajandaya düşer. Bitince “Müşteri ilgilendi mi?” diye sorar, takibi ilerletir.</p></li>
+    <li><h3>Teklif ve kapora</h3><p>4.100.000 ₺ teklif, kapora tarihi ve beklenen komisyon aynı yerde durur.</p></li>
+    <li><h3>Tapu</h3><p>Satış kapanır; komisyon, ofis ve danışman payıyla rapora geçer.</p></li>
+  </ol>
+</div></section>
+
+<section class="bolum" id="ozellikler" style="padding-top:0"><div class="ic">
+  <div class="giris"><h2>Günün işini öne çıkaran ekranlar</h2><p>Gördükleriniz Pusula’nın gerçek ekranları; içindeki kişi ve ilanlar örnektir.</p></div>
+  <div class="oz">
+    <article class="kutu k12"><h3>Hangi satış nerede, bir bakışta</h3><p>Kartı sürükleyin, aşaması değişsin. Her aşamada toplam tutar ve beklenen komisyon yazar.</p>
+      <div class="res alt"><div class="kaydir" tabindex="0" role="group" aria-label="Satış Takibi ekranı, yana kaydırılabilir"><div class="ekran"><img loading="lazy" src="gorsel/satis.webp" width="1800" height="729" alt="Satış Takibi panosu: Yeni talep, Gösterim, Teklif, Kapora, Tapu ve Kapananlar sütunlarında satış kartları"></div></div></div></article>
+    <article class="kutu k7 k-altin"><h3>Doğru ilanı doğru müşteriye</h3><p>Bölge, oda, tür ve bütçe karşılaştırılır. Yeni ilan girince uyan müşteriler, yeni müşteri girince uyan ilanlar listelenir.</p>
+      <div class="res esles"><div class="fis"><b>Aylin’in talebi</b><span>Satılık daire · 3+1 · Akhisar · 3,5–4,5 milyon ₺</span></div><div class="bagla">Talebe uygun</div><div class="fis ilan"><img loading="lazy" src="gorsel/ilan.webp" width="500" height="500" alt=""><div><b>Hürriyet’te geniş balkonlu 3+1</b><span>Hürriyet, Akhisar · 125 m² net · 4.250.000 ₺</span></div></div></div></article>
+    <article class="kutu k5 k-lac k-ajanda"><h3>Saha işi telefonda</h3><p>Müşteriyi arayın, WhatsApp’tan yazın, yol tarifi alın, işi yarına erteleyin. Hatırlatma telefonunuza gelir.</p>
+      <div class="res alt"><div class="telefon"><img loading="lazy" src="gorsel/telefon-ajanda.webp" width="640" height="1313" alt="Telefonda Ajanda: görevlerin altında Ara, WhatsApp, Yol tarifi ve Yarına ertele düğmeleri"></div></div></article>
+    <article class="kutu k12"><div class="yan"><div><h3>Ay sonunda hesap hazır</h3><p>Satış, komisyon, ortalama satış süresi ve danışman payları. Uzun süredir satılmayan ilanları da ayrıca söyler.</p></div><div class="kaydir" tabindex="0" role="group" aria-label="Raporlar ekranı, yana kaydırılabilir"><img loading="lazy" src="gorsel/rapor.webp" width="1800" height="595" alt="Raporlar ekranı: bu ayın satış, komisyon ve yeni müşteri özeti"></div></div></article>
+  </div>
+  <div class="diger">
+    <div><h3>İlan metninden aktarma</h3><p>Sahibinden’deki kendi ilanınızın metnini yapıştırın; fiyat, konum ve oda bilgisi alanlara dağılsın.</p></div>
+    <div><h3>Müşteriye özel link</h3><p>Seçtiğiniz ilanlar süreli bir sayfada açılır. Mal sahibi, açık adres ve notlar görünmez.</p></div>
+    <div><h3>Portföy kartı</h3><p>Fotoğraf, fiyat ve iletişim bilgisiyle paylaşıma hazır ilan görseli, ofisinizin renginde.</p></div>
+    <div><h3>EİDS ve yetki takibi</h3><p>Yetkinin bitiş tarihini girin; süre dolmadan yenileme görevi açılsın.</p></div>
+    <div><h3>KVKK ve ileti izinleri</h3><p>Açık rıza, arama ve mesaj izinleri müşteri kaydında durur; izin yoksa uyarır.</p></div>
+    <div><h3>CSV ile taşıma</h3><p>Eldeki müşteri ve ilan listenizi yükleyin. Yinelenen kişi eklenmeden önce görünür.</p></div>
+  </div>
+</div></section>
+
+<section class="bolum guven"><div class="ic">
+  <h2>Kimin neyi göreceğine siz karar verirsiniz</h2>
+  <dl>
+    <div><dt>Kişi kişi yetki</dt><dd>Danışman kendi müşterisini ve komisyonunu görür, yönetici hepsini. Kural sunucuda denetlenir.</dd></div>
+    <div><dt>İki adımlı giriş</dt><dd>İsteyen herkes hesabını ikinci bir kodla korur. Ayrılan kişinin erişimi hemen kapanır.</dd></div>
+    <div><dt>Silinen kayıt geri gelir</dt><dd>Çöp kutusundaki kayıt 30 gün içinde geri alınır.</dd></div>
+    <div><dt>Veri sizin</dt><dd>Kayıtlarınızı istediğiniz zaman yedek dosyası ya da CSV olarak indirirsiniz.</dd></div>
+  </dl>
+</div></section>
+
+<section class="bolum" id="fiyatlar"><div class="ic">
+  <div class="giris"><h2>Ekibinizin büyüklüğüne göre fiyat</h2><p>Yıllık ödemede 12 ay kullanır, 10 ay ödersiniz.</p></div>
+  <fieldset class="donem"><legend class="atla">Ödeme dönemi</legend><label><input type="radio" name="donem" value="ay" checked>Aylık</label><label><input type="radio" name="donem" value="yil">Yıllık, 2 ay bizden</label></fieldset>
+  <div class="paket" id="paket"></div>
+  <p class="not temsili">Fiyatlar ve paket sınırları temsilidir, KDV hariçtir. Satış başladığında kesinleşir.</p>
+  <table><caption>Paketleri karşılaştırın</caption><thead><tr><th scope="col">Özellik</th><th scope="col">Bireysel</th><th scope="col">Ofis</th><th scope="col">Kurumsal</th></tr></thead><tbody id="karsi"></tbody></table>
+  <noscript><p>Fiyatları görmek için tarayıcınızda JavaScript’i açın.</p></noscript>
+</div></section>
+
+<section class="bolum sss" id="sorular" style="padding-top:0"><div class="ic">
+  <h2>Sık sorulanlar</h2>
+  <div>
+    <details open><summary>Pusula’yı bugün satın alabilir miyim?</summary><p>Henüz değil. Pusula bir emlak ofisi için geliştirildi, şimdi başka ofislere açılmaya hazırlanıyor. Erken erişim isteyenlere sıra gelince haber vereceğiz.</p></details>
+    <details><summary>Kurulum gerekiyor mu?</summary><p>Hayır. Tarayıcıda açılır. İsterseniz telefonunuzun ana ekranına ekleyip uygulama gibi kullanırsınız.</p></details>
+    <details><summary>Elimdeki müşteri listesini taşıyabilir miyim?</summary><p>Evet. CSV dosyanızı yüklersiniz; sütunlar tanınır, hatalı ve yinelenen satırlar kayıttan önce gösterilir.</p></details>
+    <details><summary>İlanlarım portallarda kendiliğinden yayınlanır mı?</summary><p>Hayır. Pusula portallara ilan göndermez. Portaldaki kendi ilanınızın metnini yapıştırıp Pusula’ya aktarabilirsiniz.</p></details>
+    <details><summary>Harita bütün Türkiye’yi kapsıyor mu?</summary><p>Şimdilik yalnızca Manisa ve çevresini. Diğer iller yeni ofisler katıldıkça eklenecek. Haritanın dışındaki özellikler her ilde çalışır.</p></details>
+  </div>
+</div></section>
+
+<section class="bolum basvuru" id="basvuru"><div class="ic">
+  <div class="sol"><h2>Ofisiniz için yerinizi ayırtın</h2><p>Birkaç bilgi bırakın, Pusula ofisinize açıldığında size yazalım. Ödeme bilgisi istemiyoruz.</p></div>
+  <form id="form">
+    <div><label for="f-ad">Adınız soyadınız</label><input class="al" id="f-ad" name="ad" autocomplete="name" required data-error="e-ad"><div class="uyari" id="e-ad">Hata: Adınızı yazın.</div></div>
+    <div><label for="f-ofis">Ofisinizin adı</label><input class="al" id="f-ofis" name="ofis" autocomplete="organization"></div>
+    <div><label for="f-ep">E-posta</label><input class="al" id="f-ep" name="eposta" type="email" autocomplete="email" required data-error="e-ep"><div class="uyari" id="e-ep">Hata: E-postayı ad@ofis.com biçiminde yazın.</div></div>
+    <div><label for="f-pk">İlgilendiğiniz paket</label><select class="al" id="f-pk" name="paket"><option>Bireysel</option><option selected>Ofis</option><option>Kurumsal</option></select></div>
+    <div class="tam"><button class="btn" type="submit">Erken erişim iste</button></div>
+    <p class="tam" id="sonuc" role="status"></p>
+  </form>
+</div></section>
+</main>
+<footer><div class="ic"><a class="marka" href="#icerik">Pusula</a><p>Emlak ofisleri için CRM. Sahibinden, WhatsApp ve diğer adlar kendi sahiplerinin markalarıdır; Pusula’nın bu şirketlerle bağlantısı yoktur.</p></div></footer>
+
+<script>
+{
+/* ---- Buradan değiştirilir ---- */
+const EPOSTA='';            // Taleplerin gideceği adres. Boşken form hiçbir şey göndermez ve bunu söyler.
+const YILLIK_AY=10;         // Yıllık ödemede kaç aylık ücret alınır
+const PAKET=[
+  {ad:'Bireysel',kime:'Tek başına çalışan danışman',ay:990,m:['1 kullanıcı','50 yayındaki ilan','Eşleştirme, satış takibi, ajanda','Müşteri linki ve portföy kartı']},
+  {ad:'Ofis',kime:'Büyüyen emlak ofisi',ay:2490,one:1,m:['5 kullanıcı','300 yayındaki ilan','Bireysel’deki her şey','Kişi kişi yetki','Firma özeti ve danışman raporu']},
+  {ad:'Kurumsal',kime:'Kalabalık ekipler',ay:5990,m:['20 kullanıcı','Sınırsız ilan','Ofis’teki her şey','Kurulum ve veri taşıma yardımı','Öncelikli destek']}
+];
+const KARSI=[['Kullanıcı','1','5','20'],['Yayındaki ilan','50','300','Sınırsız'],['Portföy, müşteri, satış, ajanda',1,1,1],['Telefona hatırlatma',1,1,1],['CSV ile taşıma',1,1,1],['Rol ve yetkiler',0,1,1],['Firma özeti, danışman raporu',0,1,1],['Kurulum yardımı',0,0,1],['Destek','E-posta','E-posta, telefon','Öncelikli']];
+/* ------------------------------ */
+const $=s=>document.querySelector(s),tl=n=>'₺'+n.toLocaleString('tr-TR');
+const ciz=()=>{const yil=$('[name=donem]:checked').value==='yil';
+  $('#paket').innerHTML=PAKET.map(p=>{const y=p.ay*YILLIK_AY;return `<article class="${p.one?'one':''}"><h3>${p.ad}</h3><p class="kime">${p.kime}</p><p class="tutar">${tl(yil?Math.round(y/12):p.ay)}<span class="birim"> / ay</span></p><p class="fat">${yil?`Yılda ${tl(y)} tek ödeme. ${tl(p.ay*12-y)} daha az.`:'Her ay ödenir.'}</p><ul>${p.m.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.one?'koyu':'cizgi'}" href="#basvuru" data-paket="${p.ad}">${p.ad} için yer ayırt</a></article>`}).join('')};
+$('#karsi').innerHTML=KARSI.map(([a,...d])=>`<tr><th scope="row">${a}</th>${d.map(x=>x===1?'<td>Var</td>':x===0?'<td class="yok">Yok</td>':`<td>${x}</td>`).join('')}</tr>`).join('');
+document.querySelectorAll('[name=donem]').forEach(e=>e.addEventListener('change',ciz));ciz();
+$('#paket').addEventListener('click',e=>{const a=e.target.closest('[data-paket]');if(a)$('#f-pk').value=a.dataset.paket});
+
+/* Menü: sığınca satırda, sığmayınca açılır pencerede */
+const menu=$('#menu'),genis=matchMedia('(min-width:56em)');
+const yerles=()=>{$('.ust').classList.toggle('genis',genis.matches);genis.matches?menu.removeAttribute('popover'):menu.setAttribute('popover','')};
+genis.addEventListener('change',yerles);yerles();
+menu.addEventListener('click',e=>{if(e.target.closest('a')&&menu.hasAttribute('popover'))menu.hidePopover()});
+
+/* Form: hata yazısı ekran okuyucuya yalnızca hata varken bağlanır */
+const form=$('#form'),durum=e=>{if(!e.dataset||!e.dataset.error)return;const h=e.matches(':user-invalid');e.setAttribute('aria-invalid',h);h?e.setAttribute('aria-describedby',e.dataset.error):e.removeAttribute('aria-describedby')};
+form.querySelectorAll('[data-error]').forEach(e=>e.setAttribute('aria-invalid','false'));
+['focusout','input','change'].forEach(t=>form.addEventListener(t,e=>requestAnimationFrame(()=>durum(e.target))));
+form.addEventListener('invalid',e=>requestAnimationFrame(()=>durum(e.target)),true);
+form.addEventListener('submit',e=>{e.preventDefault();
+  if(!EPOSTA){$('#sonuc').textContent='Bu bir ön izleme: talebiniz gönderilmedi ve kaydedilmedi. Başvurular site yayına girince açılacak.';return}
+  const v=Object.fromEntries(new FormData(form));
+  location.href='mailto:'+EPOSTA+'?subject='+encodeURIComponent('Pusula erken erişim: '+(v.ofis||v.ad))+'&body='+encodeURIComponent(`Ad: ${v.ad}\nOfis: ${v.ofis}\nE-posta: ${v.eposta}\nPaket: ${v.paket}`);
+  $('#sonuc').textContent='E-posta uygulamanız açıldı. Talebin ulaşması için iletiyi oradan gönderin.'});
+}
+</script>
+</body>
+</html>
