@@ -32,7 +32,7 @@ let kalan = 0; const ok = (a, x, e) => { if (!x) kalan++; console.log(x ? '✔' 
     await bas(y, { act: 'det', col: 'listings', id: 'uygun' }); await y.waitForTimeout(300); ok('ilanın geçmişi yerinde', await y.isVisible('#modal .hist .qa-ozet'));
   });
   await bolum('yer gösterme', async () => {
-    await git(y, 'musteriler'); await bas(y, { act: 'yg', id: 'm1' }); await y.waitForTimeout(300); const g = await y.$$eval('.yg-g', x => x.map(s => [s.querySelector('h3').textContent, [...s.querySelectorAll('[data-yg]')].map(i => i.dataset.yg + (i.checked ? '+' : ''))])); ok('önce uygun, sonra görevi olan, sonra diğerleri', g.length === 3 && /uygun/.test(g[0][0]) && g[0][1].join() === 'uygun+' && g[1][1].join() === 'gorevli+' && g[2][1].sort().join() === 'uzak1,uzak2', g); await cek(y, 'yg');
+    await git(y, 'musteriler'); await bas(y, { act: 'yg', id: 'm1' }); await y.waitForTimeout(300); const g = await y.$$eval('.yg-g', x => x.map(s => [s.querySelector('h3').textContent, [...s.querySelectorAll('[data-yg]')].map(i => i.dataset.yg + (i.checked ? '+' : ''))])); ok('önce uygun, sonra görevi olan, sonra diğerleri', g.length === 3 && /uygun/.test(g[0][0]) && g[0][1].join() === 'uygun' && g[1][1].join() === 'gorevli' && g[2][1].sort().join() === 'uzak1,uzak2', g); await cek(y, 'yg');
     await bas(y, { act: 'yg', id: 'm2' }); await y.waitForTimeout(300); ok('talebi olmayanda düz liste', await y.locator('.yg-g').count() === 1 && await y.locator('.yg-g h3').count() === 0 && await y.locator('[data-yg]').count() === 4);
   });
   await bolum('fırsat araması', async () => {

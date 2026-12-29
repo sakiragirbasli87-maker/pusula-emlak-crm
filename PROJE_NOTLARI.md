@@ -328,6 +328,14 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   6. Raporlar › “Portföy durumu” (`rpPortfoy`): seçili döneme değil bugüne bakar, yalnızca Aktif ilanlar. Satılıkta 90, kiralıkta 30 günden uzun; en az 14 gün yayında olup gösterilmemiş ve planlı gösterimi olmayan; pazar analizinin %12 ya da aynı ilçedeki en az 4 benzer ilanın %25 üzerinde. Arazide yalnızca pazar analizi. Kısıtlı danışmana başkasının ilanı için “gösterilmedi” denmez, çünkü o gösterimler ona gönderilmez.
   7. Kalıcı testler: `testler/satis.e2e.cjs`, `testler/portfoy-durum.e2e.cjs`.
   8. **Durum ve fiyat ilan penceresinden** (29 Aralık; kullanıcı istedi; `testler/durum-fiyat.e2e.cjs`): forma girmeden değişir (`ilanHizli`, `ilanDurum`, `ilanAlan`), kayıt hemen yazılır ve “Geri al” çıkar. Geri alma, değişikliğin geçmişe eklediği satırı da kaldırır. Aynı alanı bu arada başkası değiştirdiyse üstüne yazılmaz. Taslakta yalnızca fiyat vardır. Satıldı, Kiralandı ve Pasif'te portal bağlantısı olan ilanda bir hafta “portallardan da kaldırın” yazar (`portalBanner`); bağlantı yoksa bildirimde söylenir.
+  9. **Günlük işlerin kısa yolu** (29 Aralık; kullanıcı istedi; `testler/pratik.e2e.cjs`):
+     - Formdan eklenen ilanın penceresi açılır (`yeniIlanAc`); taslak uyarısı ve “Portföye yayınla” üsttedir. Kullanıcı kayıt sürerken pencereyi kapattıysa ya da başka işe geçtiyse açılmaz. Yeni ilan formunda durum alanının adı “Yayınlanınca durumu”dur.
+     - Yer gösterme belgesinde yalnızca belge tarihinde gösterimi olan ilanlar işaretli gelir (`ygGos`: görev ve geçmiş). Tarih değişince seçim yenilenir, elle seçildiyse dokunulmaz. Belge metni boşsa müşteriye verilen belgede açıklama bölümü hiç çıkmaz; uyarı yalnızca penceredeki şerittedir. Müşteriye giden hiçbir çıktıya iç uyarı yazılmaz.
+     - Hızlı ekle (`parseLead`) işlem, tür, oda, bölge ve bütçeyi de okur; ilanı ilan no, `portalNo` ya da portal adresinden bulur. Yalnızca açıkça yazan alınır, birden fazla değer varsa alan boş kalır ve söylenir. İlanın fiyatı, aidat ve peşinat bütçe sayılmaz. Yerini satan ya da kiraya veren kişiye alıcı talebi açılmaz.
+     - Yeni görevin başlığı tür, müşteri ve ilandan önerilir (`gorevAd`); elle yazılana ve var olan göreve dokunulmaz.
+     - Arama ve mesaj sonrası not sorusu cevaplanana kadar durur (`SORU`, `toastBitti`); araya giren bildirim bitince geri gelir. Sayfa yenilenince kaybolur.
+     - Telefonda Ajanda satırında başlığın ve altındaki adların dokunma alanları üst üste binmez.
+     - Önerilip sonraya bırakılanlar: portal adresi EİDS'in yanına, “Alıcı sunumu”ndan ilan göndermeyi bir adım kısaltmak.
 
 ---
 
