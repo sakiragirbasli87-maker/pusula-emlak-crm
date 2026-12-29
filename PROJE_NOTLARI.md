@@ -327,6 +327,7 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   5. Ajanda süzgeci (`ajSuz`, `ajGorev`; `UI.f.ajDan`, `UI.f.ajTur`): danışman ve tür; Liste, Hafta ve Ay'da geçerli. Ekip genelindeki danışman seçiminden ayrıdır, o seçiliyken danışman kutusu çıkmaz. Takvime ve CSV'ye aktarma süzgece bakmaz.
   6. Raporlar › “Portföy durumu” (`rpPortfoy`): seçili döneme değil bugüne bakar, yalnızca Aktif ilanlar. Satılıkta 90, kiralıkta 30 günden uzun; en az 14 gün yayında olup gösterilmemiş ve planlı gösterimi olmayan; pazar analizinin %12 ya da aynı ilçedeki en az 4 benzer ilanın %25 üzerinde. Arazide yalnızca pazar analizi. Kısıtlı danışmana başkasının ilanı için “gösterilmedi” denmez, çünkü o gösterimler ona gönderilmez.
   7. Kalıcı testler: `testler/satis.e2e.cjs`, `testler/portfoy-durum.e2e.cjs`.
+  8. **Durum ve fiyat ilan penceresinden** (29 Aralık; kullanıcı istedi; `testler/durum-fiyat.e2e.cjs`): forma girmeden değişir (`ilanHizli`, `ilanDurum`, `ilanAlan`), kayıt hemen yazılır ve “Geri al” çıkar. Geri alma, değişikliğin geçmişe eklediği satırı da kaldırır. Aynı alanı bu arada başkası değiştirdiyse üstüne yazılmaz. Taslakta yalnızca fiyat vardır. Satıldı, Kiralandı ve Pasif'te portal bağlantısı olan ilanda bir hafta “portallardan da kaldırın” yazar (`portalBanner`); bağlantı yoksa bildirimde söylenir.
 
 ---
 
