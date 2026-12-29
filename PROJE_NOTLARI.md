@@ -330,10 +330,10 @@ node testler/api.test.mjs      # boş veritabanı ister; yeniden çalıştırmad
   8. **Durum ve fiyat ilan penceresinden** (29 Aralık; kullanıcı istedi; `testler/durum-fiyat.e2e.cjs`): forma girmeden değişir (`ilanHizli`, `ilanDurum`, `ilanAlan`), kayıt hemen yazılır ve “Geri al” çıkar. Geri alma, değişikliğin geçmişe eklediği satırı da kaldırır. Aynı alanı bu arada başkası değiştirdiyse üstüne yazılmaz. Taslakta yalnızca fiyat vardır. Satıldı, Kiralandı ve Pasif'te portal bağlantısı olan ilanda bir hafta “portallardan da kaldırın” yazar (`portalBanner`); bağlantı yoksa bildirimde söylenir.
 
 **Tanıtım sitesi (29 Aralık 2026; kullanıcı istedi)**
-  1. `site/index.html` ve `site/gorsel/`; uygulamadan bağımsız, **henüz yayında değil** (`noindex` yazılı). Test: `node testler/site.e2e.cjs` (sunucu istemez).
+  1. `site/index.html` ve `site/gorsel/`; uygulamadan bağımsız ayrı Cloudflare projesi `pusula-tanitim`: https://pusula-tanitim.sakiragirbasli87.workers.dev (29 Aralık'ta yayınlandı; `noindex` yazılı). Yayın: `npx wrangler deploy -c site/wrangler.jsonc` (`-c` unutulursa uygulama yayınlanır). Yeni görsel `site/sunucu.js` içine de eklenir. Test: `node testler/site.e2e.cjs` (sunucu istemez).
   2. Hedef: Pusula ileride SaaS olacak, tanıtım buna göre yazıldı. Bugün satın alınamadığı Sorular'da söylenir; uydurma müşteri, yorum ya da rakam konmaz.
   3. Fiyatlar (990 / 2.490 / 5.990 ₺; yıllık = 10 aylık ücret) ve paket sınırları **temsilidir**; sayfadaki betiğin başındaki `PAKET`, `KARSI`, `YILLIK_AY` ile değişir. Uygulamada paket, kota, ödeme ve çoklu ofis ayrımı yoktur.
-  4. Form bağlı değil: `EPOSTA` boşken hiçbir şey göndermez ve bunu söyler. Yayından önce adres, KVKK aydınlatma metni ve alan adı gerekir.
+  4. Form bağlı değil: `EPOSTA` boşken hiçbir şey göndermez ve bunu söyler. Form açılmadan önce e-posta adresi, KVKK aydınlatma metni gerekir.
   5. Ekran görüntüleri uygulamanın kendi örnek kayıtlarıyla alındı; ekranlar belirgin değişince yenilenmeli.
 
 ---
